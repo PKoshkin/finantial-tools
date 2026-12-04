@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ETF или Нюрнбергер</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Libre+Caslon+Text:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a central bank bulletin on one household's pension money: calm, exact, the finding first.
+   IDEA: the bulletin page: a headline finding, the main chart, a ruled row of figures, footnotes and the method.
+   PICTURE: year by year, what a Nürnberger euro buys against an ETF euro; parity at 1.0, regular contribution and top-up.
+   COLOUR and TYPE: white and ink, deep teal identity, teal and burnt-orange series; Libre Caslon Text titles, Inter for the rest.
+   LAYOUT: title across; sticky settings left, results right; on phones the chart, then the settings, then the rest. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1416);--ink:light-dark(#14161a,#e4eaec);--mut:light-dark(#5b6670,#97a4ab);--rule:light-dark(#dde2e5,#26353b);--grid:light-dark(#edf0f2,#1a272d);--axis:light-dark(#b9c2c8,#43545b);--id:light-dark(#0b5d63,#5cc0c6);--s1:light-dark(#008f96,#22a0a8);--s2:light-dark(#c8551a,#d9692c);--wash:light-dark(rgba(11,93,99,.08),rgba(92,192,198,.10));--card:light-dark(#f5f7f8,#111c20);--good:light-dark(#0b6b3a,#63c98e);--bad:light-dark(#a3301c,#f08a6c);--on:light-dark(#fff,#0d1416)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;text-wrap:balance;margin:0}
+h1{font-size:clamp(28px,3.6vw,42px);line-height:1.1;max-width:34ch}
+h2{font-size:26px;line-height:1.15;margin-bottom:6px}
+p{margin:0 0 10px;max-width:70ch}
+.head{padding:clamp(24px,4vw,52px) max(4vw,16px) 22px;max-width:1240px;margin:0 auto}
+.dek{color:var(--mut);margin-top:12px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 56px;display:grid;grid-template-columns:292px minmax(0,1fr);column-gap:44px}
+.ctl{grid-column:1;grid-row:1/span 9}
+.stick{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;padding:16px 16px 6px;background:var(--card);border-radius:4px;scrollbar-width:thin}
+section{grid-column:2;padding:28px 0;border-top:1px solid var(--rule)}
+section:first-of-type{border-top:2px solid var(--ink);padding-top:16px}
+.f{margin-bottom:14px}
+.f>label,.f>.lab{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mut)}
+.f output{color:var(--ink);font-weight:600;white-space:nowrap}
+input[type=range]{width:100%;height:36px;accent-color:var(--id);margin:0;cursor:pointer}
+input[type=number],select{width:100%;height:44px;font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:0 10px}
+.seg{display:flex;border:1px solid var(--rule);border-radius:4px;overflow:hidden;margin-top:4px}
+.seg label{flex:1;position:relative;cursor:pointer}
+.seg input{position:absolute;opacity:0;inset:0;margin:0}
+.seg span{display:grid;place-items:center;min-height:42px;font-size:14px;border-left:1px solid var(--rule);font-variant-numeric:tabular-nums}
+.seg label:first-child span{border-left:0}
+.seg input:checked+span{background:var(--id);color:var(--on);font-weight:600}
+.seg input:focus-visible+span,button:focus-visible,input:focus-visible,select:focus-visible,svg:focus-visible{outline:2px solid var(--id);outline-offset:2px}
+.pre{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+button{font:14px Inter,system-ui,sans-serif;min-height:44px;padding:0 12px;border:1px solid var(--rule);border-radius:4px;background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--id)}
+.hint{font-size:13px;color:var(--mut);margin:2px 0 0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:14px 0 18px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.stats>div{padding:10px 14px;border-left:1px solid var(--rule)}
+.stats>div:first-child{border-left:0;padding-left:0}
+.k{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px}
+.v{font-size:26px;font-weight:600;line-height:1.2;white-space:nowrap}
+.v small{font-size:15px;font-weight:500;color:var(--mut)}
+.leg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mut);margin-bottom:6px}
+.key{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%}
+.fig{position:relative;height:340px;touch-action:pan-y}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig text{font:12px Inter,system-ui,sans-serif;fill:var(--mut)}
+.fig .lbl{fill:var(--ink);font-weight:500}
+.tip{position:absolute;z-index:2;pointer-events:none;background:var(--bg);border:1px solid var(--rule);border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.12);padding:8px 10px;font-size:13px;line-height:1.45;min-width:190px;display:none}
+.tip b{font-size:14px}.tip .r{display:flex;align-items:center;gap:8px}.tip .r span:last-child{margin-left:auto;color:var(--mut);padding-left:10px}
+.busy{opacity:.55;transition:opacity .2s}
+.note{font-size:14px;color:var(--mut);margin-top:10px}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:12px 0 16px;border-top:1px solid var(--rule)}
+.figs>div{padding:10px 14px 10px 0;border-bottom:1px solid var(--rule)}
+.verdict{font-weight:600}.ok{color:var(--good)}.no{color:var(--bad)}
+.scroll{overflow-x:auto}
+.split{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;column-gap:12px;row-gap:6px;align-items:center;max-width:780px;margin:4px 0 6px}
+.split .nm{font-size:13px;color:var(--mut);white-space:nowrap}
+.split .track{display:flex;gap:2px;height:14px}
+.split .track i{display:block;height:100%}
+.split .track i:last-child{border-radius:0 4px 4px 0}
+.split .val{font-size:15px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.split .val small{font-size:13px;font-weight:500;color:var(--mut)}
+.split .sub{grid-column:2/4;font-size:13px;color:var(--mut);margin:-3px 0 6px}
+.sh{font-weight:500;margin:24px 0 8px;max-width:none}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 10px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th{font-weight:500;color:var(--mut);font-size:13px;vertical-align:bottom;white-space:normal;min-width:72px}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+tr.pin td{background:var(--wash)}
+td.lo{color:var(--bad)}td.hi{color:var(--good)}
+details{margin-top:6px}summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center}
+.bar{height:6px;background:var(--grid);border-radius:3px;overflow:hidden;margin:8px 0;max-width:420px}.bar i{display:block;height:100%;width:0;background:var(--id)}
+ul{padding-left:20px;max-width:72ch}li{margin-bottom:6px}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.ctl,section{grid-column:1;grid-row:auto}.ctl{order:1;margin:8px 0 4px}.stick{position:static;max-height:none}#years{order:0}section{order:2}.ctl .grid2{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}}
+@media(max-width:600px){.split{grid-template-columns:minmax(0,1fr) max-content}.split .nm{grid-column:1/3;margin-top:4px}.split .sub{grid-column:1/3}.stats{grid-template-columns:1fr 1fr}.stats>div:nth-child(3){border-left:0;padding-left:0}.stats>div:nth-child(n+3){border-top:1px solid var(--rule)}.figs{grid-template-columns:1fr 1fr}.v{font-size:22px}.fig{height:280px}.ctl .grid2{grid-template-columns:1fr}table{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.busy{transition:none}}
+</style>
+</head>
+<body>
+<header class="head">
+  <h1 id="title">ETF или Нюрнбергер: что даёт каждый евро</h1>
+  <p class="dek" id="dek">Для каждого года — регулярный взнос и разовая доплата в Нюрнбергер против того же евро в ETF. Мерило — доход в месяц с 67 лет: ETF платит выбранную долю своего капитала в год, Нюрнбергер — пожизненную пенсию плюс ту же долю от ETF, купленного на возвраты налога. Капитал ETF не проедается; налоги и PKV учтены.</p>
+</header>
+
+<div class="wrap">
+<aside class="ctl" aria-label="Сценарий"><div class="stick">
+  <div class="pre">
+    <button type="button" data-p="reset">Как сейчас</button>
+    <button type="button" data-p="50">Уйти в 50</button>
+    <button type="button" data-p="stop">Взносы только 2026</button>
+  </div>
+  <div class="f"><label for="q">Ухожу с работы в конце года <output id="qv"></output></label><input id="q" type="range" min="2029" max="2063" step="1"></div>
+  <div class="f"><label for="s">Последний год сбережений <output id="sv"></output></label><input id="s" type="range" min="2026" max="2063" step="1"><p class="hint">После него весь доход тратится; ETF только растёт.</p></div>
+  <div class="f"><label for="cu">Взносы в договоры платятся до <output id="cuv"></output></label><input id="cu" type="range" min="2026" max="2063" step="1"><p class="hint">После остановки взносов остаток A+V не списывается.</p></div>
+  <div class="f"><span class="lab">Нюрнбергер платит с возраста</span><div class="seg" id="n" role="radiogroup" aria-label="Нюрнбергер с возраста"></div></div>
+  <div class="f"><label for="mk">Доходность рынка в год <output id="mkv"></output></label><input id="mk" type="range" min="3" max="10" step="0.5"></div>
+  <div class="f"><span class="lab">Снимаю из ETF в год</span><div class="seg" id="rate" role="radiogroup" aria-label="Ставка снятия ETF"></div><p class="hint">Доля капитала в первый год с 67, дальше та же сумма растёт с ценами. Так же снимается ETF, купленный на возвраты налога Нюрнбергера.</p></div>
+  <div class="f"><label for="an">Пенсионный фактор Нюрнбергера</label><p class="hint" style="margin:0 0 4px">Пенсия в месяц на 10 000 € капитала, по фактору договора.</p><select id="an">
+    <option value="guaranteed">Гарантированный (21,25 €)</option>
+    <option value="realistic">Реалистичный (≈ 4,4 % в год)</option>
+    <option value="declared">Объявленный (39,84 €, 4,78 % в год)</option>
+  </select></div>
+  <div class="f"><span class="lab">Гос. пенсия растёт в год</span><div class="seg" id="pg" role="radiogroup" aria-label="Рост гос. пенсии в год"></div><p class="hint">Rentenwert — цена одного пенсионного балла. 2&nbsp;% — только вслед за ценами: в евро 2026 балл стоит 42,10&nbsp;€ во все годы (это 42,52&nbsp;€ с июля 2026 в ценах 2026 года). 2,8&nbsp;% — прогноз Rentenversicherungsbericht 2026 (+46&nbsp;% к 2040). 3,3&nbsp;% — вслед за зарплатами, как если бы уровень 48&nbsp;% держали всегда.</p></div>
+  <div class="grid2">
+    <div class="f"><label for="sp">Расходы до ухода, €/мес</label><input id="sp" type="number" min="1000" max="30000" step="100" inputmode="numeric"></div>
+    <div class="f"><label for="cap">ETF на 01.2026, €</label><input id="cap" type="number" min="0" max="5000000" step="1000" inputmode="numeric"></div>
+  </div>
+  <p class="hint">Расходы 5 800 € и ETF 170 000 € — условные, поставьте свои. Всё в евро 2026 года, по средним ценам 2026: расходы — средний месяц 2026 года, дальше они растут с ценами.</p>
+</div></aside>
+
+<section id="years" aria-labelledby="h-years">
+  <h2 id="h-years">Нюрнбергер ÷ ETF по годам</h2>
+  <p id="pin-lede" class="note" style="margin-top:0"></p>
+  <div class="stats" id="stats"></div>
+  <div class="leg">
+    <span><i class="key" style="background:var(--s1)"></i> Регулярный взнос: 1/12 в месяц, 4,5&nbsp;% + A+V до 03.2030</span>
+    <span><i class="key" style="background:var(--s2)"></i> Доплата в декабре: 2,5&nbsp;% A+V + 4,5&nbsp;%</span>
+    <span><i class="key" style="background:var(--ink);height:1px"></i> ETF = 1,0</span>
+  </div>
+  <div class="fig" id="fy"><svg id="cy" tabindex="0" role="img" aria-label="Нюрнбергер к ETF по годам"></svg><div class="tip" id="ty"></div></div>
+  <p class="sh" id="split-h"></p>
+  <div class="split" id="split"></div>
+  <p class="note" id="years-note"></p>
+</section>
+
+<section id="quit" aria-labelledby="h-quit">
+  <h2 id="h-quit">Когда можно уйти</h2>
+  <p>C — один и тот же доход в месяц с ухода и на всю жизнь, в евро 2026. До 67 его целиком платит ETF. С 67 — пенсии L и ETF, который снимается по выбранной ставке от того, что в нём осталось к концу 2063. Ваше правило: уходить, когда C не меньше L, то есть ETF доживает до 67, не обнулившись. L — гос. пенсия и Нюрнбергер после налога и PKV. Нюрнбергер в евро не растёт, поэтому в L он стоит как пенсия той же стоимости, растущая с ценами с первого года выплат (×0,81).</p>
+  <div class="figs" id="qfigs"></div>
+  <div class="leg">
+    <span><i class="key" style="background:var(--ink)"></i> C — доход с ухода: до 67 ETF, потом пенсии и ETF</span>
+    <span><i class="key" style="background:var(--s2)"></i> L — пенсии после 67</span>
+    <span><i class="key" style="background:var(--mut);height:1px"></i> Расходы до ухода</span>
+  </div>
+  <div class="fig" id="fq"><svg id="cq" role="img" aria-label="C и L по году ухода"></svg><div class="tip" id="tq"></div></div>
+  <p class="note" id="quit-note"></p>
+</section>
+
+<section id="life" aria-labelledby="h-life">
+  <h2 id="h-life">ETF по жизни при доходе C</h2>
+  <p class="note" style="margin-top:0">На конец года, в евро 2026, с тем, что ещё вернёт или возьмёт Finanzamt. До 67 ETF платит весь доход C, с 67 — разницу между C и пенсиями.</p>
+  <div class="fig" id="fl"><svg id="cl" role="img" aria-label="ETF по годам"></svg><div class="tip" id="tl"></div></div>
+</section>
+
+<section id="table" aria-labelledby="h-table">
+  <h2 id="h-table">Год за годом: 1 000 € в году</h2>
+  <p class="note" style="margin-top:0">Доход в € в месяц с 67 лет (евро 2026), который дают 1 000 € этого года при выбранной ставке снятия. Тысяча — номинальная, того года: в евро 2026 тысяча 2040 года стоит около 760 €, поэтому доход на неё с годами падает и от инфляции; отношение «× ETF» от этого не зависит. Регулярный взнос сравнивается с той же тысячей, вложенной в ETF помесячно, доплата — с тысячей в ETF в декабре. «Налог экономит» — сколько налога возвращает каждый евро взноса; эти деньги идут в ETF и дают колонку «ETF на возврат».</p>
+  <div class="scroll"><table id="tt"></table></div>
+</section>
+
+<section id="money" aria-labelledby="h-money">
+  <h2 id="h-money">Деньги по годам</h2>
+  <details><summary>Показать доходы, налоги и ETF в каждом году (в € в месяц, евро 2026)</summary>
+    <div class="scroll"><table id="tm"></table></div>
+    <p class="note">Зарплата — нетто после соцвзносов и Lohnsteuer. Finanzamt — июльский расчёт и Vorauszahlungen, включая возврат налога с ETF по Günstigerprüfung и налог на Vorabpauschale. ETF: плюс — покупка, минус — продажа.</p>
+  </details>
+</section>
+
+<section id="check" aria-labelledby="h-check">
+  <h2 id="h-check">Сверка с Python-моделью</h2>
+  <p id="chk-static"></p>
+  <button type="button" id="chk-run">Пересчитать эти планы в браузере</button>
+  <div class="bar" aria-hidden="true"><i id="chk-bar"></i></div>
+  <p id="chk-out" class="note" aria-live="polite"></p>
+  <div class="scroll"><table id="chk-t"></table></div>
+</section>
+
+<section id="notes" aria-labelledby="h-notes">
+  <h2 id="h-notes">Как это посчитано</h2>
+  <ul>
+    <li>Мерило — доход в месяц с 67 лет, в евро 2026. 1 000 € года либо остаются в ETF, либо идут в Нюрнбергер, либо тратятся; оба первых варианта считаются от третьего. ETF в конце 2063 платит выбранную долю своего капитала в год (3; 3,5 или 4 %), дальше та же сумма растёт с ценами. Налог — на долю прироста в каждой продаже, плюс Vorabpauschale. Доход усреднён за первые 25 лет снятия; что остаётся в ETF, не считается — оно остаётся. «× ETF» — доход от Нюрнбергера, делённый на доход от ETF; больше 1 — Нюрнбергер выгоднее.</li>
+    <li>Нюрнбергер = пенсия + ETF на возврат налога. Модель кладёт каждый июльский возврат в ETF, и этот ETF снимается по той же ставке. Пенсия в евро не растёт; чтобы сравнивать её с доходом ETF, который растёт с ценами, она пересчитана в меньшую пенсию той же стоимости, растущую с ценами с первого года выплат, 2064: ×0,81 при дисконте 3 % и сроке жизни по Гомпертцу (с 67 в среднем около 21 года). Налог на неё — ставка домохозяйства в 2064: насколько вырастает налог от пенсии с доплаты 2026 года.</li>
+    <li>Год ухода: C — один доход с ухода и всю жизнь. До 67 его платит ETF, с 67 — пенсии и ETF по ставке от того, что в нём осталось. C находится так, чтобы ETF в конце 2063 по этой ставке платил ровно разницу между C и пенсиями.</li>
+    <li>Раньше мерило здесь было другим: ETF тратился до нуля к выбранному возрасту (90, 95 или 100 лет). Тогда весь капитал ETF превращался в доход, и Нюрнбергер выходил ×0,61–0,81. Со ставкой снятия капитал ETF остаётся нетронутым и не идёт в зачёт — это мерило первой таблицы (там было ×1,02).</li>
+    <li>Внутри: Lohnsteuer IV/IV, совместная декларация, вычет Basisrente в пределах § 10 Abs. 3 с возвратом в июле следующего года, налог на пенсию, Vorauszahlungen, Günstigerprüfung для ETF, Vorabpauschale, PKV с доплатой работодателя, а на пенсии — с § 106 SGB VI. В годы между уходом и 67 PKV платится целиком.</li>
+    <li>A+V (Abschluss- und Vertriebskosten) — 2,5 % от суммы всех договорных взносов до пенсии, собранные в первые 60 месяцев договора. По AVB § 35 Abs. 2 их нет у договора без взносов («nicht bei beitragsfreien Versicherungen»), поэтому модель берёт A+V только за оплаченные месяцы: остановите взносы — остаток A+V не списывается. С января 2026 это у вас 97,50 € в месяц до 10.2029 и ещё 48,23 € до 03.2030, у супруги 87,50 € до 10.2029.</li>
+    <li>Лишний евро регулярного взноса несёт 4,5 % и A+V своего месяца по вашему договору: 19,4 % до 10.2029, 6,4 % до 03.2030, потом ничего. Всего 23,9 % в 2026–2028, 21,8 % в 2029, 6,1 % в 2030 и 4,5 % дальше. Доплата — 2,5 % A+V + 4,5 %, в декабре, как вы её делаете. Что уменьшение взноса уменьшает и A+V — моё прочтение AVB, Нюрнбергер его не подтверждал.</li>
+    <li>Дорогие евро до 03.2030 — это предоплата A+V за все взносы до 2063; после неё взносы стоят 4,5 %. Поэтому платить ли дальше вообще, честнее сравнивать целой жизнью — ползунком «Взносы в договоры платятся до» и уровнем C в блоке «Когда можно уйти», — а не одним годом графика.</li>
+    <li>До 04.12.2026 страница списывала остаток A+V в любом случае. Лишний евро регулярного взноса нёс тогда только 4,5 % и в 2026 выглядел как ×1,05; сценарии с ранней остановкой взносов переплачивали около 8 200 € A+V.</li>
+    <li>Евро 2026 — деньги 2026 года по его средним ценам, как во всех расчётах проекта; инфляция 2 % в год. Деньги, которые идут в течение года, — пенсии, снятия из ETF, расходы, налоги, — делятся на рост цен с 2026 года: в 2066 году на 1,02<sup>40</sup>. Зарплаты, пенсии и границы налога меняются раз в год, в январе, поэтому пенсия, растущая на 2 % в год, в евро 2026 не меняется. Капитал на конец года делится на рост цен до следующего года: им платят уже по его ценам. Расходы растут помесячно: в январе 2026 они на 0,9 % ниже введённой суммы, в декабре на 0,9 % выше, так что средний месяц 2026 года — и любого года, в евро 2026, — ровно она. Без пересчёта, в номинальных евро, здесь только тысяча евро в таблице по годам и строка «номинал по Rentenwert 42,52 €». Взносы 750 и 500 € в месяц договор задаёт в номинальных евро, поэтому в таблице «Деньги по годам» они с годами меньше.</li>
+    <li>Так страница считает с вечера 04.12.2026. До этого евро 2026 были ценами января 2026, деньги года делились на средний уровень цен по месяцам, а гос. пенсия начиналась со среднего Rentenwert 2026 года, 41,66 €, — на 1 % ниже, чем при июльских повышениях. Это подняло C на 1,6–2,4 % (при уходе в 2029–2033, где C всего 200–1 700 €, — до 7 %), L — на 1,1–1,8 % (до 4 % при самом раннем уходе), гос. пенсию 2066 года — до 6 371 € на двоих вместо 6 247 €. Отношения «× ETF» сдвинулись не больше чем на 0,017 при росте Rentenwert 2 %, на 0,012 при 2,8 % и на 0,035 при 3,3 %. Первый год ухода по правилу C ≥ L при 2 % и 3,3 % не изменился (2032 и 2037), при 2,8 % стал 2035 вместо 2036. Ещё раньше, до утренней правки 04.12.2026, пенсии 2066 года делились на цены конца 2066 года, а доход ETF — на цены начала 2064, и между двумя частями дохода с 67 стоял год инфляции; Нюрнбергер в L терял 4 %: ×0,81 брался от стоимости пенсии в 2066, а не от первого года выплат.</li>
+    <li>Тоже вечером 04.12.2026: границы шкалы раньше росли на 2,5 % в год, на полпункта быстрее цен, и к 2064 году в евро 2026 стояли на пятую часть выше нынешних — налог в старости выходил заниженным. С 2 % налог на пенсию в нынешнем сценарии — 37,8 % вместо 34,7 %. При уходе с 2034 года C ниже на 1,7–3,2 %, L — на 2,3–4,4 %. «× ETF» в нынешнем сценарии ниже примерно на 0,03 в каждом году (2026: доплата ×1,07 вместо ×1,10, регулярный взнос ×0,94 вместо ×0,97), в отдельных сценариях — до 0,13, когда взнос приходится на год ухода или на последние годы перед 67. Первый год ухода по правилу C ≥ L не изменился.</li>
+    <li>Ещё позже 04.12.2026: «объявленный» фактор был иллюстрацией оферты 2024 года — 40,58 € с 10 000 €, 4,87 % в год; теперь это цифра самого страховщика с 12.2024 — 39,84 €, 4,78 %. «Реалистичный» стоит на той же базе: 4,41 % в год вместо 4,49 %. Старт выплат с 62–66 лет раньше уменьшал и Zusatzrente, по моей оценке Gompertz; теперь база уменьшается по таблице страховщика, а Zusatzrente остаётся. В нынешнем сценарии доплата 2026 года — ×1,06 вместо ×1,07, регулярный взнос — ×0,93 вместо ×0,94; при старте выплат с 62 лет доплата — ×0,98 вместо ×0,96. Первый год ухода по правилу C ≥ L не изменился (2032).</li>
+    <li>Рост: зарплаты +3,3 %, PKV +3,5 %, инфляция 2 % в год; Rentenwert — по выбору слева, по умолчанию 2 %, как цены. Границы налоговой шкалы и вычеты (Grundfreibetrag, зоны тарифа, Arbeitnehmer-Pauschbetrag, Soli-Freigrenze) растут на 2 % в год, как цены: в евро 2026 шкала стоит на месте. Суммы, которые закон фиксирует в евро (корзина 1 900 €, Pauschbetrag на пенсию 102 €, Sparer-Pauschbetrag 1 000 €), не растут и в евро 2026 тают. Фонды договора 0,38 %, ETF 0,07 % (Teilfreistellung 30 %).</li>
+    <li>Гос. пенсия. Каждый год работы даёт пенсионные баллы (Entgeltpunkte): брутто ÷ средняя зарплата застрахованных (51 944 € в 2026), но не выше потолка взносов (101 400 €), то есть не больше 1,95 балла в год. Пенсия в месяц — баллы × Rentenwert: 40,79 € до июня 2026, 42,52 € с июля, дальше повышение каждый июль. Максимум за 45 лет на потолке — около 3 735 € брутто, и таких пенсий мало: больше 2 400 € на руки получают около 5 % новых пенсионеров 2024 года. Ваши зарплаты у самого потолка, поэтому, работая до 67, вы набираете 76,6 балла, супруга 74,7: по Rentenwert 42,52 € это 3 258 и 3 177 €, на двоих 6 435 € — две почти максимальные пенсии. В евро 2026 балл стоит меньше, 42,10 €: 42,52 € платят с июля 2026 по июнь 2027, по ценам в среднем на 1 % выше цен 2026 года. Модель повышает пенсию в январе, а не в июле, и начинает с 42,52 × (1 + g/2) / (1 + g) — 42,10 € при росте g = 2 %, 41,94 € при 2,8 %: так пенсия каждого года с 2027-го в среднем та же, что при июльских повышениях. По умолчанию Rentenwert растёт на 2 % в год, как цены, и пенсия 2066 года в евро 2026 — те же 76,6 + 74,7 балла × 42,10 € = 6 371 € на двоих. Rentenversicherungsbericht 2026 прогнозирует больше: 2,8 % в год, +46,2 % к 2040, уровень пенсий 48 % до 2031 и 46,4 % в 2040 — тогда было бы 8 675 €; это модельный расчёт, а не обещание. Комиссия по пенсиям (06.2026) предлагает поднимать пенсионный возраст вслед за продолжительностью жизни и вернуть фактор устойчивости, который тормозит рост пенсий; это ещё не закон. До 04.12.2026 страница брала 3,0 % и показывала 9 130 €.</li>
+    <li>Объявленный фактор — то, что страховщик даёт сам: 39,84 € в месяц с 10 000 € капитала, 4,78 % в год, во всех сертификатах § 7a с 12.2024 и в Standmitteilungen 2025–2026. Документы называют только итог; модель делит его на Zusatzrente 1,87 % капитала (её страховщик объявляет для этого тарифа и сейчас) и базу 24,26 €. Иллюстрация оферты 2024 года давала 40,58 € (25,00 € + 1,87 %, 4,87 % в год). Реалистичный фактор — та же база за вычетом 5 % (новые таблицы смертности к 2063) с Zusatzrente по средней ставке выплат 2015–2026: 4,41 % в год. Гарантированы только 21,25 € (2,55 %). При старте с 62–66 лет база уменьшается по таблице самого страховщика (оферта 2024 года, с. 17: в 62 года ×0,889, в 66 — ×0,976), а Zusatzrente остаётся той же долей капитала.</li>
+    <li>Не учтены: дети, квартира, отдельный возраст супруги (она смоделирована как вы, 67 в 2063, вместе с её договором; по её документам пенсия с 11.2059, а фактор на 1,6 % выше), Hinzuverdienst, падение взноса PKV после 65.</li>
+    <li>Это арифметика модели при заданных допущениях, не инвестиционная рекомендация: я не лицензированный консультант.</li>
+  </ul>
+</section>
+</div>
+
+<script>
+/* The lifecycle model of life.py (04.12.2026), ported line for line from the Python engine
+   (src/model): FinancialModel's monthly loop, GermanHousehold (payroll IV/IV, the joint
+   assessment with the Günstigerprüfung, Vorauszahlungen, PKV with the § 106 subsidy), the two
+   Nürnberger contracts (RuerupPension) and the household ETF as the cash sink (LifeEtf).
+   Sums run left to right in the engine's order, so the figures match Python to the cent. */
+(function (root) {
+  'use strict';
+
+  // ---- the notebook's household and market (pension_per_euro.ipynb, cells 1-3) ----
+  const INFLATION = 0.02;
+  const WAGE_GROWTH = 0.033;
+  // The Rentenwert, a year: 2 %, with prices (the owner's choice of 04.12.2026, as TaxSystem's
+  // default). The Rentenversicherungsbericht 2026 projects more, +46.2 % to 2040 (Haltelinie
+  // 48 % to 2031, then the Nachhaltigkeitsfaktor), about 2.8 % a year. A plan may set its own
+  // (pensionGrowth).
+  const PENSION_GROWTH = 0.02;
+  const PREMIUM_GROWTH = 0.035;
+  const FUNDS = 0.0038; // the insurer's § 7a figure for the contracts' funds
+  const ETF_TER = 0.0007;
+  const ETF_TAX = 0.26375 * 0.7;
+  const VORABPAUSCHALE = 0.7 * 0.032;
+  const TAXABLE_SHARE = 0.7;
+  const TO_67 = 454; // the last salary is October 2063
+  const LEAVE = [[17, 20]]; // the spouse's unpaid leave, May 2027 to December 2028
+  const LEAVE_MONTHS = 20;
+  const BIRTH_YEAR = 1996;
+  // The base at an early start over the base at 67, from the insurer's own table (offer of
+  // 03.09.2024, p. 17): the Zusatzrente stays the same share of the capital.
+  const EARLY = { 62: 0.8886, 63: 0.9090, 64: 0.9304, 65: 0.9527, 66: 0.9759, 67: 1.0 };
+  // The Rentenwert from 1 July 2026. The model steps a pension every January, from model year 1's
+  // figure 42.52 × (1 + g/2) / (1 + g) (german_tax.model_rentenwert: 42.10 € at 2 %, 41.94 € at
+  // 2.8 %), so that from 2027 on its yearly average is that of the real path, raised each July.
+  const RENTENWERT_JULY_2026 = 42.52;
+  const modelRentenwert = (g) => RENTENWERT_JULY_2026 * (1.0 + g / 2.0) / (1.0 + g);
+  const PREMIUM = 638.0, CARE_PREMIUM = 57.0, REBATE = 182.95, DEDUCTIBLE_SHARE = 349.0 / 638.0;
+  const CONTRACTS = [
+    // A+V for n contract months paid from January 2026: yours 97.50 a month to 10.2029 and
+    // 48.23 to 03.2030, the spouse's 87.50 to 10.2029
+    { name: 'you', amount: 750.0, value: 21500.0, due: (n) => 97.50 * Math.min(46, n) + 48.23 * Math.min(51, n) },
+    { name: 'spouse', amount: 500.0, value: 24500.0, due: (n) => 87.50 * Math.min(46, n) },
+  ];
+  const DEFAULTS = {
+    quitYear: 2063, stopYear: null, nAge: 67, market: 0.07, annuity: 'realistic',
+    spending: 5800.0, startCapital: 170000.0, contractsUntil: null, endYear: 2091,
+    pensionGrowth: PENSION_GROWTH,
+  };
+
+  // ---- § 32a and the rest of TaxSystem (german_tax.py) ----
+  const BASE = {
+    basic: 12348.0, zone2: 17799.0, zone3: 69878.0, rich: 277826.0,
+    entry: 0.14, mid: 0.2397, top: 0.42, richRate: 0.45,
+    rv: 0.186, av: 0.026, kvBase: 0.146, kvExtra: 0.029, pv: 0.036,
+    bbgPension: 101400.0, bbgHealth: 69750.0, bbgKnapp: 124800.0, avgPay: 51944.0,
+    empAllow: 1230.0, special: 36.0, kgRed: 0.04, otherCap: 1900.0, otherCapUnsub: 2800.0,
+    knappRate: 0.247, pensionAllow: 102.0, saver: 1000.0,
+    soliRate: 0.055, soliAllow: 20350.0, soliPhase: 0.119,
+    prepayMin: 400.0, prepayRaise: 100.0, thresholdGrowth: 0.02, wageGrowth: 0.033,
+  };
+  const round2 = (x) => Number(x.toFixed(2)); // Python's round(x, 2) away from exact ties
+
+  function zones(s) {
+    const width1 = s.zone2 - s.basic;
+    const width2 = s.zone3 - s.zone2;
+    const cumulative1 = (s.entry + s.mid) / 2.0 * width1;
+    const cumulative2 = cumulative1 + (s.mid + s.top) / 2.0 * width2;
+    const proportionalEnd = s.rich - 1.0;
+    const cumulative3 = cumulative2 + s.top * (proportionalEnd - s.zone3);
+    return {
+      a1: round2((s.mid - s.entry) * 1e8 / (2.0 * width1)), b1: round2(s.entry * 10000.0),
+      a2: round2((s.top - s.mid) * 1e8 / (2.0 * width2)), b2: round2(s.mid * 10000.0),
+      c2: round2(cumulative1),
+      proportional: round2(s.top * s.zone3 - cumulative2),
+      richOffset: round2(s.richRate * proportionalEnd - cumulative3),
+    };
+  }
+
+  const SYSTEMS = [];
+  function system(n) {
+    if (SYSTEMS[n]) return SYSTEMS[n];
+    let s = Object.assign({}, BASE);
+    if (n !== 0) {
+      const t = Math.pow(1.0 + BASE.thresholdGrowth, n);
+      const w = Math.pow(1.0 + BASE.wageGrowth, n);
+      Object.assign(s, {
+        basic: BASE.basic * t, zone2: BASE.zone2 * t, zone3: BASE.zone3 * t, rich: BASE.rich * t,
+        bbgPension: BASE.bbgPension * w, bbgHealth: BASE.bbgHealth * w,
+        bbgKnapp: BASE.bbgKnapp * w, avgPay: BASE.avgPay * w,
+        empAllow: BASE.empAllow * t, special: BASE.special * t, soliAllow: BASE.soliAllow * t,
+      });
+    }
+    s.z = zones(s);
+    SYSTEMS[n] = s;
+    return s;
+  }
+
+  function tariff(x, s) {
+    const z = s.z;
+    if (x <= s.basic) return 0.0;
+    if (x <= s.zone2) { const y = (x - s.basic) / 10000.0; return (z.a1 * y + z.b1) * y; }
+    if (x <= s.zone3) { const q = (x - s.zone2) / 10000.0; return (z.a2 * q + z.b2) * q + z.c2; }
+    if (x < s.rich) return s.top * x - z.proportional;
+    return s.richRate * x - z.richOffset;
+  }
+  const incomeTax = (zve, s) => Math.floor(tariff(Math.floor(zve), s));
+  const splittingTax = (zve, s) => 2.0 * Math.floor(tariff(Math.floor(zve) / 2.0, s));
+
+  function soli(tax, s, joint) {
+    const allowance = s.soliAllow * (joint ? 2.0 : 1.0);
+    if (tax <= allowance) return 0.0;
+    const surcharge = Math.min(s.soliRate * tax, s.soliPhase * (tax - allowance));
+    return Math.floor(surcharge * 100.0) / 100.0;
+  }
+
+  // The joint assessment of a childless couple: splitting tariff plus Soli.
+  function assessed(zve, s) {
+    const tax = splittingTax(zve, s);
+    return tax + soli(splittingTax(Math.max(zve, 0.0), s), s, true);
+  }
+
+  function privateSubsidy(premium, care, s, monthlyGross) {
+    let base = s.bbgHealth;
+    if (monthlyGross !== undefined && monthlyGross * 12.0 < s.bbgHealth) base = monthlyGross * 12.0;
+    const healthCap = 0.5 * (s.kvBase + s.kvExtra) * base / 12.0;
+    const careCap = s.pv / 2.0 * base / 12.0;
+    return Math.min(0.5 * premium, healthCap) + Math.min(0.5 * care, careCap);
+  }
+
+  function privateDeductible(premium, care, share, s, subsidy, monthlyGross) {
+    if (subsidy === undefined) subsidy = privateSubsidy(premium, care, s, monthlyGross);
+    const deductible = (share * premium + care - subsidy) * 12.0;
+    return Math.max(deductible, 0.0);
+  }
+
+  // Lohnsteuer and Soli in Steuerklasse IV for a privately insured employee.
+  function withholdIV(wage, s, deductible) {
+    let pauschale = s.rv / 2.0 * Math.min(wage, s.bbgPension) + deductible;
+    const room = s.otherCap - deductible;
+    if (room > 0.0) pauschale += Math.min(s.av / 2.0 * Math.min(wage, s.bbgPension), room);
+    let base = wage - s.empAllow - s.special;
+    base = Math.max(base - pauschale, 0.0);
+    const tax = incomeTax(base, s);
+    return { tax, soli: soli(tax, s, false) };
+  }
+
+  function basisrenteDeduction(figures, s, contributions) {
+    let statutory = 0.0;
+    for (const f of figures) statutory += 2.0 * f.sp;
+    const room = Math.ceil(s.knappRate * s.bbgKnapp) * 2.0 - statutory;
+    return Math.min(contributions, Math.max(room, 0.0));
+  }
+
+  function taxableIncome(figures, s, pensionIncome, contributions, clipped) {
+    let zve = 0.0;
+    for (const f of figures) zve += Math.max(f.gross - s.empAllow, 0.0);
+    zve += 0.0; // no rental result
+    if (pensionIncome > 0.0) zve += Math.max(pensionIncome - s.pensionAllow, 0.0);
+    for (const f of figures) if (f.pension > 0.0) zve += Math.max(f.pension - s.pensionAllow, 0.0);
+    let separately = 0.0, jointBasis = 0.0, jointOther = 0.0, jointCap = 0.0;
+    for (const f of figures) {
+      zve -= f.sp;
+      zve -= f.pd;
+      const basis = f.pd;
+      const cap = f.cap === null ? s.otherCap : f.cap;
+      const room = cap - basis;
+      if (room > 0.0) {
+        const deducted = Math.min(f.su, room);
+        zve -= deducted;
+        separately += deducted;
+      }
+      jointBasis += basis;
+      jointOther += f.su;
+      jointCap += cap;
+    }
+    const together = Math.min(jointOther, Math.max(jointCap - jointBasis, 0.0));
+    if (Math.abs(together - separately) > 1e-9) zve -= together - separately;
+    if (contributions > 0.0) zve -= basisrenteDeduction(figures, s, contributions);
+    zve -= s.special * 2.0;
+    return clipped ? Math.max(zve, 0.0) : zve;
+  }
+
+  // ---- the plan (life.py) ----
+  const monthOf = (year, month) => 12 * (year - 2026) + (month === undefined ? 1 : month);
+  const fundReturn = (market, costs) => (1.0 + market) * (1.0 - costs) - 1.0;
+  const monthlyRate = (yearly) => Math.pow(1.0 + yearly, 1.0 / 12.0) - 1.0;
+  const lastSavingYear = (p) => Math.min(p.quitYear, p.stopYear === null ? p.quitYear : p.stopYear);
+  const payoutMonth = (p) => monthOf(BIRTH_YEAR + p.nAge, 11);
+  const lastSalaryMonth = (p) => Math.min(monthOf(p.quitYear, 12), TO_67);
+  // Euros of 2026 are what money paid in 2026 is worth, at that year's prices (the project's rule,
+  // src/model/reporting.py; life.py's to_today and flow_today). Money paid during `year` is divided
+  // by (1 + i)^(year - 2026): wages, pensions and the tax borders step each January, so one that
+  // rises with prices keeps its 2026 figure. A balance at the end of `year` is spent at the next
+  // year's prices and is divided by (1 + i)^(year - 2025).
+  const toToday = (amount, year) => amount / Math.pow(1.0 + INFLATION, year - 2026 + 1);
+  const flowToday = (amount, year) => amount / Math.pow(1.0 + INFLATION, year - 2026);
+  // Spending rises every month instead. It starts in January 2026 at the level divided by D2026,
+  // the average of the monthly price index over 2026, so that its average month of 2026 — and of
+  // every later year, in euros of 2026 — is the level itself.
+  let indexSum = 0.0;
+  for (let k = 0; k < 12; k++) indexSum += Math.pow(1.0 + INFLATION, k / 12.0);
+  const D2026 = indexSum / 12.0;
+
+  const AVERAGE_PAY = { 2023: 44732.0, 2024: 47085.0, 2025: 50493.0 };
+  const EAST = { 2023: 1.0280, 2024: 1.0140, 2025: 1.0 };
+  function pointsSoFar(pay) {
+    let points = 0;
+    for (const y of [2023, 2024, 2025]) points += pay[y] * EAST[y] / AVERAGE_PAY[y];
+    return points;
+  }
+  const S0 = system(0);
+  const EARNERS = [
+    { gross: 100000.0 / 12, leave: [], leaveMonths: 0,
+      soFar: pointsSoFar({ 2023: 11935.0, 2024: 81645.0, 2025: 88305.0 }),
+      perYear: Math.min(100000.0, S0.bbgPension) / S0.avgPay },
+    { gross: 103000.0 / 12, leave: LEAVE, leaveMonths: LEAVE_MONTHS,
+      soFar: pointsSoFar({ 2023: 11935.0, 2024: 89400.0, 2025: 96600.0 }),
+      perYear: Math.min(103000.0, S0.bbgPension) / S0.avgPay },
+  ];
+
+  const PAYOUT_INTEREST = [0.0360, 0.0310, 0.0285, 0.0260, 0.0260, 0.0235,
+    0.0235, 0.0235, 0.0235, 0.0300, 0.0320, 0.0320];
+  let payoutSum = 0;
+  for (const v of PAYOUT_INTEREST) payoutSum += v;
+  // NÜRNBERGER's own figure since 12.2024: 39.84 € a month per 10,000 €, the Zusatzrente of
+  // 1.87 % included (pension_per_euro.ipynb, DECLARED).
+  const DECLARED_FACTOR = 39.84 - 10000.0 * 0.0187 / 12.0;
+  function expectedAnnuity(total, haircut) {
+    const keep = 1.0 - haircut;
+    const bonus = 0.68 * (total - 0.0025);
+    return { factor: DECLARED_FACTOR * keep, bonus: bonus * keep };
+  }
+  const ANNUITIES = {
+    realistic: expectedAnnuity(payoutSum / PAYOUT_INTEREST.length, 0.05),
+    declared: { factor: DECLARED_FACTOR, bonus: 0.0187 },
+    guaranteed: { factor: 21.24683, bonus: 0.0 },
+  };
+  function annuityFor(p) {
+    const base = ANNUITIES[p.annuity];
+    const r = EARLY[p.nAge];
+    return { factor: base.factor * r, bonus: base.bonus };
+  }
+
+  // ---- RuerupPension ----
+  function contract(o) {
+    const months = o.months;
+    const spread = Math.min(o.acquisitionMonths, months);
+    return {
+      amount: o.amount, months, last: months + o.deferral, spread,
+      acquisition: o.acquisitionRate * o.amount * months / spread,
+      rate: monthlyRate(o.rate), value: o.initial, month: o.elapsed - o.startDelay,
+      annuity: o.annuity, pension: 0.0, yearContributions: 0.0, yearPension: 0.0,
+    };
+  }
+  function contractBegin(c) {
+    c.month += 1;
+    if (c.month <= c.last) return;
+    if (c.month === c.last + 1) {
+      c.pension = c.value * (1.0 + c.rate) * (c.annuity.factor / 10000.0 + c.annuity.bonus / 12.0);
+      c.value = 0.0;
+    }
+    c.yearPension += c.pension;
+  }
+  const contractClaim = (c) => (c.month >= 1 && c.month <= c.months ? c.amount : 0.0);
+  function contractAbsorb(c, amount) {
+    if (c.month < 1 || c.month > c.last) return;
+    const grown = c.value * (1.0 + c.rate);
+    const capitalCost = grown * 0.004 / 12.0;
+    const acquisition = c.month <= c.spread ? c.acquisition : 0.0;
+    let value = grown - capitalCost;
+    value += amount - amount * 0.045 - acquisition;
+    c.value = value;
+    c.yearContributions += amount;
+  }
+
+  function contracts(p, annuity) {
+    const rate = fundReturn(p.market, FUNDS);
+    const last = 468 - 12 * (67 - p.nAge);
+    const until = p.contractsUntil !== null ? p.contractsUntil : lastSavingYear(p);
+    const paid = Math.min(14 + monthOf(until, 12), last);
+    return CONTRACTS.map((k) => {
+      // A+V only for the months paid (AVB § 35 Abs. 2), stopping with the payments. The engine
+      // spreads it evenly over min(60, paid) contract months, 14 of which lie before 2026.
+      const spread = Math.min(60, paid);
+      const total = k.due(paid - 14) * spread / (spread - 14);
+      return contract({
+        amount: k.amount, months: paid, deferral: last - paid, rate, elapsed: 14, startDelay: 0,
+        initial: k.value, acquisitionRate: total / (k.amount * paid), acquisitionMonths: 60, annuity,
+      });
+    });
+  }
+
+  // An extra payment into its own contract: `months` payments of `amount` from model month
+  // `start`, converted with the main contracts. Its A+V, acquisitionRate of each payment, is
+  // charged with the payment: 0.025 for a Zuzahlung, the month's share for a regular euro.
+  function stake(p, annuity, x) {
+    const delay = x.start - 1;
+    return contract({
+      amount: x.amount, months: x.months, deferral: payoutMonth(p) - 1 - delay - x.months,
+      rate: fundReturn(p.market, FUNDS), elapsed: 0, startDelay: delay, initial: 0.0,
+      acquisitionRate: x.acquisitionRate, acquisitionMonths: x.months, annuity,
+    });
+  }
+
+  // ---- Etf / LifeEtf ----
+  function sell(capital, basis, amount) {
+    if (capital <= 0 || amount <= 0) return basis;
+    return basis * (1.0 - Math.min(amount / capital, 1.0));
+  }
+  function etfAbsorb(e, month, amount) {
+    if (amount > 0.0) {
+      e.prorated += amount * (13 - month) / 12.0;
+      e.purchaseGrowth += amount * (Math.pow(1.0 + e.rate, 12 - month) - 1.0);
+    }
+    const grown = e.capital * (1.0 + e.rate);
+    if (amount < 0 && grown > 0.0 && grown > e.basis) {
+      const needed = -amount;
+      const gross = needed / (1.0 - (1.0 - e.basis / grown) * ETF_TAX);
+      if (gross <= grown) {
+        e.realized += gross * (1.0 - e.basis / grown);
+        e.capital = grown - gross;
+        e.basis = sell(grown, e.basis, gross);
+        e.saleTax += gross - needed;
+      } else {
+        const tax = (grown - e.basis) * ETF_TAX;
+        e.realized += grown - e.basis;
+        e.capital = grown - tax - needed;
+        e.basis = 0.0;
+        e.saleTax += tax;
+      }
+      return;
+    }
+    e.capital = grown + amount;
+    if (amount >= 0) e.basis += amount;
+    else e.basis = sell(e.capital + (-amount), e.basis, -amount);
+  }
+  // Between the last saving year and quitting the surplus is spent: it first repays this
+  // year's sales, the rest is consumed in December.
+  function lifeAbsorb(e, m, month, amount) {
+    if (!(e.from <= m && m < e.until)) { etfAbsorb(e, month, amount); return; }
+    const sold = e.sold, kept = e.kept;
+    if (amount >= 0.0) {
+      const repay = Math.min(amount, sold);
+      etfAbsorb(e, month, repay);
+      e.sold = sold - repay;
+      e.kept = kept + amount - repay;
+    } else {
+      const need = -amount;
+      const use = Math.min(need, kept);
+      e.kept = kept - use;
+      etfAbsorb(e, month, -(need - use));
+      e.sold = sold + (need - use);
+    }
+    if (month === 12) {
+      e.consumed += e.kept;
+      e.yearConsumed = e.kept;
+      e.kept = 0.0;
+      e.sold = 0.0;
+    }
+  }
+
+  // ---- GermanHousehold ----
+  function monthKinds(e, yi) {
+    const kinds = [];
+    for (let month = 12 * yi + 1; month <= 12 * yi + 12; month++) {
+      if (month > e.working + e.gap) kinds.push(2); // pension
+      else if (month > e.working) kinds.push(1); // unpaid
+      else if (e.leave.some(([first, n]) => first <= month && month < first + n)) kinds.push(1);
+      else kinds.push(0); // salary
+    }
+    return kinds;
+  }
+
+  function refresh(h) {
+    const s = system(h.yi);
+    const figures = [], kindsOf = [], terms = [];
+    let grossTotal = 0.0, pensionTotal = 0.0, withheld = 0.0;
+    for (let i = 0; i < 2; i++) {
+      const e = h.earners[i];
+      const kinds = monthKinds(e, h.yi);
+      let months = 0, unpaid = 0, retired = 0;
+      for (const k of kinds) { if (k === 0) months++; else if (k === 1) unpaid++; else retired++; }
+      const gross = h.gross[i], premium = h.premium[i], care = h.care[i], rebate = h.rebate[i];
+      const yearlyGross = gross * 12.0;
+      const sp = Math.min(yearlyGross, s.bbgPension) * (s.rv / 2.0);
+      const su = Math.min(yearlyGross, s.bbgPension) * (s.av / 2.0);
+      const deductible = privateDeductible(premium, care, DEDUCTIBLE_SHARE, s, undefined, gross);
+      const subsidy = privateSubsidy(premium, care, s, gross);
+      const w = withholdIV(yearlyGross, s, deductible);
+      const salary = [gross, -(sp / 12.0), -(su / 12.0), -(w.tax / 12.0), -(w.soli / 12.0),
+        -premium, -care, subsidy, rebate];
+      const unpaidTerms = [-premium, -care, rebate];
+      // what each kind of month is worth, split for the year-by-year table
+      const wage = gross - sp / 12.0 - su / 12.0 - w.tax / 12.0 - w.soli / 12.0;
+      kindsOf.push(kinds);
+      if (months === 12) {
+        terms.push([salary, unpaidTerms, []]);
+        h.parts[i] = [[wage, 0.0, -premium - care + subsidy + rebate], [0, 0, -premium - care + rebate], [0, 0, 0]];
+        figures.push({ gross: yearlyGross, sp, su, pd: deductible, pension: 0.0,
+          cap: subsidy === 0.0 ? s.otherCapUnsub : null });
+        grossTotal += gross;
+        withheld += w.tax;
+        withheld += w.soli;
+        continue;
+      }
+      const pension = h.pension[i];
+      const fundSubsidy = Math.min(pension * ((s.kvBase + s.kvExtra) / 2.0), 0.5 * premium);
+      const retiredDeductible = privateDeductible(premium, care, DEDUCTIBLE_SHARE, s, fundSubsidy);
+      terms.push([salary, unpaidTerms, [pension, -premium, -care, fundSubsidy, rebate]]);
+      h.parts[i] = [[wage, 0.0, -premium - care + subsidy + rebate], [0, 0, -premium - care + rebate],
+        [0, pension, -premium - care + fundSubsidy + rebate]];
+      let yearDeductible = deductible / 12.0 * months + retiredDeductible / 12.0 * retired;
+      let cap = null;
+      if (unpaid > 0) {
+        yearDeductible += privateDeductible(premium, care, DEDUCTIBLE_SHARE, s, 0.0) / 12.0 * unpaid;
+        if (unpaid === 12) cap = s.otherCapUnsub;
+      }
+      figures.push({ gross: gross * months, sp: sp / 12.0 * months, su: su / 12.0 * months,
+        pd: yearDeductible, pension: pension * retired, cap });
+      grossTotal += gross / 12.0 * months;
+      pensionTotal += pension / 12.0 * retired;
+      withheld += w.tax / 12.0 * months;
+      withheld += w.soli / 12.0 * months;
+    }
+    const nets = [];
+    for (let month = 0; month < 12; month++) {
+      let net = 0.0;
+      for (let i = 0; i < 2; i++) for (const t of terms[i][kindsOf[i][month]]) net += t;
+      nets.push(net);
+    }
+    h.kinds = kindsOf;
+    h.nets = nets;
+    h.pensionTotal = pensionTotal;
+    h.withheld = withheld;
+    h.assessed = assessed(taxableIncome(figures, s, 0.0, 0.0, true), s);
+    h.capitalRefund = 0.0;
+    h.figures = figures;
+  }
+
+  function assess(h, contributionsList, pensionsList, capitalList) {
+    if (!(contributionsList.length || pensionsList.length || capitalList.length)) return;
+    let pension = 0.0;
+    for (const a of pensionsList) pension += a;
+    let contributions = 0.0;
+    for (const a of contributionsList) contributions += a;
+    let figures = h.figures;
+    let leibrente = pension;
+    if (pension > 0.0 && figures[0].pension > 0.0) {
+      figures = [Object.assign({}, figures[0], { pension: figures[0].pension + pension }), figures[1]];
+      leibrente = 0.0;
+    }
+    const s = system(h.yi);
+    const raw = taxableIncome(figures, s, leibrente, contributions, false);
+    const assessment = assessed(Math.max(raw, 0.0), s);
+    h.assessed = assessment;
+    if (capitalList.length) {
+      let taxable = 0.0, withheld = 0.0;
+      for (const [amount, tax] of capitalList) { taxable += amount; withheld += tax; }
+      const charged = Math.max(taxable - s.saver * 2.0, 0.0);
+      const flat = taxable > 0.0 ? withheld * charged / taxable : 0.0;
+      const withCapital = assessed(Math.max(raw + charged, 0.0), s);
+      const owed = Math.min(flat, withCapital - assessment);
+      h.capitalRefund = withheld - owed;
+      h.assessed = assessment - h.capitalRefund;
+    }
+  }
+
+  function grow(h) {
+    h.refundDue = h.withheld + h.yearlyPrepaid - h.assessed;
+    const shortfall = h.assessed - h.withheld;
+    let rate = 0.0;
+    if (shortfall >= BASE.prepayMin) {
+      const quarterly = shortfall / 4.0;
+      rate = h.prepayment < quarterly && quarterly < h.prepayment + BASE.prepayRaise ? h.prepayment : quarterly;
+    }
+    const early = h.prepayment, late = 2.0 * rate - early;
+    h.prepay = [0.0, 0.0, early, 0.0, 0.0, early, 0.0, 0.0, late, 0.0, 0.0, late];
+    let prepaid = 0.0;
+    for (const a of h.prepay) prepaid += a;
+    h.yearlyPrepaid = prepaid;
+    h.prepayment = rate;
+    for (let i = 0; i < 2; i++) {
+      h.gross[i] *= 1.0 + WAGE_GROWTH;
+      h.premium[i] *= 1.0 + PREMIUM_GROWTH;
+      h.care[i] *= 1.0 + PREMIUM_GROWTH;
+      h.rebate[i] *= 1.0 + PREMIUM_GROWTH;
+      h.pension[i] *= 1.0 + h.pensionGrowth;
+    }
+    h.yi += 1;
+  }
+
+  // ---- one life ----
+  // extras: {kind: 'stake', start, months, amount, acquisitionRate} or {kind: 'gone', months: [...], amount};
+  // the stakes are summed in their order, as the Python engine sums its components
+  function run(p, after, extras) {
+    extras = extras || [];
+    const years = p.endYear - 2025;
+    const lastSalary = lastSalaryMonth(p);
+    const quitMonth = lastSalary + 1;
+    const stopMonth = Math.min(monthOf(lastSavingYear(p) + 1, 1), quitMonth);
+    const annuity = annuityFor(p);
+    const h = {
+      earners: EARNERS.map((e) => ({ working: lastSalary, gap: TO_67 - lastSalary, leave: e.leave })),
+      gross: EARNERS.map((e) => e.gross), premium: [PREMIUM, PREMIUM], care: [CARE_PREMIUM, CARE_PREMIUM],
+      rebate: [REBATE, REBATE],
+      pension: EARNERS.map((e) => (e.soFar + e.perYear * (lastSalary - e.leaveMonths) / 12.0) * modelRentenwert(p.pensionGrowth)),
+      yi: 0, refundDue: 0.0, prepayment: 0.0, prepay: new Array(12).fill(0.0), yearlyPrepaid: 0.0, parts: [],
+      pensionGrowth: p.pensionGrowth,
+    };
+    const own = contracts(p, annuity);
+    const stakes = [], gones = [];
+    for (const x of extras) {
+      if (x.kind === 'stake') stakes.push(stake(p, annuity, x));
+      else gones.push(x);
+    }
+    const all = own.concat(stakes);
+    const e = {
+      capital: p.startCapital, basis: Math.max(p.startCapital, 0.0), rate: monthlyRate(fundReturn(p.market, ETF_TER)),
+      saleTax: 0.0, startCapital: 0.0, prorated: 0.0, purchaseGrowth: 0.0, vorab: 0.0, vorabDue: 0.0,
+      realized: 0.0, from: stopMonth, until: quitMonth, sold: 0.0, kept: 0.0, consumed: 0.0, yearConsumed: 0.0,
+    };
+    const n = years + 1;
+    const r = {
+      plan: p, after, years,
+      capital: new Float64Array(n), basis: new Float64Array(n), vorabDue: new Float64Array(n), withheld: new Float64Array(n),
+      prepaid: new Float64Array(n), assessed: new Float64Array(n), statutory: new Float64Array(n),
+      nuernberger: new Float64Array(n), stakePension: new Float64Array(n), leftover: new Float64Array(n),
+      spending: new Float64Array(n),
+      // yearly sums for the table, nominal euros
+      wage: new Float64Array(n), grv: new Float64Array(n), pkv: new Float64Array(n), settlement: new Float64Array(n),
+      paidOut: new Float64Array(n), contributions: new Float64Array(n), consumed: new Float64Array(n),
+      etfFlow: new Float64Array(n), saleTax: new Float64Array(n), capitalRefund: new Float64Array(n),
+      basisrente: new Float64Array(n),
+    };
+    refresh(h);
+    for (let year = 1; year <= years; year++) {
+      refresh(h);
+      let spendingYear = 0.0;
+      for (const c of all) { c.yearContributions = 0.0; c.yearPension = 0.0; }
+      e.saleTax = 0.0; e.startCapital = e.capital; e.prorated = 0.0; e.purchaseGrowth = 0.0; e.realized = 0.0;
+      e.yearConsumed = 0.0;
+      let yearLeftover = 0.0;
+      let wage = 0.0, grv = 0.0, pkv = 0.0, settlement = 0.0, paidOut = 0.0, contributed = 0.0, flow = 0.0;
+      for (let month = 1; month <= 12; month++) {
+        const m = 12 * (year - 1) + month;
+        for (const c of all) contractBegin(c);
+        let leftover = 0.0;
+        leftover += h.nets[month - 1];
+        if (month === 7) { leftover += h.refundDue; settlement += h.refundDue; }
+        else if (h.prepay[month - 1] !== 0.0) { leftover += -h.prepay[month - 1]; settlement -= h.prepay[month - 1]; }
+        if (month === 1 && e.vorabDue > 0.0) { leftover += -e.vorabDue; settlement -= e.vorabDue; }
+        for (const c of all) if (c.month > c.last) { leftover += c.pension; paidOut += c.pension; }
+        const level = m < quitMonth ? p.spending : after;
+        const amount = level * Math.pow(1.0 + INFLATION, (m - 1) / 12.0) / D2026;
+        spendingYear += amount;
+        leftover += -amount;
+        for (const g of gones) if (g.months.indexOf(m) >= 0) leftover += -g.amount;
+        let remainder = leftover;
+        const claims = all.map(contractClaim);
+        for (const c of claims) { remainder -= c; contributed += c; }
+        for (let k = 0; k < all.length; k++) contractAbsorb(all[k], claims[k]);
+        lifeAbsorb(e, m, month, remainder);
+        flow += remainder;
+        yearLeftover += leftover;
+        for (let i = 0; i < 2; i++) {
+          const part = h.parts[i][h.kinds[i][month - 1]];
+          wage += part[0]; grv += part[1]; pkv += part[2];
+        }
+      }
+      // (A) the year's results reach the household
+      const contributionsList = [], pensionsList = [], capitalList = [];
+      for (const c of all) {
+        if (c.yearContributions > 0.0) contributionsList.push(c.yearContributions);
+        if (c.yearPension > 0.0) pensionsList.push(c.yearPension);
+      }
+      etfSettle(e, capitalList);
+      assess(h, contributionsList, pensionsList, capitalList);
+      // (B) the Vorabpauschale on what is held at the year end
+      e.vorab = 0.0; e.vorabDue = 0.0;
+      if (e.capital > 0.0) {
+        const factor = Math.pow(1.0 + e.rate, 12);
+        const opening = Math.min(Math.max(e.startCapital, 0.0), e.capital / factor);
+        const deemed = Math.min(VORABPAUSCHALE * (opening + e.prorated), opening * (factor - 1.0) + e.purchaseGrowth);
+        if (deemed > 0.0) { e.vorab = deemed; e.vorabDue = deemed * ETF_TAX; e.basis += deemed; }
+      }
+      // the row
+      r.capital[year] = e.capital;
+      r.basis[year] = e.basis;
+      r.vorabDue[year] = e.vorabDue;
+      r.withheld[year] = h.withheld;
+      r.prepaid[year] = h.yearlyPrepaid;
+      r.assessed[year] = h.assessed;
+      r.statutory[year] = h.pensionTotal;
+      r.nuernberger[year] = own[0].pension + own[1].pension;
+      let extra = 0.0;
+      for (const c of stakes) extra += c.pension;
+      r.stakePension[year] = extra;
+      r.leftover[year] = yearLeftover / 12.0;
+      r.spending[year] = spendingYear / 12.0;
+      r.wage[year] = wage; r.grv[year] = grv; r.pkv[year] = pkv; r.settlement[year] = settlement;
+      r.paidOut[year] = paidOut; r.contributions[year] = contributed; r.consumed[year] = e.yearConsumed;
+      r.etfFlow[year] = flow; r.saleTax[year] = e.saleTax; r.capitalRefund[year] = h.capitalRefund;
+      let contributionsTotal = 0.0;
+      for (const a of contributionsList) contributionsTotal += a;
+      r.basisrente[year] = contributionsTotal > 0.0
+        ? basisrenteDeduction(h.figures, system(h.yi), contributionsTotal) : 0.0;
+      // (E) the yearly escalation
+      grow(h);
+    }
+    r.consumedTotal = e.consumed;
+    return r;
+  }
+
+  function etfSettle(e, capitalList) {
+    const gain = e.realized + e.vorab;
+    const withheld = e.saleTax + e.vorabDue;
+    if (gain > 0.0 || withheld > 0.0) capitalList.push([gain * TAXABLE_SHARE, withheld]);
+  }
+
+  // ---- what the runs are asked ----
+  // The ETF at the end of calendar `year`, with what the Finanzamt and broker still settle, in 2026 euros.
+  function liquidToday(r, year) {
+    const y = year - 2025;
+    const settlement = r.withheld[y] + r.prepaid[y] - r.assessed[y];
+    return toToday(r.capital[y] + (settlement - r.vorabDue[y]), year);
+  }
+  function pathMin(p, r) {
+    let low = Infinity, at = p.quitYear;
+    for (let year = p.quitYear; year <= p.endYear; year++) {
+      const v = liquidToday(r, year);
+      if (v < low) { low = v; at = year; }
+    }
+    return { low, at };
+  }
+  // The highest level from quitting on that keeps the ETF at or above zero to the end.
+  function solve(p) {
+    let lo = 0.0, hi = 120000.0, best = null;
+    while (hi - lo > 2.0) {
+      const mid = (lo + hi) / 2.0;
+      const r = run(p, mid);
+      if (pathMin(p, r).low >= 0.0) { lo = mid; best = r; } else hi = mid;
+    }
+    if (best === null) best = run(p, lo);
+    return { C: lo, run: best };
+  }
+  function pensionsToday(p, r, year) {
+    const y = year - 2025;
+    return {
+      statutory: flowToday(r.statutory[y], year),
+      nuernberger: flowToday(r.nuernberger[y] + r.stakePension[y], year),
+      net: flowToday(r.leftover[y] + r.spending[y] + 0.0, year),
+      tax: flowToday(r.assessed[y] / 12.0, year),
+    };
+  }
+  function plan(o) { return Object.assign({}, DEFAULTS, o || {}); }
+  // Each statutory pension before any growth: the Entgeltpunkte to the last salary times the
+  // Rentenwert from July 2026 (what a Renteninformation would state), nominal. Paid from July 2026
+  // to June 2027, it is about 1 % above the prices of 2026; `model` is the same points at model
+  // year 1's figure, the pension's value in euros of 2026 (42.10 € a point at 2 %).
+  function statutoryAtRentenwert(p) {
+    const last = lastSalaryMonth(p);
+    return EARNERS.map((e) => {
+      const points = e.soFar + e.perYear * (last - e.leaveMonths) / 12.0;
+      return { points, pension: points * RENTENWERT_JULY_2026, model: points * modelRentenwert(p.pensionGrowth) };
+    });
+  }
+
+  function evaluate(p) {
+    const s = solve(p);
+    const binding = pathMin(p, s.run).at;
+    const pensions = pensionsToday(p, s.run, 2066);
+    // L is the pensions' net: take out the Vorabpauschale tax debited in January 2066 and the
+    // 2065 capital-tax refund paid with the July settlement, both the ETF's business.
+    const y = 2065 - 2025;
+    const L = pensions.net + flowToday((s.run.vorabDue[y] - s.run.capitalRefund[y]) / 12.0, 2066);
+    return {
+      plan: p, C: s.C, run: s.run, L, binding, pensions,
+      etfAtQuit: liquidToday(s.run, p.quitYear), feasible: s.C >= L - 1.0,
+    };
+  }
+
+  // The A+V on a euro of your regular contribution in model month m, charged only while he
+  // pays (AVB § 35 Abs. 2): 97.50 + 48.23 of his 750 a month to 10.2029, 48.23 to 03.2030.
+  const aplus = (m) => ((m <= monthOf(2029, 10) ? 97.50 : 0.0) + (m <= monthOf(2030, 3) ? 48.23 : 0.0)) / 750.0;
+  // 1,000 euros of year `year`, three ways: kept in the ETF (the base run), into Nürnberger
+  // (stakes), or spent (gone, the yardstick both are measured from). kind 'topup': one Zuzahlung
+  // in December (2.5 % + 4.5 %); kind 'regular': the regular contribution, 1/12 a month, 4.5 %
+  // and the month's A+V, one stake for each run of months with the same A+V. aplus is the
+  // year's A+V share.
+  function variants(p, year, kind) {
+    if (kind === 'topup') {
+      const m = monthOf(year, 12);
+      return {
+        stakes: [{ kind: 'stake', start: m, months: 1, amount: 1000.0, acquisitionRate: 0.025 }],
+        gone: { kind: 'gone', months: [m], amount: 1000.0 }, aplus: 0.025,
+      };
+    }
+    const start = monthOf(year, 1);
+    const months = [], stakes = [];
+    let share = 0.0;
+    for (let k = 0; k < 12; k++) {
+      const m = start + k, a = aplus(m);
+      months.push(m);
+      share += a;
+      const last = stakes[stakes.length - 1];
+      if (last && last.acquisitionRate === a) last.months += 1;
+      else stakes.push({ kind: 'stake', start: m, months: 1, amount: 1000.0 / 12, acquisitionRate: a });
+    }
+    return { stakes, gone: { kind: 'gone', months, amount: 1000.0 / 12 }, aplus: share / 12 };
+  }
+  function marginalYears(p, kind) {
+    const out = [];
+    const until = kind === 'regular' && p.contractsUntil !== null
+      ? Math.min(p.contractsUntil, lastSavingYear(p)) : lastSavingYear(p);
+    for (let y = 2026; y <= until; y++) if (monthOf(y, 12) + 2 <= payoutMonth(p)) out.push(y);
+    return out;
+  }
+  function marginal(p, ev, year, kind, w0, dw) {
+    const v = variants(p, year, kind);
+    const fg = run(p, ev.C, [v.gone]);
+    const fz = run(p, ev.C, v.stakes);
+    const wg = liquidToday(fg, ev.binding);
+    const wz = liquidToday(fz, ev.binding);
+    const y = year - 2025;
+    return {
+      year, etf: (w0 - wg) / dw, nuernberger: (wz - wg) / dw, ratio: (wz - wg) / (w0 - wg),
+      saved: (fg.assessed[y] - fz.assessed[y]) / 1000.0,
+      pension: flowToday(fz.stakePension[2066 - 2025], 2066),
+    };
+  }
+  function ratios(p, ev, kinds) {
+    ev = ev || evaluate(p);
+    const w0 = liquidToday(ev.run, ev.binding);
+    const dw = (liquidToday(run(p, ev.C - 25.0), ev.binding) - w0) / 25.0;
+    const out = {};
+    for (const kind of kinds || ['topup', 'regular']) {
+      out[kind] = marginalYears(p, kind).map((y) => marginal(p, ev, y, kind, w0, dw));
+    }
+    out.dw = dw;
+    return out;
+  }
+
+  // ---- the withdrawal-rate yardstick (swr.py, the owner's wish of 04.12.2026) ----
+  // The ETF is not spent down by an end age: in December 2063 it pays a withdrawal rate of its
+  // value a year, raised with prices, and what remains stays (the notebook's `rule`).
+  const LTI = 0.8124027507008413; // indexed_equivalent(1, age 67, 2 % inflation, 3 % discount)
+  const AVERAGING_YEARS = 25;
+  const T = 2063;
+  const capitalGainsRate = (m) => Math.min(0.25 * 1.055, m) * (1.0 - 0.30);
+  const shortPlan = (p, year) => Object.assign({}, p, { endYear: year });
+  // retirement_income.withdrawal_plan: rate of the starting capital a year, raised with
+  // inflation, sold in twelve parts after each month's growth; the gain share of every sale
+  // taxed; the Vorabpauschale paid each January by a sale of its own.
+  function withdrawalPlan(capital, basis, rate, yearlyReturn, inflation, tax, vorab, years) {
+    const monthly = Math.pow(1.0 + yearlyReturn, 1.0 / 12.0) - 1.0;
+    const yearlyFactor = 1.0 + yearlyReturn;
+    let target = rate * capital;
+    let advanceDue = 0.0;
+    const out = [];
+    for (let year = 1; year <= years; year++) {
+      const opening = capital;
+      let sold = 0.0, saleTax = 0.0;
+      const advanceTax = advanceDue;
+      advanceDue = 0.0;
+      for (let month = 0; month < 12; month++) {
+        capital *= 1.0 + monthly;
+        if (month === 0 && advanceTax > 0.0 && capital > 0.0) {
+          const gainShare = Math.max(0.0, 1.0 - basis / capital);
+          const bill = Math.min(advanceTax / (1.0 - gainShare * tax), capital);
+          basis *= 1.0 - bill / capital;
+          capital -= bill;
+        }
+        const amount = Math.min(target / 12.0, capital);
+        if (amount > 0.0) {
+          const gainShare = Math.max(0.0, 1.0 - basis / capital);
+          saleTax += amount * gainShare * tax;
+          basis *= 1.0 - amount / capital;
+          capital -= amount;
+          sold += amount;
+        }
+      }
+      if (vorab > 0.0 && capital > 0.0) {
+        const surviving = Math.min(opening, capital / yearlyFactor);
+        const deemed = Math.min(vorab * surviving, surviving * (yearlyFactor - 1.0));
+        if (deemed > 0.0) { advanceDue = deemed * tax; basis += deemed; }
+      }
+      const net = sold - saleTax;
+      out.push({ year, gross: sold, saleTax, advanceTax, net, realNet: net / Math.pow(1.0 + inflation, year - 1),
+        capital, basis, advanceDue });
+      target *= 1.0 + inflation;
+    }
+    return out;
+  }
+  // The notebook's rule: monthly income in first-year euros, averaged over 25 years, and the
+  // after-tax value left. A negative holding counts as that much less of both.
+  function rule(capital, basis, market, rate, tax) {
+    const sign = capital >= 0.0 ? 1.0 : -1.0;
+    const plan = withdrawalPlan(Math.abs(capital), Math.max(sign * basis, 0.0), rate, fundReturn(market, ETF_TER),
+      INFLATION, tax, VORABPAUSCHALE, AVERAGING_YEARS);
+    const last = plan[plan.length - 1];
+    const left = last.capital - Math.max(last.capital - last.basis, 0.0) * tax - last.advanceDue;
+    let total = 0.0;
+    for (const x of plan) total += x.realNet;
+    return [sign * (total / plan.length) / 12.0, sign * left];
+  }
+  // The ETF and its cost basis in December of `year`, with what is still to settle, nominal.
+  function pot(r, year) {
+    const y = year - 2025;
+    const settlement = r.withheld[y] + r.prepaid[y] - r.assessed[y];
+    const cash = settlement - r.vorabDue[y];
+    return [r.capital[y] + cash, r.basis[y] + cash];
+  }
+  // The rule's income is in euros of its first year, 2064, paid through that year.
+  const ruleIncome = (capital, basis, p, rate, tax) => flowToday(rule(capital, basis, p.market, rate, tax)[0], T + 1);
+  // The tax on a euro of pension in 2064: the 2026 top-up's pension against the same euros
+  // spent, with the household at its working level of spending after quitting.
+  function oldAgeRate(p) {
+    const v = variants(p, 2026, 'topup');
+    const q = shortPlan(p, 2064);
+    const fz = run(q, p.spending, v.stakes);
+    const fg = run(q, p.spending, [v.gone]);
+    const y = 2064 - 2025;
+    return (fz.assessed[y] - fg.assessed[y]) / (12.0 * fz.stakePension[y]);
+  }
+  // The pensions' net in 2066 (L, without the ETF's own taxes) and the same with Nürnberger
+  // restated as a pension that rises with prices. The restated one starts where Nürnberger
+  // starts: LTI gives the first-year payment, so it takes the level pension's value in 2064,
+  // not in 2066, when the level pension has already lost two years to prices.
+  function pensionsRate(r, m) {
+    const y = 2066 - 2025;
+    const net = r.leftover[y] + r.spending[y];
+    const clean = flowToday(net, 2066) + flowToday((r.vorabDue[y - 1] - r.capitalRefund[y - 1]) / 12.0, 2066);
+    const n = r.nuernberger[y] + r.stakePension[y];
+    return [clean, clean - (1.0 - m) * (flowToday(n, 2066) - LTI * flowToday(n, T + 1))];
+  }
+  function gapRate(p, r, level, rate, m) {
+    const [capital, basis] = pot(r, T);
+    return pensionsRate(r, m)[1] + ruleIncome(capital, basis, p, rate, capitalGainsRate(m)) - level;
+  }
+  // The highest level C from quitting on that the pensions and the ETF's rate still pay from 67.
+  function solveRate(p, rate, m) {
+    const q = shortPlan(p, 2066);
+    let lo = 0.0, hi = 120000.0, best = null;
+    while (hi - lo > 2.0) {
+      const mid = (lo + hi) / 2.0;
+      const r = run(q, mid);
+      if (gapRate(p, r, mid, rate, m) >= 0.0) { lo = mid; best = r; } else hi = mid;
+    }
+    if (best === null) best = run(q, lo);
+    return { C: lo, run: best };
+  }
+  function evaluateRate(p, rate) {
+    const m = oldAgeRate(p);
+    const s = solveRate(p, rate, m);
+    const [L, Lidx] = pensionsRate(s.run, m);
+    const [capital, basis] = pot(s.run, T);
+    return {
+      plan: p, rate, m, C: s.C, run: s.run, L, Lidx, pot: [capital, basis],
+      etfIncome: ruleIncome(capital, basis, p, rate, capitalGainsRate(m)), etfAtT: toToday(capital, T),
+      etfAtQuit: liquidToday(s.run, Math.min(p.quitYear, T)), pensions: pensionsToday(p, s.run, 2066),
+      feasible: s.C >= Lidx - 2.0,
+    };
+  }
+  // 1,000 euros of `year` in the ETF and in Nürnberger, today's euros a month from 67: the ETF
+  // pays its rate; Nürnberger pays the pension (restated as rising with prices, after the tax
+  // in old age) and its rate on the ETF the tax refunds bought.
+  function marginalRate(p, ev, year, kind) {
+    const v = variants(p, year, kind);
+    const q = shortPlan(p, 2064);
+    const fg = run(q, ev.C, [v.gone]);
+    const fz = run(q, ev.C, v.stakes);
+    const tax = capitalGainsRate(ev.m);
+    const [g0, gb] = pot(fg, T);
+    const [z0, zb] = pot(fz, T);
+    const etf = ruleIncome(ev.pot[0] - g0, ev.pot[1] - gb, p, ev.rate, tax);
+    const refund = ruleIncome(z0 - g0, zb - gb, p, ev.rate, tax);
+    const gross = fz.stakePension[2064 - 2025];
+    const pension = flowToday(gross * LTI * (1.0 - ev.m), T + 1);
+    const y = year - 2025;
+    return {
+      kind, year, aplus: v.aplus, etf, refund, pension, nuernberger: refund + pension, ratio: (refund + pension) / etf,
+      gross: flowToday(gross, T + 1), saved: (fg.assessed[y] - fz.assessed[y]) / 1000.0,
+    };
+  }
+  function ratiosRate(p, ev, kinds) {
+    const out = {};
+    for (const kind of kinds || ['topup', 'regular']) out[kind] = marginalYears(p, kind).map((y) => marginalRate(p, ev, y, kind));
+    return out;
+  }
+
+  const api = {
+    DEFAULTS, EARLY, BIRTH_YEAR, INFLATION, TO_67, monthOf, payoutMonth, lastSavingYear, toToday, flowToday,
+    plan, run, solve, evaluate, ratios, marginal, marginalYears, liquidToday, pensionsToday, pathMin,
+    statutoryAtRentenwert, RENTENWERT_JULY_2026, modelRentenwert, D2026, PENSION_GROWTH,
+    annuities: ANNUITIES, system, incomeTax, splittingTax,
+    LTI, rule, pot, capitalGainsRate, shortPlan, oldAgeRate, pensionsRate, solveRate, evaluateRate, marginalRate, ratiosRate,
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.Life = api;
+})(typeof window !== 'undefined' ? window : this);
+</script>
+<script>
+// Python reference figures and the Node comparison, written by compare.js
+window.VERIFY = {"engine":{"plans":300,"years":19820,"worst":{"path":0,"pathRel":0,"assessed":0}},"swr":{"plans":300,"marginals":1179,"worst":{"m":0,"C":0,"L":0,"Lidx":0,"pot":0,"income":0,"path":0,"etf":0,"refund":0,"pension":0,"gross":0,"ratio":0,"saved":0},"seconds":4.94,"samples":[{"plan":[2063,null,67,0.07],"rate":0.035,"py":[23677.3681640625,6562.606296478481],"js":[23677.3681640625,6562.606296478481]},{"plan":[2046,null,67,0.07],"rate":0.035,"py":[8217.7734375,4143.054978273496],"js":[8217.7734375,4143.054978273496]},{"plan":[2037,null,67,0.07],"rate":0.035,"py":[3365.478515625,2479.669227507269],"js":[3365.478515625,2479.669227507269]},{"plan":[2056,null,66,0.1],"rate":0.04,"py":[36130.37109375,9845.986085526298],"js":[36130.37109375,9845.986085526298]},{"plan":[2029,null,63,0.06],"rate":0.04,"py":[0,42.39643564911208],"js":[0,42.39643564911208]},{"plan":[2057,2056,65,0.1],"rate":0.03,"py":[24576.416015625,5878.694808254061],"js":[24576.416015625,5878.694808254061]},{"plan":[2046,null,66,0.07],"rate":0.03,"py":[6626.5869140625,5005.701739270983],"js":[6626.5869140625,5005.701739270983]},{"plan":[2059,null,65,0.1],"rate":0.03,"py":[40841.6748046875,7282.795791549525],"js":[40841.6748046875,7282.795791549525]}],"lite":[[[2063,null,67,0.07,"realistic",5800,170000,null,2096,0.02],0.035,23677.3681640625,6562.606296478481,[["topup",2050,1.0608404539471274],["topup",2036,1.0718125194848642],["regular",2059,1.0634823869723602],["regular",2052,1.0612660499229232]]],[[2046,null,67,0.07,"realistic",5800,170000,null,2096,0.02],0.035,8217.7734375,4143.054978273496,[["topup",2039,1.1486616815077166],["topup",2027,1.0129779933497711],["regular",2026,1.0004351683075805],["regular",2037,1.1545646153554077]]],[[2037,null,67,0.07,"realistic",5800,170000,null,2096,0.02],0.035,3365.478515625,2479.669227507269,[["topup",2031,1.1166511468912206],["topup",2037,1.1296816979206086],["regular",2030,1.1068949916756616],["regular",2034,1.1267958187688287]]],[[2056,null,66,0.1,"realistic",5500,230000,null,2096,0.033],0.04,36130.37109375,9845.986085526298,[["topup",2033,0.9028360157326216],["topup",2042,0.9108600167597817],["regular",2050,0.876638783340962],["regular",2045,0.8998626155346665]]],[[2029,null,63,0.06,"declared",5600,90000,2028,2096,0.028],0.04,0,42.39643564911208,[["topup",2027,1.0015804742969703],["topup",2029,1.1340208440254658],["regular",2026,0.9931514404657642],["regular",2027,0.8770313832871831]]],[[2057,2056,65,0.1,"guaranteed",6100,150000,null,2096,0.02],0.03,24576.416015625,5878.694808254061,[["topup",2030,0.8275597417612405],["topup",2052,0.8163788164069447],["regular",2055,0.8031361248369344],["regular",2044,0.8256437999277426]]],[[2046,null,66,0.07,"guaranteed",6900,80000,null,2096,0.033],0.03,6626.5869140625,5005.701739270983,[["topup",2037,0.8883173861327583],["topup",2046,0.899083585803606],["regular",2031,0.8842495214957541],["regular",2039,0.8885385912360905]]],[[2059,null,65,0.1,"realistic",4400,280000,2030,2096,0.028],0.03,40841.6748046875,7282.795791549525,[["topup",2045,1.107118451585268],["topup",2059,1.11656496515909],["regular",2028,0.7715601453035527],["regular",2029,0.9630618687839918]]],[[2034,2034,63,0.09,"declared",5800,330000,null,2096,0.033],0.04,4863.28125,3326.6590344447536,[["topup",2029,1.020179783211104],["topup",2034,1.0253255914275332],["regular",2027,0.7840785624898969],["regular",2033,1.021807000449188]]],[[2060,null,67,0.075,"realistic",7500,120000,null,2096,0.02],0.035,16587.5244140625,6497.467095358981,[["topup",2032,1.0769460286395145],["topup",2052,1.0692320805747442],["regular",2036,1.0853743178538193],["regular",2057,1.0680525506580236]]],[[2048,2029,67,0.065,"realistic",4800,270000,null,2096,0.02],0.04,4405.517578125,3071.6787370325214,[["topup",2027,0.8857390421439177],["topup",2029,0.5631732611349108],["regular",2029,0.4723227651157397],["regular",2026,0.8974013627079885]]],[[2042,2033,64,0.09,"declared",6700,80000,null,2096,0.033],0.04,4356.0791015625,5053.47141116509,[["topup",2029,0.9729769176519766],["topup",2030,0.9749402958017951],["regular",2027,0.7418054685265352],["regular",2028,0.6862527477976981]]],[[2034,null,66,0.07,"guaranteed",5600,240000,2031,2096,0.02],0.04,2360.2294921875,757.0078044305795,[["topup",2027,0.7032114916584576],["topup",2031,0.8335151899785753],["regular",2029,0.7575783858284656],["regular",2028,0.5812416136355149]]],[[2045,null,67,0.08,"guaranteed",8000,120000,null,2096,0.033],0.03,5991.2109375,5244.195198612676,[["topup",2044,0.8993188764853554],["topup",2043,0.9007305900719119],["regular",2030,0.886350086973909],["regular",2031,0.8954178734913704]]],[[2037,null,67,0.065,"realistic",6800,90000,null,2096,0.02],0.04,2005.0048828125,2236.1937728106013,[["topup",2033,1.0617212323532113],["topup",2028,0.8696327767164593],["regular",2031,1.0614259597678892],["regular",2036,1.0700871076309943]]],[[2038,2035,65,0.065,"guaranteed",7400,170000,2032,2096,0.028],0.035,2008.6669921875,2168.1936256313975,[["topup",2028,0.6533304892161614],["topup",2034,0.8340840014900702],["regular",2032,0.830253314383075],["regular",2031,0.8290650208258371]]],[[2062,null,66,0.04,"guaranteed",4700,100000,null,2096,0.033],0.04,19846.8017578125,7625.118701280738,[["topup",2038,0.75823676288115],["topup",2048,0.7636953590665834],["regular",2027,0.5755024523337289],["regular",2059,0.7440024447240587]]],[[2029,2029,67,0.05,"declared",6500,190000,2028,2096,0.02],0.03,0,-347.4218189723945,[["topup",2029,1.4150669308669517],["topup",2026,1.4021169550101826],["regular",2027,1.1084639058763686],["regular",2028,1.0554911206268707]]],[[2031,null,63,0.1,"guaranteed",6000,170000,null,2096,0.02],0.035,1821.8994140625,927.6840387421726,[["topup",2031,0.7918029913913587],["topup",2027,0.6622425512662573],["regular",2027,0.5944556354222587],["regular",2030,0.774664138877435]]],[[2059,null,67,0.09,"declared",8000,360000,2031,2096,0.028],0.04,27119.7509765625,7366.571693682302,[["topup",2031,1.0213095911023082],["topup",2026,1.0115051594095716],["regular",2026,0.8925649151327094],["regular",2028,0.7246752882213329]]],[[2030,2026,66,0.04,"declared",7600,150000,2026,2096,0.02],0.03,0,-461.3881332148103,[["topup",2026,1.385839389801331],["regular",2026,1.209013240293051]]],[[2039,2027,65,0.06,"declared",7100,300000,null,2096,0.02],0.04,1334.8388671875,1477.579631489499,[["topup",2026,1.1428169312548033],["topup",2027,1.0216096401515764],["regular",2026,1.0060022248348452],["regular",2027,0.8945270763086718]]],[[2059,null,66,0.06,"declared",7500,270000,null,2096,0.02],0.04,14756.4697265625,5589.356820569232,[["topup",2050,1.048694433643942],["topup",2026,1.0476286944212623],["regular",2040,1.0687879311576491],["regular",2031,1.061091145783934]]],[[2039,2039,62,0.06,"guaranteed",6500,80000,null,2096,0.033],0.04,2926.025390625,2963.122019860244,[["topup",2030,0.7747988818307198],["topup",2035,0.7797078716227985],["regular",2030,0.766229305486744],["regular",2035,0.776895139828321]]],[[2031,null,67,0.08,"guaranteed",6300,380000,null,2096,0.02],0.035,2144.1650390625,634.3610535154852,[["topup",2026,0.8873440429900084],["topup",2029,0.8930449006329569],["regular",2031,0.8912880333675266],["regular",2026,0.792757228625064]]],[[2055,null,64,0.08,"guaranteed",4700,310000,null,2096,0.033],0.03,21804.19921875,6956.07849069113,[["topup",2030,0.824698678663736],["topup",2041,0.8329144768756926],["regular",2036,0.8252612756863126],["regular",2045,0.825987346729074]]],[[2061,null,65,0.05,"guaranteed",4000,180000,null,2096,0.028],0.04,21677.8564453125,6350.390926239849,[["topup",2054,0.7589851306748291],["topup",2040,0.7784013651106632],["regular",2054,0.7574450144531408],["regular",2028,0.5375820336337557]]],[[2054,null,62,0.1,"realistic",7800,300000,null,2096,0.028],0.035,22009.27734375,7388.490512769539,[["topup",2038,0.9346346258637352],["topup",2036,0.9328548359998732],["regular",2037,0.9226268249320322],["regular",2038,0.9231189578753393]]],[[2030,null,66,0.065,"declared",7500,200000,2030,2096,0.02],0.04,133.6669921875,399.6020129253658,[["topup",2026,1.1546764719367362],["topup",2030,1.1664535205160778],["regular",2030,1.1581880521111612],["regular",2027,0.9022028450744073]]],[[2041,null,67,0.05,"declared",7600,190000,null,2096,0.02],0.035,2576.2939453125,2509.9348305414705,[["topup",2032,1.1640148286903473],["topup",2039,1.1792258885238047],["regular",2040,1.1898674971366368],["regular",2039,1.1884239717628868]]],[[2048,2040,67,0.065,"guaranteed",4700,80000,null,2096,0.028],0.03,7168.5791015625,4345.223485116997,[["topup",2039,0.9022417936899176],["topup",2029,0.8963411335797795],["regular",2037,0.9033563862024232],["regular",2033,0.8991942758867721]]],[[2048,null,66,0.05,"guaranteed",7100,340000,null,2096,0.028],0.04,6782.2265625,4129.8333511807705,[["topup",2032,0.7889532991274201],["topup",2042,0.7960717394304295],["regular",2028,0.5530225209918712],["regular",2031,0.7874083431014949]]],[[2052,null,66,0.06,"realistic",5500,270000,null,2096,0.028],0.03,11663.818359375,5694.645150546474,[["topup",2046,1.2122944885840763],["topup",2029,1.197616267193524],["regular",2034,1.2124619759635367],["regular",2049,1.220373628315383]]],[[2054,null,66,0.04,"guaranteed",7100,110000,null,2096,0.028],0.035,7849.7314453125,5062.649842706219,[["topup",2036,0.8101212954859117],["topup",2048,0.8207101860751417],["regular",2028,0.5635812700282623],["regular",2043,0.8179383782765994]]],[[2036,2036,62,0.04,"guaranteed",7500,190000,null,2096,0.028],0.04,957.6416015625,1454.9523015822756,[["topup",2034,0.8452956414761584],["topup",2028,0.6683705678969611],["regular",2034,0.8478555393241411],["regular",2026,0.7589304702607912]]],[[2054,null,65,0.065,"realistic",7500,230000,null,2096,0.02],0.035,10559.6923828125,4847.841328380241,[["topup",2029,1.0939382211645796],["topup",2038,1.1058184863456302],["regular",2041,1.1080890662645646],["regular",2031,1.1024074317898902]]],[[2029,null,66,0.1,"declared",5400,280000,null,2096,0.02],0.035,2151.4892578125,2217.610497822642,[["topup",2027,0.9951864676502774],["topup",2028,0.9437591759435242],["regular",2027,0.8701063268646745],["regular",2026,0.9875003748502471]]],[[2034,null,67,0.05,"realistic",8000,330000,2032,2096,0.028],0.035,1157.2265625,1446.3991100427836,[["topup",2026,1.219136412798739],["topup",2033,1.2367514229102692],["regular",2028,0.906312940917527],["regular",2030,1.2274429772400346]]],[[2034,null,64,0.09,"realistic",7700,230000,null,2096,0.033],0.04,2739.2578125,3346.2853208651386,[["topup",2034,0.9778086675890851],["topup",2031,0.9727589598612186],["regular",2028,0.6858445615197365],["regular",2031,0.9696697397294053]]],[[2057,null,63,0.07,"declared",7800,170000,null,2096,0.028],0.04,14566.0400390625,6757.312620254472,[["topup",2034,1.0268284962870895],["topup",2031,1.022601812292208],["regular",2026,0.899908214217452],["regular",2029,0.9167893482250747]]],[[2035,2026,66,0.08,"declared",7500,100000,null,2096,0.033],0.035,531.005859375,2388.6846006321102,[["topup",2026,1.1362653194459231],["regular",2026,0.9963266364473684]]],[[2031,null,63,0.05,"declared",6300,240000,2031,2096,0.028],0.03,512.6953125,550.8768719038205,[["topup",2028,1.1750462045264634],["topup",2030,1.3579974782930662],["regular",2029,1.20293678906938],["regular",2027,1.0625951566713991]]],[[2045,null,65,0.09,"guaranteed",7000,330000,2037,2096,0.033],0.04,11630.859375,5085.990729340707,[["topup",2039,0.7761219469394277],["topup",2033,0.7767174668895753],["regular",2030,0.7621689650686632],["regular",2037,0.7674279457693003]]],[[2063,2052,65,0.065,"guaranteed",5600,190000,2047,2096,0.028],0.04,22190.5517578125,6759.902785163912,[["topup",2030,0.7046452707245131],["topup",2050,0.6892107985502558],["regular",2043,0.7043809514853647],["regular",2028,0.48120061349121684]]],[[2055,null,67,0.075,"realistic",7700,370000,null,2096,0.028],0.03,14699.70703125,7107.216337909868,[["topup",2033,1.1711989707170163],["topup",2037,1.1758533724792488],["regular",2052,1.1531392482166243],["regular",2035,1.1738730140688374]]],[[2060,2040,66,0.05,"guaranteed",7300,130000,null,2096,0.028],0.03,8269.04296875,5985.310875632939,[["topup",2032,0.8310629668538094],["topup",2036,0.8345274331033795],["regular",2033,0.8327418825658259],["regular",2030,0.8234631272694741]]],[[2032,null,62,0.05,"declared",7300,70000,2031,2096,0.028],0.035,34.7900390625,758.4186223907902,[["topup",2029,1.2340187573276937],["topup",2026,1.221344773718893],["regular",2027,0.9611929758174654],["regular",2026,1.073692409807394]]],[[2048,2031,64,0.07,"declared",7800,350000,null,2096,0.02],0.035,4877.9296875,3280.1937470173525,[["topup",2029,1.1109927732837934],["topup",2026,1.1041398981265962],["regular",2026,0.9727087915061886],["regular",2027,0.8593653062945611]]],[[2052,null,64,0.1,"declared",6400,110000,null,2096,0.033],0.03,19361.572265625,8744.901851766745,[["topup",2046,1.044701383092706],["topup",2045,1.0448558911711137],["regular",2050,1.0095768551546553],["regular",2049,1.035012406595553]]],[[2053,2033,64,0.07,"declared",5700,250000,2030,2096,0.028],0.035,8719.482421875,5152.484082761178,[["topup",2027,0.9384818260625296],["topup",2029,1.0687671180579508],["regular",2026,0.9410006832846933],["regular",2027,0.825103457262039]]],[[2054,null,65,0.09,"realistic",7400,120000,null,2096,0.033],0.03,15823.974609375,8438.798982501356,[["topup",2045,1.041145622443079],["topup",2040,1.0424229070534672],["regular",2053,1.0040722523240215],["regular",2029,0.922743450308513]]],[[2036,2035,64,0.06,"declared",4700,340000,null,2096,0.028],0.03,3449.70703125,2257.911265840727,[["topup",2026,1.2170057465708353],["topup",2030,1.2263446528696849],["regular",2033,1.2422083467018021],["regular",2035,0.8037535625102525]]],[[2053,null,63,0.05,"realistic",5800,250000,2027,2096,0.02],0.035,9710.0830078125,3259.4070965919423,[["topup",2046,1.150596627052303],["topup",2043,1.148293341719968],["regular",2026,0.994787776677092],["regular",2027,0.8806993686153007]]],[[2057,null,65,0.065,"declared",5300,270000,2046,2096,0.028],0.04,20011.5966796875,6546.103377134242,[["topup",2052,1.0321221153501028],["topup",2057,1.0620495567693713],["regular",2037,1.0591598732996894],["regular",2034,1.0566926065912514]]],[[2035,null,67,0.05,"realistic",4900,150000,null,2096,0.033],0.03,2136.8408203125,2324.3980836035685,[["topup",2028,1.077092949598875],["topup",2029,1.2558924754056957],["regular",2033,1.277063496598],["regular",2035,1.2816696291057657]]],[[2031,null,62,0.08,"guaranteed",8000,160000,2026,2096,0.033],0.035,494.384765625,672.9916426489681,[["topup",2027,0.699403389189698],["topup",2031,0.8052369868705931],["regular",2026,0.7202103682009031]]],[[2033,null,65,0.08,"guaranteed",5900,270000,2028,2096,0.02],0.035,2559.814453125,513.0294057248395,[["topup",2030,0.8556411127693492],["topup",2026,0.8492023291424581],["regular",2026,0.7616276673650171],["regular",2027,0.6501983883313587]]],[[2047,2031,62,0.07,"declared",4200,260000,null,2096,0.033],0.04,6870.1171875,4934.889436305038,[["topup",2030,0.9965813721495547],["topup",2028,0.8175421611353602],["regular",2031,0.5608755228979898],["regular",2030,0.9893324969493247]]],[[2030,null,64,0.065,"realistic",4900,350000,2028,2096,0.02],0.04,1327.5146484375,-17.60455543505222,[["topup",2030,1.0862982182073002],["topup",2027,0.9496152370884076],["regular",2028,0.7844238389260867],["regular",2026,0.9512140770766101]]],[[2032,null,62,0.08,"guaranteed",6000,250000,null,2096,0.028],0.04,2014.16015625,959.4219210713754,[["topup",2029,0.7688541860747494],["topup",2031,0.7700228098491297],["regular",2031,0.7634933746481494],["regular",2026,0.6923885700295158]]],[[2029,null,63,0.065,"guaranteed",6900,400000,2026,2096,0.02],0.04,747.0703125,-639.0221253966331,[["topup",2027,0.6929801934492027],["topup",2026,0.7940503268567564],["regular",2026,0.7200196286843135]]],[[2060,null,65,0.07,"declared",7000,90000,null,2096,0.033],0.035,18654.78515625,8609.236370201625,[["topup",2032,1.0120227567612874],["topup",2043,1.0243446370083042],["regular",2049,1.026597368786148],["regular",2056,1.0033208542120013]]],[[2045,null,65,0.06,"declared",5700,210000,null,2096,0.028],0.03,6919.5556640625,4380.662268133519,[["topup",2031,1.2682874525613814],["topup",2034,1.2704970105331241],["regular",2037,1.2848286553261068],["regular",2044,1.2842802204728991]]],[[2062,null,62,0.065,"realistic",4700,240000,null,2096,0.028],0.04,28209.228515625,7141.914452094942,[["topup",2054,0.9091172779381047],["topup",2051,0.9087825652744519],["regular",2046,0.9279738281260268],["regular",2028,0.6511615924288847]]],[[2032,null,67,0.065,"guaranteed",4800,330000,null,2096,0.028],0.03,1997.6806640625,929.9669115791809,[["topup",2031,0.9736390245862041],["topup",2028,0.7920659248800951],["regular",2032,0.9763626206498002],["regular",2030,0.9649030767538176]]],[[2049,2030,67,0.04,"guaranteed",7700,270000,2028,2096,0.033],0.03,3870.849609375,4723.1415444961285,[["topup",2028,0.6977870711347781],["topup",2026,0.8641872235834486],["regular",2027,0.6710044722525051],["regular",2028,0.6203411579743268]]],[[2062,2054,66,0.04,"realistic",5300,200000,null,2096,0.033],0.03,14935.9130859375,7914.447124137768,[["topup",2046,1.090516081738386],["topup",2028,0.8964500947463038],["regular",2030,1.0673643267706276],["regular",2045,1.0992458138160615]]],[[2037,null,62,0.08,"guaranteed",6900,240000,null,2096,0.033],0.035,3876.3427734375,2815.1407782297274,[["topup",2028,0.5876507528142123],["topup",2036,0.7706414038135089],["regular",2031,0.7598615217851403],["regular",2037,0.764466196755527]]],[[2044,2031,64,0.06,"guaranteed",7900,100000,null,2096,0.02],0.035,1261.5966796875,2144.1738347749824,[["topup",2028,0.6398231403574326],["topup",2027,0.6934899712809967],["regular",2027,0.623514167161816],["regular",2026,0.7359573021545321]]],[[2044,null,64,0.05,"guaranteed",4000,210000,2026,2096,0.02],0.03,5637.8173828125,1894.4202913777465,[["topup",2029,0.8816435192789795],["topup",2031,0.8816483475082337],["regular",2026,0.7922782569079767]]],[[2046,null,67,0.09,"guaranteed",7300,240000,null,2096,0.02],0.04,9975.5859375,4213.451850747652,[["topup",2043,0.8075495206768051],["topup",2038,0.8097595963534314],["regular",2040,0.7992402790581181],["regular",2032,0.8025485268454339]]],[[2057,null,64,0.04,"declared",5600,140000,null,2096,0.028],0.04,12707.51953125,5977.671994777914,[["topup",2030,1.0425054122556312],["topup",2050,1.0378173950041165],["regular",2048,1.0709115843957653],["regular",2034,1.054935116066337]]],[[2039,null,65,0.06,"guaranteed",6500,210000,2032,2096,0.028],0.04,3402.099609375,2281.9453482531117,[["topup",2031,0.7850406484942098],["topup",2036,0.790017858268741],["regular",2029,0.7194367471349906],["regular",2032,0.7833906608032066]]],[[2060,2046,66,0.07,"guaranteed",7900,60000,null,2096,0.028],0.035,11037.59765625,6495.915072444857,[["topup",2039,0.7968994753001121],["topup",2040,0.7980820891768151],["regular",2045,0.7966653042640625],["regular",2029,0.7185542582524717]]],[[2040,null,64,0.07,"declared",7400,170000,null,2096,0.02],0.035,3519.287109375,2834.4035072260463,[["topup",2026,1.111717041186345],["topup",2037,1.136027253762358],["regular",2034,1.1344225277235092],["regular",2036,1.1382206890965976]]],[[2048,2035,63,0.075,"declared",7600,310000,null,2096,0.033],0.04,7514.6484375,5618.610074240175,[["topup",2035,0.5457104435717763],["topup",2030,0.9931775401966136],["regular",2035,0.5589173910926412],["regular",2029,0.891594711008061]]],[[2059,null,67,0.07,"guaranteed",5300,370000,2059,2096,0.033],0.03,22009.27734375,7719.124346468856,[["topup",2029,0.8537040710040328],["topup",2056,0.8429790683035336],["regular",2043,0.8593074768350351],["regular",2047,0.8612925513825231]]],[[2033,null,65,0.09,"declared",6200,320000,null,2096,0.02],0.03,3680.419921875,2584.256568534858,[["topup",2029,1.2035335753352638],["topup",2028,1.0106638885909698],["regular",2027,0.9287044468322169],["regular",2031,1.2108218967539066]]],[[2039,2026,67,0.075,"declared",7300,260000,null,2096,0.033],0.03,2442.626953125,3204.541140308733,[["topup",2026,1.2723640635738878],["regular",2026,1.1080112461592877]]],[[2051,null,65,0.065,"realistic",6800,80000,null,2096,0.028],0.04,9706.4208984375,5608.951167764974,[["topup",2047,1.0146152424004613],["topup",2049,1.015666754324801],["regular",2028,0.7216109237843673],["regular",2049,1.0145577767659477]]],[[2039,null,67,0.08,"guaranteed",4000,170000,null,2096,0.02],0.04,6705.322265625,2507.3692071005194,[["topup",2037,0.8281137715198029],["topup",2035,0.8264901952961878],["regular",2039,0.8351866649721134],["regular",2029,0.7518878363712143]]],[[2047,null,62,0.05,"declared",6800,230000,null,2096,0.033],0.035,6736.4501953125,5093.48701008365,[["topup",2032,1.118223664688304],["topup",2047,1.1412713350741002],["regular",2038,1.134330643773943],["regular",2034,1.1305963821484055]]],[[2060,null,65,0.06,"declared",7000,390000,null,2096,0.02],0.03,15168.45703125,5610.919958422812,[["topup",2050,1.2426689008105554],["topup",2028,1.0580427042251075],["regular",2035,1.2601888211305532],["regular",2050,1.2478967662235778]]],[[2051,null,65,0.06,"guaranteed",4200,180000,null,2096,0.02],0.035,11390.9912109375,3577.7655644648776,[["topup",2042,0.8502620903532605],["topup",2049,0.8500932622305236],["regular",2031,0.8430343196971115],["regular",2026,0.7586838666087747]]],[[2055,null,62,0.08,"guaranteed",4400,350000,null,2096,0.028],0.04,26037.59765625,5729.4069191166745,[["topup",2028,0.5734655626373432],["topup",2042,0.7589801362968408],["regular",2045,0.7494550107493609],["regular",2046,0.7496889779880235]]],[[2042,2032,66,0.075,"guaranteed",5800,250000,null,2096,0.028],0.04,4445.80078125,3158.8321810260304,[["topup",2031,0.7829980801961303],["topup",2029,0.7818986429935497],["regular",2028,0.5420988038076249],["regular",2032,0.34022762083934616]]],[[2039,null,64,0.06,"realistic",7000,250000,null,2096,0.028],0.035,3402.099609375,2914.933844116441,[["topup",2035,1.092699817068005],["topup",2038,1.097346205623519],["regular",2029,0.9697142791632549],["regular",2026,0.9496924658070106]]],[[2035,2029,66,0.07,"declared",5200,160000,2028,2096,0.02],0.04,1056.5185546875,1213.844844563666,[["topup",2026,1.1486670330137965],["topup",2027,1.0202730049967248],["regular",2028,0.8409702668184964],["regular",2027,0.8922174933772162]]],[[2032,2028,65,0.075,"guaranteed",7500,160000,null,2096,0.033],0.03,144.6533203125,1171.9873723047176,[["topup",2026,0.905509151717319],["topup",2027,0.7847223880960942],["regular",2026,0.8095480533651909],["regular",2027,0.6975549279257979]]],[[2036,null,63,0.04,"realistic",6900,370000,2026,2096,0.02],0.035,1382.4462890625,549.7375878497835,[["topup",2029,1.2269871397973406],["topup",2031,1.2317216228039338],["regular",2026,1.0736530365496246]]],[[2036,null,63,0.08,"realistic",6000,130000,null,2096,0.02],0.035,3169.5556640625,2248.268399950157,[["topup",2027,0.9031646977694385],["topup",2028,0.8506406297647846],["regular",2028,0.7410634106012188],["regular",2034,1.0424539482375463]]],[[2053,null,64,0.1,"realistic",7800,270000,2039,2096,0.033],0.04,21826.171875,8113.93861170402,[["topup",2035,0.9130650123172954],["topup",2046,0.9177284096568679],["regular",2036,0.9024969302357589],["regular",2027,0.6882500490996641]]],[[2058,null,64,0.08,"guaranteed",6100,100000,null,2096,0.033],0.04,22338.8671875,7521.396044450479,[["topup",2030,0.7390875088593892],["topup",2045,0.7479404639795584],["regular",2050,0.7141763423644395],["regular",2054,0.7145593998288515]]],[[2030,null,63,0.075,"guaranteed",6000,250000,null,2096,0.033],0.035,1034.5458984375,620.2121596800683,[["topup",2028,0.6459013202414745],["topup",2026,0.8184707830709066],["regular",2029,0.7492280525395386],["regular",2027,0.6262305085008965]]],[[2046,null,67,0.08,"realistic",5200,390000,null,2096,0.028],0.04,13890.380859375,5787.17924235381,[["topup",2034,1.0399785995255613],["topup",2041,1.036003172281302],["regular",2044,1.0325176443124193],["regular",2046,1.0549324941546039]]],[[2041,null,66,0.1,"realistic",4000,310000,null,2096,0.028],0.04,14597.16796875,6190.532919708928,[["topup",2037,0.9969534255084814],["topup",2030,1.003348416330476],["regular",2031,1.000530472485452],["regular",2027,0.7701058587010021]]],[[2055,2040,66,0.09,"realistic",6600,140000,null,2096,0.02],0.03,13280.6396484375,6088.688534787788,[["topup",2031,1.1248043536756864],["topup",2027,0.9882954000699515],["regular",2031,1.1258817722130268],["regular",2034,1.1303012688894207]]],[[2058,2056,64,0.075,"realistic",7000,170000,2049,2096,0.02],0.03,14824.21875,5532.472578730748,[["topup",2030,1.1393788307580675],["topup",2032,1.1431191191141823],["regular",2030,1.1316495299355556],["regular",2047,1.1595403766516537]]],[[2052,null,62,0.05,"guaranteed",5800,90000,null,2096,0.033],0.035,9644.1650390625,5686.8761245787255,[["topup",2051,0.7786395944269661],["topup",2042,0.8007696788115878],["regular",2051,0.77890827230293],["regular",2029,0.7314651147376302]]],[[2038,null,62,0.06,"guaranteed",4300,220000,null,2096,0.02],0.035,3806.7626953125,1371.2597790585205,[["topup",2030,0.7880708992094793],["topup",2038,0.7959446273703195],["regular",2029,0.7226718813054045],["regular",2027,0.5996447900129936]]],[[2038,null,62,0.075,"guaranteed",7200,70000,null,2096,0.02],0.03,2081.9091796875,1664.955782951929,[["topup",2034,0.8403097778269484],["topup",2038,0.8451153492140882],["regular",2029,0.7577104115742483],["regular",2028,0.5800458677153579]]],[[2029,null,66,0.07,"realistic",7800,360000,null,2096,0.033],0.03,798.33984375,786.1444943828595,[["topup",2028,1.1164844335981772],["topup",2027,1.170356866305036],["regular",2029,1.1555393986325493],["regular",2027,1.0151679464210543]]],[[2044,2028,67,0.04,"realistic",8000,280000,null,2096,0.033],0.035,2358.3984375,3794.1639807779557,[["topup",2026,1.091604472175611],["topup",2027,0.975454630725177],["regular",2027,0.8577552409776801],["regular",2026,0.9688846411846568]]],[[2051,2034,64,0.075,"declared",5700,390000,null,2096,0.033],0.03,10664.0625,6222.7442866073425,[["topup",2027,1.0070704406718376],["topup",2028,0.9574410250170177],["regular",2028,0.8300082523397474],["regular",2029,1.0165693095663964]]],[[2047,2026,64,0.075,"guaranteed",5900,220000,null,2096,0.02],0.03,3314.208984375,2499.8153153114986,[["topup",2026,0.37632226879378466],["regular",2026,0.30687621606708626]]],[[2056,null,67,0.07,"guaranteed",7700,380000,2039,2096,0.028],0.035,14699.70703125,5771.468624568849,[["topup",2051,0.8168168864350642],["topup",2031,0.8370413802798313],["regular",2026,0.7490304415411365],["regular",2034,0.8333247390587382]]],[[2039,2035,64,0.08,"realistic",7400,130000,null,2096,0.033],0.035,3169.5556640625,4000.1601289807577,[["topup",2028,0.8634243700043629],["topup",2030,1.0521362299413703],["regular",2030,1.0420567044437101],["regular",2033,1.0583474143227423]]],[[2048,2038,65,0.065,"realistic",4800,70000,null,2096,0.033],0.03,7302.24609375,5520.626105817038,[["topup",2035,1.1458793431034848],["topup",2036,1.1473635510328732],["regular",2028,0.8345600283886212],["regular",2033,1.1499859231600038]]],[[2046,2045,62,0.065,"guaranteed",7500,200000,null,2096,0.02],0.04,5350.341796875,2754.4734102067932,[["topup",2045,0.3223912085622755],["topup",2034,0.7727321322540203],["regular",2026,0.6982514221710098],["regular",2043,0.7684705146116266]]],[[2039,2038,67,0.06,"realistic",7000,370000,null,2096,0.033],0.03,4050.29296875,3671.4327452623397,[["topup",2028,1.0093341851976625],["topup",2026,1.1834431727619832],["regular",2038,0.7744721302201424],["regular",2027,0.9269803781378388]]],[[2046,2036,66,0.07,"guaranteed",7200,180000,null,2096,0.028],0.04,4810.1806640625,3936.8822872055293,[["topup",2032,0.7762128134084104],["topup",2029,0.7722372654682268],["regular",2034,0.7721249233767753],["regular",2035,0.7713231720693076]]],[[2054,null,65,0.065,"guaranteed",6600,60000,2035,2096,0.028],0.035,11260.986328125,5088.7644560101235,[["topup",2037,0.8212554178459873],["topup",2047,0.7993703989482532],["regular",2031,0.8142938823784172],["regular",2034,0.8174032037005261]]],[[2031,null,62,0.075,"declared",5900,390000,null,2096,0.033],0.04,2420.654296875,1567.2326827416368,[["topup",2029,1.044998563852656],["topup",2027,0.9137977337580314],["regular",2031,1.049134337646785],["regular",2027,0.8047765410771388]]],[[2053,null,65,0.06,"declared",7600,300000,null,2096,0.028],0.035,10415.0390625,5901.7914789241295,[["topup",2040,1.137936858148215],["topup",2049,1.1392614244113868],["regular",2031,1.1339960281020531],["regular",2030,1.1203949395787545]]],[[2042,null,67,0.04,"realistic",7200,220000,null,2096,0.02],0.035,2612.9150390625,2302.0737960046367,[["topup",2038,1.1191270732488419],["topup",2026,1.0939311120469248],["regular",2034,1.1205723547793147],["regular",2031,1.1145295719057648]]],[[2052,null,63,0.1,"guaranteed",6200,210000,null,2096,0.033],0.03,20725.7080078125,6916.091030165131,[["topup",2033,0.7877316490163921],["topup",2046,0.793128718283036],["regular",2046,0.7798809190047609],["regular",2045,0.7796250385820929]]],[[2035,null,67,0.05,"realistic",7300,120000,null,2096,0.02],0.04,681.15234375,1171.0763868954289,[["topup",2035,1.1486147175928638],["topup",2026,1.124578317030993],["regular",2030,1.1331667735670188],["regular",2034,1.1527988851854927]]],[[2063,2026,63,0.05,"realistic",6300,140000,2026,2096,0.033],0.04,8842.1630859375,7425.558777627995,[["topup",2026,0.34795680103664495],["regular",2026,0.28409078119205006]]],[[2042,2041,63,0.05,"guaranteed",7900,250000,null,2096,0.028],0.04,2980.95703125,2864.0351547631876,[["topup",2039,0.7912180540171359],["topup",2037,0.789202801569738],["regular",2037,0.7884617369893793],["regular",2036,0.7874280045404054]]],[[2056,2043,62,0.09,"guaranteed",4800,330000,null,2096,0.028],0.04,27097.7783203125,5976.999412186677,[["topup",2028,0.5470518062151608],["topup",2038,0.7298320548412047],["regular",2027,0.5414197502957826],["regular",2026,0.6552525216362741]]],[[2057,null,63,0.09,"guaranteed",5900,370000,null,2096,0.033],0.03,26824.951171875,7510.044900557993,[["topup",2039,0.7999079532396727],["topup",2041,0.8008668914877385],["regular",2034,0.7889174530176656],["regular",2048,0.7913688396395283]]],[[2031,null,63,0.08,"guaranteed",5900,90000,null,2096,0.033],0.035,743.408203125,1093.271129455131,[["topup",2028,0.6420878070366997],["topup",2026,0.8150135913394009],["regular",2026,0.7343861711784608],["regular",2030,0.8071721605724556]]],[[2060,null,64,0.08,"guaranteed",5100,270000,null,2096,0.033],0.03,26577.7587890625,7884.099282539926,[["topup",2056,0.7963876575705728],["topup",2047,0.8200786318150354],["regular",2058,0.7878219791682803],["regular",2045,0.8092098606260444]]],[[2054,2040,65,0.09,"realistic",5900,60000,2038,2096,0.028],0.035,14317.0166015625,6842.7116336000445,[["topup",2030,0.9954802221946453],["topup",2033,0.998994882438601],["regular",2032,0.9960609742776829],["regular",2035,0.9990622907624193]]],[[2044,null,66,0.07,"realistic",8000,60000,null,2096,0.028],0.035,4324.951171875,4592.1566603667015,[["topup",2037,1.1036409519625965],["topup",2044,1.1189767552037109],["regular",2031,1.0929114783874623],["regular",2032,1.0972193486152158]]],[[2054,2040,67,0.1,"declared",7300,210000,null,2096,0.033],0.04,19224.2431640625,9502.841448710771,[["topup",2027,0.7975489506362311],["topup",2029,0.9290689247804758],["regular",2036,0.9319261953222583],["regular",2037,0.9329773487939461]]],[[2051,2050,65,0.07,"realistic",6100,290000,null,2096,0.02],0.04,12621.4599609375,4610.850169788924,[["topup",2027,0.9110325614885607],["topup",2046,1.043671490277722],["regular",2031,1.0421863131558105],["regular",2032,1.0438695368548319]]],[[2056,null,64,0.065,"guaranteed",6000,270000,2052,2096,0.033],0.04,17470.0927734375,6756.096849367526,[["topup",2048,0.7743243351724032],["topup",2054,0.7476962018102941],["regular",2034,0.7676754766571167],["regular",2030,0.7597986068625348]]],[[2032,null,65,0.065,"declared",6200,250000,null,2096,0.028],0.04,1457.51953125,1459.4283523421645,[["topup",2027,0.9785641196101351],["topup",2029,1.1088265778938213],["regular",2029,0.9915407771469413],["regular",2028,0.8052196434195609]]],[[2030,2028,66,0.1,"realistic",5100,170000,null,2096,0.02],0.04,1080.322265625,1922.5717585254133,[["topup",2028,0.5438303996457267],["topup",2026,1.004541534377138],["regular",2027,0.7693418555753617],["regular",2028,0.4471169435515263]]],[[2059,null,66,0.09,"guaranteed",6100,290000,null,2096,0.028],0.03,26612.548828125,7261.04745041562,[["topup",2041,0.8443764774918435],["topup",2055,0.8234466080907067],["regular",2041,0.8328854495236544],["regular",2037,0.835256058017604]]],[[2055,2038,64,0.1,"guaranteed",6300,50000,null,2096,0.033],0.04,16190.185546875,7285.36087001296,[["topup",2033,0.7145392649170005],["topup",2026,0.707565402032671],["regular",2029,0.6498789686688885],["regular",2032,0.7027193021953809]]],[[2045,null,64,0.07,"realistic",6500,200000,null,2096,0.02],0.04,7172.2412109375,3570.862286517511,[["topup",2042,1.0388357835592763],["topup",2026,1.0266721955948928],["regular",2032,1.0376117493784267],["regular",2035,1.0398182624683532]]],[[2030,null,62,0.08,"realistic",4200,100000,null,2096,0.028],0.035,986.9384765625,895.3374565184974,[["topup",2029,1.084637570583112],["topup",2026,1.0797179178597562],["regular",2026,0.9500598388592999],["regular",2030,1.0767558310193628]]],[[2059,2057,63,0.08,"declared",4500,380000,null,2096,0.028],0.035,31038.2080078125,7484.315748538278,[["topup",2055,1.0044288286868484],["topup",2051,1.0030402072673457],["regular",2044,1.0202459031400704],["regular",2049,1.0248785432752323]]],[[2043,2041,63,0.05,"declared",6700,200000,null,2096,0.02],0.04,3603.515625,2542.6401511143354,[["topup",2029,1.0841576473529089],["topup",2036,1.0973814481403772],["regular",2031,1.0948188011114295],["regular",2029,0.9746250122290359]]],[[2062,2053,62,0.07,"realistic",6100,300000,null,2096,0.033],0.03,21172.4853515625,8383.24333742537,[["topup",2047,0.926096841103019],["topup",2044,0.9238140783712858],["regular",2040,0.9152855552725689],["regular",2034,0.9134290445000542]]],[[2038,2028,62,0.09,"realistic",7500,290000,null,2096,0.033],0.03,3021.240234375,3221.1361866715156,[["topup",2027,0.9295666388342604],["topup",2026,1.0559765892501367],["regular",2026,0.9288398476267048],["regular",2028,0.489594369219793]]],[[2063,null,62,0.08,"realistic",6100,70000,null,2096,0.02],0.03,22040.4052734375,6187.7441707531325,[["topup",2029,1.021352847270227],["topup",2026,1.0128144137299318],["regular",2057,1.0179831360757088],["regular",2048,1.040170559313084]]],[[2044,null,66,0.06,"guaranteed",7400,160000,null,2096,0.028],0.04,4544.677734375,3570.493834307844,[["topup",2030,0.7821215225176742],["topup",2043,0.7944371174540759],["regular",2037,0.7863310981271957],["regular",2039,0.788310939921096]]],[[2046,2033,63,0.08,"guaranteed",6100,310000,null,2096,0.033],0.04,7620.849609375,4631.113690683591,[["topup",2028,0.56078274023093],["topup",2026,0.7319580575697154],["regular",2033,0.29427949496466316],["regular",2029,0.6755183811316876]]],[[2041,null,65,0.075,"guaranteed",4400,200000,2033,2096,0.02],0.04,7311.4013671875,2122.69211645579,[["topup",2029,0.8025205595106192],["topup",2034,0.8049656430898993],["regular",2029,0.7331837426218412],["regular",2027,0.611963774154289]]],[[2055,2055,66,0.09,"realistic",5900,110000,null,2096,0.02],0.035,20725.7080078125,6717.773243205915,[["topup",2027,0.9045864398899252],["topup",2044,1.0531088931501047],["regular",2034,1.0420589950735963],["regular",2036,1.0447698603291578]]],[[2032,2032,63,0.08,"declared",8000,160000,2029,2096,0.02],0.035,677.490234375,918.9121140831332,[["topup",2026,1.1613440690107024],["topup",2032,1.1784073406961117],["regular",2027,0.9039893295189955],["regular",2029,1.0399592368846624]]],[[2034,null,64,0.07,"realistic",7200,70000,2026,2096,0.028],0.04,997.9248046875,1250.2458095705829,[["topup",2027,0.9742599002415924],["topup",2032,1.089223166687687],["regular",2026,0.9468056199943177]]],[[2034,null,65,0.09,"guaranteed",5500,320000,null,2096,0.028],0.04,4610.595703125,2192.7488860722724,[["topup",2028,0.602739466176951],["topup",2033,0.7821139540188744],["regular",2032,0.7727498737237867],["regular",2028,0.5369227423571771]]],[[2033,2032,63,0.1,"declared",5900,170000,null,2096,0.033],0.04,3173.2177734375,3461.6079105987988,[["topup",2029,0.9567149453878067],["topup",2028,0.7698629787117456],["regular",2030,0.9441331909697296],["regular",2028,0.6728996185050883]]],[[2046,null,64,0.075,"guaranteed",4500,60000,null,2096,0.028],0.04,10180.6640625,4187.7655110415035,[["topup",2041,0.7750483613313007],["topup",2044,0.7742200602437203],["regular",2046,0.7815857186674795],["regular",2041,0.7689462822953751]]],[[2048,null,63,0.08,"realistic",4300,220000,null,2096,0.028],0.04,15631.7138671875,5438.129158055438,[["topup",2045,0.9962590290098811],["topup",2042,0.9978052549141826],["regular",2039,0.9984609915094294],["regular",2044,0.9947148024718747]]],[[2038,2033,67,0.07,"guaranteed",5600,50000,null,2096,0.028],0.035,2015.9912109375,2423.824021724555,[["topup",2032,0.8512608277310972],["topup",2027,0.7331453908334438],["regular",2030,0.8398442642852164],["regular",2032,0.8485245868390278]]],[[2038,null,66,0.065,"guaranteed",4200,350000,null,2096,0.028],0.035,5319.2138671875,2445.9508703360266,[["topup",2036,0.8540042262833476],["topup",2032,0.8549437655335205],["regular",2036,0.8524712520368445],["regular",2029,0.7780300731936763]]],[[2033,null,64,0.06,"guaranteed",7300,80000,null,2096,0.02],0.035,109.86328125,370.0755925968783,[["topup",2033,0.8662910885931572],["topup",2026,0.8535885182715429],["regular",2029,0.7833466923370358],["regular",2027,0.658485916936737]]],[[2062,null,65,0.075,"realistic",7400,380000,null,2096,0.033],0.03,22950.439453125,8999.31544971434,[["topup",2031,1.0202077339251707],["topup",2049,1.0393219163943959],["regular",2052,1.010399836997679],["regular",2030,1.0096429095973174]]],[[2052,null,62,0.09,"declared",6800,60000,2042,2096,0.033],0.03,14414.0625,7260.5060414531645,[["topup",2035,1.0841245723133968],["topup",2045,1.0878540327852158],["regular",2036,1.0858811914962039],["regular",2027,0.8265637460745581]]],[[2063,2034,67,0.1,"guaranteed",5700,200000,null,2096,0.028],0.03,23613.28125,7741.851834199528,[["topup",2027,0.6696727126245929],["topup",2034,0.3614168083061707],["regular",2030,0.7860992798961685],["regular",2027,0.6006482026461272]]],[[2062,2027,67,0.07,"guaranteed",7300,190000,null,2096,0.02],0.04,7348.0224609375,4538.853166120135,[["topup",2027,0.6308227820329394],["topup",2026,0.7495179126353867],["regular",2027,0.5716093767580691],["regular",2026,0.682674195907847]]],[[2035,null,66,0.07,"realistic",5800,250000,2034,2096,0.02],0.03,2832.6416015625,1853.6299564212495,[["topup",2035,1.233114509773394],["topup",2032,1.2242644611283537],["regular",2026,1.059043161691841],["regular",2034,1.235169147222884]]],[[2033,null,64,0.05,"realistic",6000,90000,null,2096,0.033],0.03,942.9931640625,1618.4622185851483,[["topup",2027,1.1263314106913775],["topup",2033,1.2675473616587314],["regular",2030,1.2557654312933948],["regular",2031,1.272293405083272]]],[[2061,null,62,0.06,"realistic",6600,310000,null,2096,0.028],0.035,18942.2607421875,6862.529728352882,[["topup",2048,1.017567924437013],["topup",2045,1.0152692218574169],["regular",2029,0.9007211208819168],["regular",2043,1.0145492728300614]]],[[2057,null,63,0.1,"realistic",6600,70000,null,2096,0.033],0.035,25786.7431640625,9087.69596315718,[["topup",2053,0.8921796787159257],["topup",2049,0.9180883751929722],["regular",2033,0.8995060733051633],["regular",2053,0.881687880255448]]],[[2034,null,66,0.065,"realistic",6800,350000,null,2096,0.028],0.03,2369.384765625,2035.3486571131527,[["topup",2028,1.02203788916706],["topup",2031,1.2113123157730201],["regular",2033,1.2225265292692935],["regular",2028,0.8834838343557941]]],[[2062,null,63,0.09,"realistic",6900,350000,null,2096,0.02],0.035,31726.6845703125,6780.341282156674,[["topup",2032,0.951911430254568],["topup",2044,0.9652695963691016],["regular",2044,0.9554861990016975],["regular",2055,0.9386040496604157]]],[[2054,null,65,0.05,"guaranteed",5900,100000,2043,2096,0.02],0.035,9255.9814453125,3663.4080002475116,[["topup",2045,0.8501479861729466],["topup",2048,0.8258904703050798],["regular",2033,0.8442601409093324],["regular",2031,0.8431255254135278]]],[[2052,null,65,0.07,"declared",6800,140000,null,2096,0.02],0.03,10059.814453125,4940.413294729504,[["topup",2036,1.258612110192363],["topup",2035,1.2574050185984842],["regular",2046,1.2671249456039193],["regular",2028,0.9188205552423743]]],[[2041,2038,65,0.075,"declared",5700,330000,2031,2096,0.033],0.035,6939.697265625,4061.026932267811,[["topup",2026,1.1519302261924402],["topup",2029,1.1546563937319092],["regular",2026,1.01118624491553],["regular",2029,1.0283717261208989]]],[[2034,2032,67,0.09,"realistic",8000,260000,null,2096,0.033],0.04,2459.1064453125,3670.9676671228563,[["topup",2029,1.018401376933594],["topup",2027,0.8853367853259315],["regular",2027,0.7795360155010738],["regular",2032,0.5911345835124538]]],[[2056,null,67,0.06,"realistic",5100,320000,2026,2096,0.02],0.03,14216.30859375,3785.323993635642,[["topup",2043,1.2927937619214618],["topup",2033,1.2821065708022104],["regular",2026,1.1095703589600494]]],[[2044,null,66,0.05,"declared",4000,280000,null,2096,0.02],0.04,6730.95703125,2942.5329040552956,[["topup",2040,1.1283780742551688],["topup",2029,1.1166811540285646],["regular",2030,1.1149545813934894],["regular",2031,1.1278617707413003]]],[[2043,null,65,0.06,"realistic",7500,370000,null,2096,0.033],0.04,5795.2880859375,4545.462699397139,[["topup",2032,1.01865705231364],["topup",2030,1.0178552913869965],["regular",2033,1.0238931386688],["regular",2040,1.0240343369768425]]],[[2052,2050,66,0.1,"guaranteed",7800,50000,null,2096,0.028],0.035,12438.3544921875,6639.746478613462,[["topup",2029,0.7868189535070107],["topup",2034,0.7932812934424085],["regular",2046,0.7834955834850846],["regular",2042,0.7879412549959787]]],[[2045,2035,66,0.065,"guaranteed",5200,350000,null,2096,0.02],0.04,5883.1787109375,2590.9892930664414,[["topup",2033,0.7982185562580216],["topup",2026,0.7947013732471394],["regular",2028,0.5561176806704251],["regular",2030,0.7879496707311799]]],[[2046,2035,62,0.07,"declared",4900,80000,null,2096,0.033],0.035,6203.61328125,4983.802456298023,[["topup",2028,0.8854222066027462],["topup",2035,0.6154128283919027],["regular",2028,0.7707984573833276],["regular",2027,0.8213442796283846]]],[[2037,null,62,0.09,"realistic",4200,70000,null,2096,0.033],0.035,5916.1376953125,3899.5855742953763,[["topup",2027,0.8888763947361658],["topup",2030,1.0134655906566636],["regular",2034,1.0149085482981226],["regular",2032,1.0143869741517781]]],[[2051,2047,67,0.07,"declared",4700,200000,null,2096,0.028],0.035,13489.3798828125,6140.333785713257,[["topup",2030,1.1380315594440897],["topup",2043,1.1472623793034618],["regular",2042,1.1512037264656745],["regular",2047,0.7076379962594929]]],[[2031,null,63,0.1,"realistic",6500,280000,2030,2096,0.033],0.035,2876.5869140625,2515.652242477833,[["topup",2031,0.9942594330531975],["topup",2030,0.9904450940454195],["regular",2028,0.6992807262377306],["regular",2027,0.7546328384319662]]],[[2030,2026,67,0.08,"realistic",7700,320000,2026,2096,0.02],0.03,791.015625,369.83555450720144,[["topup",2026,1.3230227962291934],["regular",2026,1.1488073476082183]]],[[2043,2034,67,0.06,"guaranteed",5600,100000,null,2096,0.028],0.03,3202.5146484375,3174.4569986701094,[["topup",2030,0.8846607522088524],["topup",2028,0.7083715529476506],["regular",2029,0.8036219959180256],["regular",2034,0.4462530879157717]]],[[2060,null,62,0.05,"declared",5100,310000,2057,2096,0.033],0.03,17715.4541015625,7702.691268681961,[["topup",2051,1.1458921585238153],["topup",2044,1.1664745515295942],["regular",2048,1.1755527437755926],["regular",2030,1.1428701280322828]]],[[2030,null,66,0.06,"declared",7600,140000,null,2096,0.02],0.03,0,224.57748096567383,[["topup",2029,1.388474576377872],["topup",2030,1.3941594590181958],["regular",2029,1.2277118439706651],["regular",2026,1.1968692516099373]]],[[2063,null,66,0.075,"realistic",5500,300000,2031,2096,0.033],0.04,34599.609375,8202.59933195486,[["topup",2046,0.9544834869735499],["topup",2048,0.930475490542621],["regular",2027,0.7153777278518249],["regular",2026,0.8308369781164443]]],[[2041,null,64,0.1,"realistic",7400,360000,null,2096,0.028],0.035,9783.3251953125,5501.003104418255,[["topup",2037,1.018417614860549],["topup",2034,1.0197039668495749],["regular",2038,1.0101074797645073],["regular",2034,1.013545439926079]]],[[2049,2037,67,0.07,"declared",4900,130000,null,2096,0.02],0.035,7523.8037109375,4180.953505477654,[["topup",2034,1.166425816312789],["topup",2028,0.9788913229148377],["regular",2031,1.1678024071155784],["regular",2030,1.1541101960236648]]],[[2046,null,64,0.07,"declared",5400,70000,2027,2096,0.033],0.035,8834.8388671875,4519.783858715442,[["topup",2035,1.1503743733336966],["topup",2043,1.1510207312342573],["regular",2026,1.002929706376565],["regular",2027,0.8878301584255548]]],[[2032,null,63,0.06,"realistic",6800,270000,null,2096,0.028],0.04,1093.1396484375,1029.2218695308661,[["topup",2027,0.9590988566710774],["topup",2026,1.0802145374836272],["regular",2032,1.0980409466680718],["regular",2031,1.0960264087624672]]],[[2060,null,66,0.06,"realistic",6900,350000,null,2096,0.02],0.03,14965.2099609375,5587.306836195941,[["topup",2043,1.2005812218506131],["topup",2028,1.0007324073753265],["regular",2052,1.1867872988932524],["regular",2060,1.215272980058282]]],[[2053,null,62,0.09,"guaranteed",6000,220000,null,2096,0.028],0.04,20848.388671875,5650.34656545,[["topup",2028,0.5623516158981718],["topup",2039,0.744996873327652],["regular",2053,0.7337326601871123],["regular",2041,0.7331793572628156]]],[[2060,null,67,0.1,"realistic",7500,60000,null,2096,0.02],0.035,23972.16796875,8694.079053519019,[["topup",2046,1.004922321013801],["topup",2044,1.0033265480847733],["regular",2038,0.9923563311089532],["regular",2031,0.9815792421025914]]],[[2054,null,64,0.09,"realistic",7900,60000,null,2096,0.02],0.03,11848.7548828125,6028.7314432102075,[["topup",2041,1.1137608647686095],["topup",2051,1.0857741374240113],["regular",2047,1.1102630201911892],["regular",2035,1.1081600074944593]]],[[2055,null,65,0.065,"realistic",7700,200000,null,2096,0.028],0.03,11066.89453125,6323.295470498259,[["topup",2029,1.1449785472208212],["topup",2053,1.1355590096424388],["regular",2036,1.1614856971639098],["regular",2041,1.1673716248955648]]],[[2060,2048,67,0.065,"realistic",5800,80000,null,2096,0.028],0.035,15664.6728515625,7151.440544792051,[["topup",2041,1.0373401581630521],["topup",2029,1.0224820319445698],["regular",2028,0.7355458766589332],["regular",2040,1.0397502370895317]]],[[2050,null,64,0.05,"declared",5300,330000,null,2096,0.028],0.03,9237.6708984375,4949.752534628701,[["topup",2044,1.2631173928990747],["topup",2045,1.2645470772896625],["regular",2039,1.271274089273234],["regular",2033,1.2625402110652775]]],[[2062,null,67,0.07,"declared",7800,160000,null,2096,0.033],0.03,18116.455078125,9212.51434425918,[["topup",2051,1.116349762253948],["topup",2047,1.1394471737278609],["regular",2043,1.1354771193672624],["regular",2027,0.8621452399031831]]],[[2034,null,64,0.08,"realistic",7900,190000,null,2096,0.02],0.04,1563.720703125,1933.226651767859,[["topup",2033,1.017294199090198],["topup",2028,0.8276899760930538],["regular",2028,0.7222038357685616],["regular",2031,1.0144368583183034]]],[[2031,null,62,0.07,"declared",5300,190000,null,2096,0.028],0.035,1239.6240234375,1007.2706503520567,[["topup",2027,1.0375996351978634],["topup",2030,1.1745952440593161],["regular",2031,1.1824828634814697],["regular",2026,1.0233321973483849]]],[[2061,2061,65,0.065,"realistic",7900,270000,2045,2096,0.028],0.03,15644.53125,7011.203154369863,[["topup",2052,1.1358941731762986],["topup",2055,1.1378464135056354],["regular",2029,1.0137982297644523],["regular",2027,0.8799773301713969]]],[[2040,2031,63,0.065,"guaranteed",6600,200000,null,2096,0.033],0.035,2464.599609375,3066.0841382777817,[["topup",2026,0.7939987168604316],["topup",2031,0.34781288251763276],["regular",2031,0.35601863266625694],["regular",2029,0.7314386225013481]]],[[2061,2054,62,0.065,"guaranteed",6700,380000,null,2096,0.02],0.03,15428.466796875,4794.358012127351,[["topup",2046,0.7934751410888152],["topup",2053,0.7687657182625771],["regular",2028,0.5442471694922025],["regular",2030,0.7745579904847233]]],[[2037,2026,65,0.07,"guaranteed",5000,230000,null,2096,0.02],0.04,1182.861328125,886.7114611825812,[["topup",2026,0.3522182345933569],["regular",2026,0.28717934204485035]]],[[2061,null,67,0.065,"guaranteed",5900,70000,null,2096,0.02],0.03,15975.9521484375,5228.850010732154,[["topup",2029,0.8970837542556648],["topup",2050,0.8879895438140002],["regular",2039,0.9069786307989769],["regular",2058,0.8879735500925431]]],[[2059,2043,66,0.065,"guaranteed",6300,50000,null,2096,0.028],0.03,10876.46484375,6154.721320763392,[["topup",2030,0.8443423020153925],["topup",2036,0.8493120368841693],["regular",2029,0.7672956668243783],["regular",2026,0.7559497671657811]]],[[2053,2029,66,0.075,"declared",7300,210000,null,2096,0.028],0.03,6101.07421875,5327.510188735556,[["topup",2028,0.9923694424541708],["topup",2026,1.1697215221968018],["regular",2028,0.8577591261313715],["regular",2027,0.9128164594949771]]],[[2051,null,65,0.04,"realistic",5600,240000,2033,2096,0.033],0.03,8543.701171875,5375.89561906431,[["topup",2046,1.1916234007456565],["topup",2044,1.1899397262301792],["regular",2033,1.1857076234940107],["regular",2028,0.8645043604474258]]],[[2040,null,64,0.06,"declared",5200,140000,2027,2096,0.028],0.035,4473.2666015625,2476.828218014662,[["topup",2036,1.1352088063364898],["topup",2026,1.1154706184713135],["regular",2026,0.9841021658567531],["regular",2027,0.8689624646048345]]],[[2039,2027,62,0.1,"realistic",6100,70000,null,2096,0.028],0.035,1616.8212890625,3032.4207269982758,[["topup",2027,0.8363939289720144],["topup",2026,0.9602302752362893],["regular",2026,0.8486263177460994],["regular",2027,0.7380037474443671]]],[[2045,null,66,0.07,"guaranteed",7100,170000,null,2096,0.033],0.04,6736.4501953125,4784.446562418005,[["topup",2028,0.6082672021618044],["topup",2036,0.7832672080579155],["regular",2029,0.7167739037184808],["regular",2042,0.780077470753831]]],[[2043,null,66,0.06,"guaranteed",4400,390000,null,2096,0.033],0.04,8203.125,4073.6869653159865,[["topup",2035,0.8025372357031008],["topup",2033,0.8040788814282063],["regular",2029,0.7351320691939626],["regular",2036,0.7994349589626452]]],[[2044,null,66,0.09,"realistic",4300,240000,null,2096,0.033],0.04,14501.953125,6575.771602758922,[["topup",2041,0.992910962013482],["topup",2032,0.9984994199939938],["regular",2036,0.9980347640943402],["regular",2035,0.9975730728930591]]],[[2050,null,62,0.05,"declared",6700,70000,null,2096,0.02],0.03,6110.2294921875,3646.643607739587,[["topup",2046,1.2586455068067444],["topup",2030,1.2402790841764968],["regular",2031,1.2516133975281525],["regular",2032,1.2542712030524723]]],[[2035,2030,64,0.06,"realistic",4100,100000,2027,2096,0.033],0.04,1369.62890625,1933.4847550810769,[["topup",2030,0.5933530502581079],["topup",2026,1.0395748632935948],["regular",2026,0.9215736322964537],["regular",2027,0.8073253831217267]]],[[2043,null,66,0.1,"declared",5600,330000,null,2096,0.02],0.035,14201.66015625,6176.4022351900185,[["topup",2027,0.9885616135978641],["topup",2043,1.1356333792209201],["regular",2033,1.123958184649573],["regular",2039,1.1127368263951645]]],[[2050,null,63,0.07,"declared",6600,340000,2049,2096,0.02],0.03,10469.970703125,4342.925396892005,[["topup",2032,1.2557629599256819],["topup",2047,1.2632318511100253],["regular",2037,1.2698412350518553],["regular",2031,1.262773038569787]]],[[2060,null,65,0.09,"declared",6400,270000,null,2096,0.028],0.035,30739.74609375,8686.810086878184,[["topup",2043,1.0048422636459802],["topup",2036,0.9981601467047447],["regular",2054,0.9777073109063119],["regular",2032,0.9899492842805194]]],[[2046,2029,67,0.08,"declared",5600,210000,null,2096,0.033],0.035,5416.259765625,5205.694050418088,[["topup",2028,0.9814595813428677],["topup",2029,0.7173798516283024],["regular",2027,0.9011738987302195],["regular",2028,0.848680195668151]]],[[2047,2045,66,0.05,"guaranteed",7200,170000,null,2096,0.02],0.03,4165.6494140625,2816.6963349289413,[["topup",2031,0.8906868279135853],["topup",2026,0.883014731791725],["regular",2038,0.902137203523867],["regular",2027,0.6841625650329852]]],[[2029,2029,63,0.06,"declared",6000,80000,2026,2096,0.033],0.03,0,141.82036798034468,[["topup",2027,1.204843000681251],["topup",2028,1.1565500431384337],["regular",2026,1.1416494945419025]]],[[2031,2027,67,0.1,"guaranteed",6600,230000,null,2096,0.02],0.035,1235.9619140625,947.3725045035508,[["topup",2026,0.878377994065545],["topup",2027,0.7610353466866687],["regular",2027,0.6775923739976079],["regular",2026,0.7813564740616159]]],[[2054,null,66,0.1,"guaranteed",7500,280000,2030,2096,0.033],0.035,22922.9736328125,6809.976159527786,[["topup",2032,0.7944678492470223],["topup",2026,0.787314528923704],["regular",2027,0.5956748642067089],["regular",2026,0.7072508025485729]]],[[2052,null,64,0.07,"declared",4700,190000,null,2096,0.033],0.03,15089.7216796875,6938.001608077095,[["topup",2044,1.19255352328422],["topup",2039,1.1930155411118166],["regular",2047,1.1965979042702912],["regular",2027,0.9175340291883685]]],[[2037,2031,62,0.05,"guaranteed",4800,190000,null,2096,0.033],0.035,1743.1640625,2231.995508192465,[["topup",2028,0.6499450410551444],["topup",2029,0.8226109343930302],["regular",2030,0.8165914518321378],["regular",2028,0.5799503735138669]]],[[2034,2031,65,0.05,"guaranteed",7200,330000,null,2096,0.033],0.03,1127.9296875,1527.319107375407,[["topup",2029,0.9426943332287678],["topup",2031,0.48936462663715447],["regular",2029,0.8558204715555024],["regular",2026,0.8397981112244501]]],[[2058,null,65,0.1,"declared",4300,340000,null,2096,0.02],0.04,49178.466796875,8020.667088371775,[["topup",2052,0.9136679862006327],["topup",2049,0.9383112895476396],["regular",2055,0.9032402650912418],["regular",2040,0.9208020323447712]]],[[2053,null,62,0.04,"declared",5000,310000,null,2096,0.02],0.035,9420.7763671875,3875.2245270742355,[["topup",2030,1.1729602542471664],["topup",2027,1.044779064984634],["regular",2043,1.20083140788729],["regular",2032,1.1872368004279632]]],[[2053,2040,62,0.075,"realistic",5700,200000,null,2096,0.033],0.035,12612.3046875,6625.269814023985,[["topup",2038,1.0195888971427356],["topup",2035,1.016987704826725],["regular",2032,1.014765199197322],["regular",2037,1.020598686081047]]],[[2057,null,66,0.04,"declared",4700,140000,null,2096,0.028],0.035,13086.5478515625,6065.531103873921,[["topup",2030,1.1125329458340671],["topup",2037,1.1226341260260493],["regular",2042,1.1382014429486838],["regular",2055,1.1263918549308762]]],[[2047,null,67,0.05,"realistic",6200,130000,null,2096,0.033],0.04,6914.0625,5285.346677743072,[["topup",2038,1.011352685241204],["topup",2046,1.0232996685639972],["regular",2033,1.0124657064707656],["regular",2045,1.0282193965373112]]],[[2048,null,64,0.05,"declared",5000,120000,null,2096,0.028],0.035,7866.2109375,4568.868078064614,[["topup",2026,1.1502696360843618],["topup",2033,1.1610187123646325],["regular",2040,1.1783962526901293],["regular",2041,1.1806000799727934]]],[[2046,null,64,0.04,"declared",7100,370000,2040,2096,0.02],0.03,4328.61328125,2733.3494415907594,[["topup",2035,1.3041764670360232],["topup",2031,1.294121183475687],["regular",2036,1.32032249530793],["regular",2029,1.149407734462822]]],[[2046,null,67,0.1,"declared",6600,120000,null,2096,0.028],0.04,13130.4931640625,8060.846713910155,[["topup",2037,0.9754029871829245],["topup",2046,0.9849774657152217],["regular",2031,0.9709228462299274],["regular",2040,0.9690945522743486]]],[[2047,null,62,0.04,"realistic",6200,280000,null,2096,0.02],0.035,5213.0126953125,2915.967338108127,[["topup",2035,1.128804922448181],["topup",2033,1.123693592444925],["regular",2037,1.1423969992219358],["regular",2047,1.155167718851132]]],[[2061,2057,63,0.08,"realistic",8000,230000,2040,2096,0.033],0.03,18903.80859375,8320.174525610975,[["topup",2039,0.9882290523115186],["topup",2038,0.9865599799858664],["regular",2037,0.9853144702008723],["regular",2027,0.7471954324148337]]],[[2040,2040,62,0.08,"guaranteed",7300,70000,null,2096,0.028],0.04,3460.693359375,2939.34348499752,[["topup",2040,0.7458947876027872],["topup",2026,0.7319624554228915],["regular",2034,0.7336513661981184],["regular",2029,0.6744916583149791]]],[[2049,2046,66,0.06,"realistic",4900,110000,2031,2096,0.02],0.035,8353.271484375,3192.2852182965344,[["topup",2030,1.148338203667547],["topup",2040,1.158551995917451],["regular",2029,1.0247577762553661],["regular",2031,1.1573243814882226]]],[[2050,2040,63,0.08,"declared",7800,90000,null,2096,0.028],0.03,6947.021484375,5607.655198955383,[["topup",2039,1.1379411129552734],["topup",2037,1.137708359907449],["regular",2033,1.1381986242439555],["regular",2038,1.142477684794559]]],[[2062,null,65,0.08,"guaranteed",4500,120000,null,2096,0.028],0.03,27604.98046875,7179.295719963946,[["topup",2031,0.8146810535724666],["topup",2043,0.8246058985542676],["regular",2037,0.8150567413977927],["regular",2048,0.817674056449391]]],[[2033,null,65,0.08,"realistic",4800,320000,null,2096,0.028],0.04,3764.6484375,2291.5779832624607,[["topup",2031,0.999821637684891],["topup",2032,1.0004608119345606],["regular",2032,1.0000350666551712],["regular",2026,0.8778041379739003]]],[[2046,null,66,0.05,"realistic",5800,190000,2035,2096,0.033],0.035,6778.564453125,4635.139533918562,[["topup",2046,1.1204967319733101],["topup",2044,1.1129337592899151],["regular",2031,1.109164452737506],["regular",2030,1.0970189978028542]]],[[2053,null,65,0.06,"guaranteed",5400,370000,2049,2096,0.028],0.03,12579.345703125,5124.1794834085185,[["topup",2028,0.7077543565391616],["topup",2031,0.8831580062160449],["regular",2032,0.8842476085114384],["regular",2039,0.88954519520611]]],[[2037,null,67,0.06,"guaranteed",4600,60000,2032,2096,0.02],0.03,2503.0517578125,1169.907971478293,[["topup",2029,0.9818740846024733],["topup",2036,0.9925044491313083],["regular",2030,0.9765668302620608],["regular",2031,0.9875284506043719]]],[[2051,null,67,0.075,"realistic",5700,320000,null,2096,0.033],0.04,16558.2275390625,7273.430954352756,[["topup",2026,0.9894465264991782],["topup",2038,0.9961906009136411],["regular",2033,0.9961457683538592],["regular",2030,0.9845011251390312]]],[[2032,null,63,0.065,"guaranteed",7300,200000,null,2096,0.02],0.03,470.5810546875,191.09027926099606,[["topup",2026,0.8889395953617338],["topup",2030,0.8959273295228768],["regular",2029,0.8119420095893058],["regular",2032,0.8968901977517962]]],[[2056,null,62,0.04,"declared",4900,200000,2041,2096,0.028],0.04,12969.3603515625,5445.539610525752,[["topup",2035,1.0704004768940254],["topup",2039,1.075702762514508],["regular",2026,0.9418990362680043],["regular",2027,0.8270761752373146]]],[[2036,null,64,0.09,"realistic",5300,380000,null,2096,0.028],0.04,6849.9755859375,3516.7861887991207,[["topup",2027,0.8857510243863463],["topup",2026,1.0130524115267985],["regular",2030,1.003817257825011],["regular",2032,1.0127126520518874]]],[[2035,2031,66,0.065,"declared",4700,360000,null,2096,0.02],0.035,2550.6591796875,1442.1461424400711,[["topup",2027,1.056915578102748],["topup",2031,0.7456432233750774],["regular",2029,1.0623039251367297],["regular",2027,0.9232119506905905]]],[[2063,null,63,0.08,"realistic",4900,390000,null,2096,0.028],0.035,36569.82421875,7901.787579928877,[["topup",2048,0.9548385654484777],["topup",2035,0.9435767064860952],["regular",2051,0.925261372092079],["regular",2046,0.9474128927678237]]],[[2059,null,62,0.09,"declared",4600,310000,null,2096,0.02],0.035,35513.3056640625,6403.56927829348,[["topup",2057,0.9914169247277029],["topup",2030,0.9985175653302744],["regular",2034,1.0028621802150313],["regular",2028,0.7087135060887343]]],[[2043,2027,66,0.09,"realistic",8000,170000,2027,2096,0.033],0.035,3105.46875,4523.923049794364,[["topup",2027,0.914428773200858],["topup",2026,1.0398559628569968],["regular",2027,0.8033391721754646],["regular",2026,0.9162274857207361]]],[[2029,2029,64,0.1,"guaranteed",7100,390000,null,2096,0.033],0.04,2296.142578125,1051.1998733499368,[["topup",2027,0.6412287157929046],["topup",2026,0.7648538504159099],["regular",2027,0.5774719740126797],["regular",2029,0.697800808230355]]],[[2030,2030,67,0.08,"realistic",6200,60000,2029,2096,0.028],0.03,316.7724609375,1379.8569570652448,[["topup",2028,1.0909433143503922],["topup",2026,1.2691343972680285],["regular",2026,1.1066132619275506],["regular",2027,0.9938959665668925]]],[[2036,2030,65,0.05,"realistic",4300,240000,null,2096,0.02],0.04,1162.7197265625,927.0786656384911,[["topup",2030,0.6603501199010132],["topup",2029,1.113131928355876],["regular",2027,0.8650026013320377],["regular",2026,0.979822921276142]]],[[2046,2032,65,0.075,"guaranteed",6400,160000,null,2096,0.028],0.03,4436.6455078125,3809.9975334677624,[["topup",2027,0.7234109012452303],["topup",2032,0.4008993311869901],["regular",2030,0.838645707944401],["regular",2027,0.6469022451689445]]],[[2031,null,67,0.07,"declared",4100,150000,null,2096,0.02],0.03,1323.8525390625,1038.7797315699638,[["topup",2030,1.4216575839762688],["topup",2026,1.4107111029499533],["regular",2031,1.436989845647005],["regular",2027,1.1063286626164994]]],[[2058,null,65,0.06,"declared",7100,280000,2038,2096,0.02],0.04,14664.9169921875,4760.123730112159,[["topup",2030,1.0825141819417772],["topup",2044,1.0973691422610405],["regular",2037,1.09673912214389],["regular",2027,0.8382489747802275]]],[[2063,null,63,0.05,"declared",8000,190000,null,2096,0.033],0.03,15010.986328125,8267.044202178186,[["topup",2032,1.1038955035625402],["topup",2028,0.9234968756594488],["regular",2050,1.1061835743372714],["regular",2044,1.1288749789728791]]],[[2059,null,62,0.08,"realistic",4500,150000,2040,2096,0.028],0.04,30155.6396484375,6766.322874052194,[["topup",2027,0.8190247286718575],["topup",2043,0.9655687285767958],["regular",2033,0.952033068317906],["regular",2036,0.956206740984338]]],[[2062,null,65,0.08,"guaranteed",7300,70000,2035,2096,0.028],0.04,22412.109375,6676.33925987924,[["topup",2037,0.7496137922884056],["topup",2030,0.7444158859754033],["regular",2030,0.7314941036936156],["regular",2032,0.7387944482251093]]],[[2054,null,64,0.09,"realistic",5100,60000,null,2096,0.033],0.04,23710.3271484375,8177.308614954125,[["topup",2035,0.9230400283981324],["topup",2054,0.924883661374344],["regular",2039,0.9229668553373206],["regular",2049,0.9205784610808692]]],[[2054,2037,63,0.09,"guaranteed",4800,230000,null,2096,0.028],0.03,15992.431640625,5587.096456169319,[["topup",2032,0.8015953419669036],["topup",2031,0.8007044324999162],["regular",2026,0.7161324316148707],["regular",2032,0.7942866084103014]]],[[2045,2040,67,0.07,"guaranteed",5200,290000,null,2096,0.028],0.03,7591.552734375,3979.889925585519,[["topup",2035,0.9222160458547684],["topup",2034,0.9206211521454096],["regular",2033,0.9200461633665745],["regular",2029,0.8319950930851399]]],[[2042,2036,65,0.04,"realistic",5900,250000,2035,2096,0.028],0.035,2911.376953125,2909.0909578449687,[["topup",2036,0.6911873823192465],["topup",2028,0.9602780724307474],["regular",2035,1.1565350659717992],["regular",2034,1.1552554065042007]]],[[2029,2029,66,0.065,"declared",6000,200000,null,2096,0.028],0.03,270.99609375,428.68308098600517,[["topup",2028,1.1957044255388996],["topup",2029,1.3853662924989705],["regular",2029,1.2218082903519447],["regular",2028,1.0256743248031552]]],[[2063,null,64,0.065,"realistic",4400,110000,null,2096,0.028],0.035,26262.8173828125,7472.291378510718,[["topup",2038,0.9987922143534086],["topup",2051,0.9836130690372763],["regular",2032,0.9928867570925389],["regular",2031,0.9911547139800929]]],[[2056,null,62,0.04,"declared",6800,180000,null,2096,0.028],0.03,9547.119140625,5724.71689329295,[["topup",2051,1.206626587669943],["topup",2056,1.2171228747818208],["regular",2043,1.2374374365270515],["regular",2040,1.2325562837599935]]],[[2056,2056,62,0.09,"declared",4900,210000,2050,2096,0.033],0.035,29069.82421875,8207.545000218588,[["topup",2056,1.0011422264490226],["topup",2027,0.8485968604943815],["regular",2035,0.9885995858540066],["regular",2042,0.9894396717193841]]],[[2058,2048,64,0.06,"declared",6300,70000,null,2096,0.02],0.04,11806.640625,5032.83967648928,[["topup",2045,1.0533451798921107],["topup",2041,1.0516180509841326],["regular",2043,1.056615216420739],["regular",2033,1.0461516891013445]]],[[2032,null,62,0.04,"guaranteed",5700,230000,null,2096,0.033],0.04,639.0380859375,818.9758097336219,[["topup",2026,0.8304953039933208],["topup",2032,0.8376011109291975],["regular",2031,0.8377041443163817],["regular",2027,0.6400775245292389]]],[[2059,null,62,0.07,"realistic",6600,340000,null,2096,0.028],0.03,18515.625,6832.406123135996,[["topup",2039,1.099681878395407],["topup",2055,1.0837693138991533],["regular",2037,1.1014815089966103],["regular",2029,0.9714303267337517]]],[[2050,null,65,0.1,"guaranteed",4300,300000,2049,2096,0.02],0.035,25801.3916015625,4929.845590853742,[["topup",2045,0.8010753944360581],["topup",2037,0.7998476158138123],["regular",2036,0.790653079260083],["regular",2040,0.7874600703990743]]],[[2056,2044,65,0.05,"guaranteed",6400,170000,null,2096,0.033],0.03,9298.095703125,6457.867149410277,[["topup",2031,0.8332511310722895],["topup",2035,0.836236214381376],["regular",2026,0.7512857083723838],["regular",2033,0.8353482448434743]]],[[2042,null,66,0.07,"realistic",7700,340000,null,2096,0.02],0.035,5192.87109375,3310.8440449212585,[["topup",2033,1.133106468948227],["topup",2040,1.135233670957022],["regular",2039,1.1361529999217512],["regular",2029,1.0093767047143931]]],[[2051,null,64,0.07,"realistic",4800,50000,null,2096,0.02],0.03,11453.2470703125,4504.686199899588,[["topup",2026,1.1904318987586473],["topup",2044,1.2081729938285866],["regular",2029,1.064157045695762],["regular",2028,0.8779665134437729]]],[[2049,2046,62,0.05,"guaranteed",7900,140000,null,2096,0.02],0.04,4310.302734375,2952.933887057963,[["topup",2028,0.6048305272264374],["topup",2042,0.7930306840334337],["regular",2040,0.7905139653280132],["regular",2029,0.7182916562737545]]],[[2051,null,64,0.065,"realistic",5800,310000,null,2096,0.028],0.04,13038.9404296875,5503.338758391537,[["topup",2043,1.0350711112318096],["topup",2045,1.0360132058123943],["regular",2046,1.0378414330542651],["regular",2040,1.0358565240827688]]],[[2030,null,64,0.05,"guaranteed",4700,90000,null,2096,0.028],0.035,0,-20.169382187859718,[["topup",2027,0.7453698032947662],["topup",2028,0.6977502841815705],["regular",2027,0.6677776758810134],["regular",2026,0.7831087796157934]]],[[2045,null,64,0.065,"realistic",5200,240000,null,2096,0.033],0.035,8768.9208984375,5102.153682898228,[["topup",2034,1.0813805464092316],["topup",2032,1.0777590530151013],["regular",2042,1.0845570783837308],["regular",2041,1.0875314364089845]]],[[2057,null,62,0.08,"guaranteed",7400,150000,null,2096,0.033],0.04,17720.947265625,7142.249855962709,[["topup",2031,0.7370145936215685],["topup",2054,0.7188401874593944],["regular",2036,0.7333990262758661],["regular",2035,0.7325929562506096]]],[[2031,null,64,0.07,"declared",7200,220000,null,2096,0.02],0.03,706.787109375,719.6609737892253,[["topup",2029,1.323130713975663],["topup",2028,1.134707841493235],["regular",2031,1.337382098330805],["regular",2027,1.0301518106722345]]],[[2048,2040,66,0.09,"realistic",7100,310000,null,2096,0.028],0.035,11826.7822265625,6302.431685150699,[["topup",2034,1.051295477399194],["topup",2033,1.051013326954836],["regular",2034,1.051559525651903],["regular",2033,1.0513453879735193]]],[[2056,2053,62,0.06,"realistic",6400,260000,null,2096,0.033],0.04,15098.876953125,7066.108730748938,[["topup",2043,0.9700916009469045],["topup",2042,0.9673255474887992],["regular",2043,0.9691961446492892],["regular",2030,0.9523662578961741]]],[[2040,2037,62,0.06,"realistic",7200,230000,null,2096,0.028],0.04,3094.482421875,2894.8112931623195,[["topup",2037,0.5642122508584528],["topup",2031,1.0076186015992628],["regular",2032,1.0123322542920998],["regular",2036,1.018439075207625]]],[[2048,2030,66,0.08,"guaranteed",7900,70000,null,2096,0.028],0.03,2935.1806640625,4191.983774260049,[["topup",2028,0.6814759059337572],["topup",2030,0.4121727070923811],["regular",2028,0.6013705074106579],["regular",2029,0.7801414531400493]]],[[2058,null,63,0.07,"realistic",6000,390000,2042,2096,0.02],0.03,18015.7470703125,4995.779531242432,[["topup",2027,1.038282643906145],["topup",2043,1.1898888828810126],["regular",2039,1.1864436211964293],["regular",2029,1.0419521075512423]]],[[2046,null,62,0.09,"realistic",6600,90000,2033,2096,0.033],0.04,10561.5234375,5413.372849458167,[["topup",2040,0.94898840788761],["topup",2026,0.94122914523967],["regular",2026,0.8364306812435616],["regular",2033,0.9466068046638232]]],[[2031,null,66,0.06,"guaranteed",4900,210000,null,2096,0.033],0.03,1008.9111328125,833.7542614707672,[["topup",2026,0.9469439554950556],["topup",2031,0.955103070319444],["regular",2029,0.8608787529314571],["regular",2026,0.8460802671005456]]],[[2036,2034,62,0.05,"realistic",4600,300000,2034,2096,0.02],0.03,2098.388671875,1052.7835824453805,[["topup",2026,1.2739857519451459],["topup",2031,1.2867487637913544],["regular",2034,0.8591603086207346],["regular",2026,1.1154601330256189]]],[[2031,2031,67,0.075,"guaranteed",4200,360000,null,2096,0.033],0.03,2585.44921875,1279.374596049321,[["topup",2026,0.9626684325576335],["topup",2029,0.9673266478987008],["regular",2028,0.6861553576138185],["regular",2027,0.7408447047433294]]],[[2050,null,66,0.09,"declared",4200,290000,null,2096,0.02],0.04,23054.8095703125,6280.829574416453,[["topup",2030,1.0230454756038447],["topup",2047,1.031209682429166],["regular",2030,1.0113094280126407],["regular",2050,1.0221957133359802]]],[[2044,2034,62,0.07,"declared",4000,240000,null,2096,0.033],0.04,6947.021484375,4518.02419017863,[["topup",2030,1.0182209578283241],["topup",2027,0.8914604586430385],["regular",2026,0.8997412887134227],["regular",2034,0.5832711507711739]]],[[2035,2034,62,0.08,"guaranteed",7600,60000,2032,2096,0.028],0.035,952.1484375,1686.8697121512569,[["topup",2034,0.34009683051121953],["topup",2031,0.7864806556515863],["regular",2027,0.5934020402764173],["regular",2029,0.7130892135118022]]],[[2044,2030,65,0.075,"declared",5900,80000,null,2096,0.033],0.04,3319.7021484375,4575.461455084629,[["topup",2028,0.8393608473942148],["topup",2030,0.5749586975421378],["regular",2028,0.7318713173515269],["regular",2029,0.916337425875762]]],[[2049,null,65,0.1,"realistic",6100,400000,null,2096,0.02],0.04,23199.462890625,6460.261782171692,[["topup",2039,0.951555860692906],["topup",2038,0.9514029704126074],["regular",2029,0.8461966881116669],["regular",2033,0.943447122705895]]],[[2059,null,66,0.1,"declared",6600,220000,2059,2096,0.033],0.04,37044.0673828125,10657.63822536695,[["topup",2040,0.9495489155583882],["topup",2033,0.9416265459036276],["regular",2058,0.9197599945568096],["regular",2050,0.9195627741942707]]],[[2029,2028,65,0.075,"realistic",5900,320000,null,2096,0.02],0.04,759.8876953125,157.9281816946413,[["topup",2026,1.0696840511720809],["topup",2027,0.9460781053512981],["regular",2028,0.5000221813466122],["regular",2027,0.8313781702528843]]],[[2038,null,65,0.05,"guaranteed",5400,170000,null,2096,0.028],0.035,2731.93359375,2120.5198116003235,[["topup",2027,0.7069972309423338],["topup",2036,0.8398238651268592],["regular",2035,0.8392141030313315],["regular",2032,0.8356940956185289]]],[[2044,2040,67,0.09,"guaranteed",7400,340000,null,2096,0.033],0.035,9087.5244140625,5344.362801122676,[["topup",2034,0.8360586147135629],["topup",2033,0.83632569500588],["regular",2026,0.74520948049453],["regular",2034,0.8271994495686105]]],[[2043,null,67,0.075,"guaranteed",7300,150000,null,2096,0.02],0.03,4731.4453125,2984.7281164800097,[["topup",2029,0.9304807270833011],["topup",2026,0.9251032381000096],["regular",2040,0.9388794933976546],["regular",2028,0.6611682049795663]]],[[2032,null,63,0.06,"realistic",5000,160000,2027,2096,0.02],0.03,944.82421875,117.58736667999119,[["topup",2031,1.2631249176113382],["topup",2030,1.261454155215176],["regular",2027,0.9793282397080834],["regular",2026,1.0948479147463386]]],[[2049,null,64,0.1,"realistic",4500,160000,null,2096,0.028],0.03,20903.3203125,7139.287802236899,[["topup",2039,1.0539510873429143],["topup",2044,1.053814177571777],["regular",2044,1.0468475378532731],["regular",2031,1.0434344367563444]]],[[2051,null,65,0.1,"declared",4800,130000,null,2096,0.033],0.035,24697.265625,8889.281701382839,[["topup",2042,0.9906346772113117],["topup",2027,0.8447411265563878],["regular",2028,0.6928789149666861],["regular",2038,0.9850963830391581]]],[[2058,null,65,0.08,"declared",4700,200000,null,2096,0.033],0.035,27502.44140625,8734.87805878972,[["topup",2032,1.0000000432088574],["topup",2050,0.9897965925757125],["regular",2057,0.9846408390894337],["regular",2051,0.9865651542332262]]],[[2034,2033,62,0.07,"declared",5000,60000,2032,2096,0.028],0.04,1755.9814453125,1814.5788196604458,[["topup",2027,0.9443943156607831],["topup",2032,1.065611438104346],["regular",2030,1.0547150356026715],["regular",2032,1.068386867037338]]]]}};
+</script>
+<script>
+{
+const Life = window.Life;
+const $ = (s) => document.querySelector(s);
+const nf = (d) => new Intl.NumberFormat('ru-RU', { minimumFractionDigits: d, maximumFractionDigits: d });
+const N0 = nf(0), N1 = nf(1), N2 = nf(2);
+const eur = (v) => N0.format(Math.round(v)) + ' €';
+const x2 = (v) => '×' + N2.format(v);
+const pct = (a) => N1.format(a).replace(/,0$/, '') + '\u00a0%';
+const age = (y) => y - Life.BIRTH_YEAR;
+const ageText = (y) => { const n = age(y), d = n % 10, h = n % 100; return n + (d === 1 && h !== 11 ? ' год' : d >= 2 && d <= 4 && (h < 12 || h > 14) ? ' года' : ' лет'); };
+const DEF = { q: 2063, s: null, cu: null, n: 67, mk: 7, an: 'realistic', rate: 3.5, sp: 5800, cap: 170000, pg: 2, v: 2 };
+const RATES = [3, 3.5, 4];
+const GROWTHS = [2, 2.8, 3.3], PG = { 2: 0.02, 2.8: 0.028, 3.3: 0.033 }; // the Rentenwert a year, as the model's literals
+const KEY = 'etf-vs-nuernberger-v1';
+let st = Object.assign({}, DEF);
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+  if (saved.v !== 2) delete saved.pg; // stored before 2 % became the default (04.12.2026)
+  Object.assign(st, saved);
+} catch (e) { /* storage off */ }
+delete st.end; // the end age of the earlier version
+if (RATES.indexOf(st.rate) < 0) st.rate = DEF.rate;
+if (GROWTHS.indexOf(st.pg) < 0) st.pg = DEF.pg;
+let ev = null, rt = null, pin = 2026, curve = { key: '', pts: [], done: false }, gen = 0, timer = 0;
+
+function lastSaving(o) { return o.s === null || o.s >= o.q ? o.q : o.s; }
+function planOf(o) {
+  const lsy = lastSaving(o);
+  return Life.plan({
+    quitYear: o.q, stopYear: o.s === null || o.s >= o.q ? null : o.s, nAge: o.n, market: o.mk / 100,
+    annuity: o.an, spending: o.sp, startCapital: o.cap,
+    contractsUntil: o.cu === null || o.cu >= lsy ? null : o.cu, endYear: Life.BIRTH_YEAR + 100,
+    pensionGrowth: PG[o.pg],
+  });
+}
+
+// ---- controls ----
+$('#n').innerHTML = [62, 63, 64, 65, 66, 67].map((a) => `<label><input type="radio" name="n" value="${a}"><span>${a}</span></label>`).join('');
+$('#rate').innerHTML = RATES.map((a) => `<label><input type="radio" name="rate" value="${a}"><span>${pct(a)}</span></label>`).join('');
+$('#pg').innerHTML = GROWTHS.map((a) => `<label><input type="radio" name="pg" value="${a}"><span>${pct(a)}</span></label>`).join('');
+function syncControls() {
+  const lsy = lastSaving(st);
+  $('#q').value = st.q;
+  $('#qv').textContent = `${st.q} · ${ageText(st.q)}`;
+  $('#s').max = st.q; $('#s').value = st.s === null ? st.q : Math.min(st.s, st.q);
+  $('#sv').textContent = st.s === null || st.s >= st.q ? 'до ухода' : String(st.s);
+  $('#cu').max = lsy; $('#cu').value = st.cu === null ? lsy : Math.min(st.cu, lsy);
+  $('#cuv').textContent = st.cu === null || st.cu >= lsy ? 'пока коплю' : String(st.cu);
+  document.querySelectorAll('input[name=n]').forEach((r) => { r.checked = Number(r.value) === st.n; });
+  document.querySelectorAll('input[name=rate]').forEach((r) => { r.checked = Number(r.value) === st.rate; });
+  document.querySelectorAll('input[name=pg]').forEach((r) => { r.checked = Number(r.value) === st.pg; });
+  $('#mk').value = st.mk; $('#mkv').textContent = N1.format(st.mk) + ' %';
+  $('#an').value = st.an;
+  if (document.activeElement !== $('#sp')) $('#sp').value = st.sp;
+  if (document.activeElement !== $('#cap')) $('#cap').value = st.cap;
+}
+function set(change) {
+  Object.assign(st, change);
+  try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* storage off */ }
+  syncControls();
+  document.querySelector('.wrap').classList.add('busy');
+  clearTimeout(timer);
+  timer = setTimeout(compute, 30);
+}
+$('#q').addEventListener('input', (e) => set({ q: Number(e.target.value) }));
+$('#s').addEventListener('input', (e) => { const v = Number(e.target.value); set({ s: v >= st.q ? null : v }); });
+$('#cu').addEventListener('input', (e) => { const v = Number(e.target.value); set({ cu: v >= lastSaving(st) ? null : v }); });
+$('#mk').addEventListener('input', (e) => set({ mk: Number(e.target.value) }));
+$('#an').addEventListener('change', (e) => set({ an: e.target.value }));
+$('#n').addEventListener('change', (e) => set({ n: Number(e.target.value) }));
+$('#rate').addEventListener('change', (e) => set({ rate: Number(e.target.value) }));
+$('#pg').addEventListener('change', (e) => set({ pg: Number(e.target.value) }));
+for (const [id, key, lo, hi] of [['#sp', 'sp', 1000, 30000], ['#cap', 'cap', 0, 5000000]]) {
+  $(id).addEventListener('change', (e) => {
+    const v = Number(e.target.value);
+    if (Number.isFinite(v)) set({ [key]: Math.min(hi, Math.max(lo, v)) }); else syncControls();
+  });
+}
+document.querySelectorAll('[data-p]').forEach((b) => b.addEventListener('click', () => {
+  const p = b.dataset.p;
+  if (p === 'reset') set(Object.assign({}, DEF));
+  if (p === '50') set({ q: 2046, s: null });
+  if (p === 'stop') set({ cu: 2026 });
+}));
+
+// ---- the model ----
+function compute() {
+  const p = planOf(st);
+  ev = Life.evaluateRate(p, st.rate / 100);
+  ev.full = Life.run(p, ev.C); // to age 100, for the ETF path and the money table
+  rt = Life.ratiosRate(p, ev);
+  const years = rt.topup.map((d) => d.year);
+  if (years.indexOf(pin) < 0) pin = years[0];
+  document.querySelector('.wrap').classList.remove('busy');
+  renderTitle(); renderStats(); draw('y'); renderSplit(); renderQuit(); draw('l'); renderTable(); renderMoney();
+  startCurve();
+}
+const at = (list, y) => list.find((d) => d.year === y);
+
+// [2027, 2028, 2031] → [[2027, 2028], [2031, 2031]] → '2027–2028 и 2031'
+function runs(ys) {
+  const out = [];
+  for (let i = 0; i < ys.length; i++) {
+    let j = i;
+    while (j + 1 < ys.length && ys[j + 1] === ys[j] + 1) j++;
+    out.push([ys[i], ys[j]]);
+    i = j;
+  }
+  return out;
+}
+function spans(ys) {
+  const parts = runs(ys).map(([a, b]) => (b > a ? `${a}–${b}` : String(a)));
+  return parts.length > 1 ? parts.slice(0, -1).join(', ') + ' и ' + parts[parts.length - 1] : parts[0];
+}
+// what a euro of the kind loses on the way in: 4.5 % and the month's A+V (regular), 2.5 % + 4.5 % (top-up)
+const costOf = (d) => (d.kind === 'regular' ? d.aplus + 0.045 : 0.07);
+const costText = (d) => (d.kind === 'topup' ? 'издержки 7\u00a0%: 2,5\u00a0% A+V + 4,5\u00a0%'
+  : d.aplus > 0 ? `издержки ${pct(costOf(d) * 100)}: 4,5\u00a0% + A+V ${pct(d.aplus * 100)}` : 'издержки 4,5\u00a0%');
+// How one kind fares against the ETF over its years, as a phrase: 'выгоднее ETF с 2030'.
+function verdict(list, plural, etf) {
+  const E = etf ? ' ETF' : '';
+  const ys = list.map((d) => d.year);
+  const win = list.filter((d) => d.ratio > 1).map((d) => d.year);
+  const lose = list.filter((d) => d.ratio <= 1).map((d) => d.year);
+  const better = 'выгоднее' + E, worse = (plural ? 'проигрывают' : 'проигрывает') + E;
+  if (!lose.length) return ys.length === 1 ? `${better} в ${ys[0]}` : `${better} в каждом году`;
+  if (!win.length) return ys.length === 1 ? `${worse} в ${ys[0]}` : `${worse} в каждом году`;
+  if (lose[lose.length - 1] < win[0]) return `${better} с ${win[0]}`;
+  if (win[win.length - 1] < lose[0]) return `${better} до ${win[win.length - 1]}`;
+  if (runs(lose).length <= 2) return `${better} везде, кроме ${spans(lose)}`;
+  if (runs(win).length <= 2) return `${better} только в ${spans(win)}`;
+  return `${better} в ${win.length} годах из ${ys.length}`;
+}
+function renderTitle() {
+  const r = `При снятии ${pct(st.rate)} в год`;
+  const t = verdict(rt.topup, false, true);
+  let s;
+  if (!rt.regular.length) s = `${r} доплата в Нюрнбергер ${t}`;
+  else if (verdict(rt.regular, false, true) === t) s = `${r} доплата и регулярный взнос в Нюрнбергер ${verdict(rt.topup, true, true)}`;
+  else s = `${r} доплата в Нюрнбергер ${t}, а регулярный взнос ${verdict(rt.regular, false, false)}`;
+  $('#title').textContent = s;
+}
+
+function renderStats() {
+  const r = at(rt.regular, pin), t = at(rt.topup, pin);
+  const p = ev.plan;
+  $('#pin-lede').textContent = `1 000 € в ${pin} году (номинальных): сколько это даёт в месяц с 67 лет (евро 2026), если снимать из ETF ${pct(st.rate)} в год. Нажмите на год на графике, чтобы сменить.`;
+  const cell = (k, v, sub, below) => `<div><div class="k">${k}</div><div class="v">${v}${sub ? ` <small>${sub}</small>` : ''}</div>${below ? `<div class="k">${below}</div>` : ''}</div>`;
+  $('#stats').innerHTML =
+    cell('<i class="key" style="background:var(--ink);height:1px"></i> В ETF', N2.format(t.etf) + '\u00a0€', '', r ? `в декабре; помесячно ${N2.format(r.etf)}\u00a0€` : 'в декабре') +
+    cell('<i class="key" style="background:var(--s1)"></i> Регулярный взнос', r ? N2.format(r.nuernberger) + '\u00a0€' : '—', r ? x2(r.ratio) : 'договоры стоят') +
+    cell('<i class="key" style="background:var(--s2)"></i> Доплата в декабре', N2.format(t.nuernberger) + '\u00a0€', x2(t.ratio)) +
+    cell('Налог экономит', N0.format(t.saved * 1000) + ' €', 'из 1 000');
+  const dips = rt.topup.filter((d) => d.saved < 0.4).map((d) => d.year);
+  let note;
+  if (r && r.aplus > 0 && costOf(r) > 0.07) note = `В ${pin} году регулярный взнос дороже доплаты: кроме 4,5\u00a0% с него идёт A+V договора, ${pct(r.aplus * 100)}, — всего ${pct(costOf(r) * 100)} против 7\u00a0% у доплаты. A+V берётся, только пока платятся взносы, и кончается в марте 2030; после этого регулярный взнос дешевле доплаты.`;
+  else if (r && r.aplus > 0) note = `В ${pin} году A+V идёт только до марта: регулярный взнос несёт ${pct(costOf(r) * 100)} против 7\u00a0% у доплаты, но платится с января, а возврат налога в обоих случаях приходит в июле следующего года.`;
+  else note = 'Регулярный взнос дешевле доплаты (4,5\u00a0% против 7\u00a0%), но платится с января, а возврат налога в обоих случаях приходит в июле следующего года — поэтому линии почти совпадают.';
+  if (dips.length) note += ` В ${spans(dips)} вычет экономит меньше налога (отпуск супруги снижает ставку): меньше ETF на возврат, и Нюрнбергер проседает.`;
+  if (rt.regular.length && rt.regular.length < rt.topup.length) note += ` Регулярный взнос показан, пока договоры оплачиваются (до ${rt.regular[rt.regular.length - 1].year}).`;
+  $('#years-note').textContent = note;
+}
+
+// Nürnberger = its pension + the ETF the tax refunds bought, against the thousand in the ETF.
+function renderSplit() {
+  const r = at(rt.regular, pin), t = at(rt.topup, pin);
+  const max = Math.max(t.etf, t.nuernberger, r ? r.nuernberger : 0, r ? r.etf : 0, 1e-9);
+  const w = (v) => (100 * Math.max(v, 0) / max).toFixed(2) + '%';
+  const row = (name, segs, val, sub) => `<div class="nm">${name}</div><div class="track">` +
+    segs.map(([v, col, title]) => `<i style="width:${w(v)};background:${col}" title="${title}: ${N2.format(v)} €"></i>`).join('') +
+    `</div><div class="val">${val}</div>` + (sub ? `<div class="sub">${sub}</div>` : '');
+  const sub = (d) => `${costText(d)}. ${N2.format(d.refund)} € — ETF на ${N0.format(d.saved * 1000)} € возврата налога; ${N2.format(d.pension)} € — пенсия ${N2.format(d.gross)} € брутто после налога ${N0.format(ev.m * 100)}\u00a0% и поправки на цены ×0,81`;
+  $('#split-h').innerHTML = `Из чего складывается доход с 67: 1 000 € в ${pin} году, € в месяц <span class="leg" style="display:inline-flex;margin:0 0 0 8px;vertical-align:1px"><span><i class="key" style="background:var(--mut);height:10px;width:12px"></i> ETF</span><span><i class="key" style="background:var(--s1);height:10px;width:12px"></i><i class="key" style="background:var(--s2);height:10px;width:12px;margin-left:2px"></i> пенсия Нюрнбергера</span></span>`;
+  $('#split').innerHTML =
+    (r ? row('Тысяча в ETF помесячно', [[r.etf, 'var(--mut)', 'ETF']], N2.format(r.etf) + '\u00a0€') +
+      row('Регулярный взнос', [[r.refund, 'var(--mut)', 'ETF на возврат налога'], [r.pension, 'var(--s1)', 'пенсия Нюрнбергера']],
+        N2.format(r.nuernberger) + '\u00a0€ <small>' + x2(r.ratio) + '</small>', sub(r)) : '') +
+    row('Тысяча в ETF в декабре', [[t.etf, 'var(--mut)', 'ETF']], N2.format(t.etf) + '\u00a0€') +
+    row('Доплата в декабре', [[t.refund, 'var(--mut)', 'ETF на возврат налога'], [t.pension, 'var(--s2)', 'пенсия Нюрнбергера']],
+      N2.format(t.nuernberger) + '\u00a0€ <small>' + x2(t.ratio) + '</small>', sub(t));
+}
+
+function renderQuit() {
+  const p = ev.plan, pen = ev.pensions;
+  const cell = (k, v, cls, below) => `<div><div class="k">${k}</div><div class="v ${cls || ''}" style="font-size:22px">${v}</div>${below ? `<div class="k">${below}</div>` : ''}</div>`;
+  const today = Life.statutoryAtRentenwert(p).map((e) => N0.format(Math.round(e.pension))).join(' + ');
+  const ok = ev.feasible;
+  $('#qfigs').innerHTML =
+    cell(`C при уходе в ${p.quitYear}`, eur(ev.C)) +
+    cell('L: пенсии на руки', eur(ev.Lidx)) +
+    cell('Правило C ≥ L', ok ? 'проходит' : 'не проходит', 'verdict ' + (ok ? 'ok' : 'no')) +
+    cell('ETF к уходу', eur(ev.etfAtQuit)) +
+    cell('ETF в конце 2063', eur(ev.etfAtT)) +
+    cell(`Он платит с 67 при ${pct(st.rate)}`, eur(ev.etfIncome)) +
+    cell('Гос. пенсии брутто на двоих, 2066', eur(pen.statutory), '', `номинал по Rentenwert 42,52\u00a0€ (с 07.2026): ${today}\u00a0€`) +
+    cell('Нюрнбергер брутто, 2066', eur(pen.nuernberger)) +
+    cell('Налог на пенсию', N1.format(ev.m * 100) + '\u00a0%');
+}
+
+// ---- the curve over quit years, computed a few plans per frame ----
+function startCurve() {
+  const key = JSON.stringify([st.s, st.cu, st.n, st.mk, st.an, st.rate, st.sp, st.cap, st.pg]);
+  if (curve.key === key) { draw('q'); return; }
+  const mine = ++gen;
+  curve = { key, pts: [], done: false };
+  const qs = [];
+  for (let q = 2029; q <= 2063; q++) if (st.s === null || q >= st.s) qs.push(q);
+  let i = 0;
+  const step = () => {
+    if (mine !== gen) return;
+    const t0 = performance.now();
+    while (i < qs.length && performance.now() - t0 < 20) {
+      const q = qs[i++];
+      const e = q === st.q && ev ? ev : Life.evaluateRate(planOf(Object.assign({}, st, { q })), st.rate / 100);
+      curve.pts.push({ q, C: e.C, L: e.Lidx });
+    }
+    curve.done = i >= qs.length;
+    draw('q');
+    if (!curve.done) setTimeout(step, 0);
+  };
+  step();
+}
+
+// ---- charts ----
+const svgOf = { y: '#cy', q: '#cq', l: '#cl' };
+const tipOf = { y: '#ty', q: '#tq', l: '#tl' };
+const drawers = { y: drawYears, q: drawQuit, l: drawLife };
+const geo = {};
+function draw(k) { const s = $(svgOf[k]); if (!ev || !s.clientWidth) return; drawers[k](s, s.clientWidth, s.clientHeight); }
+function niceStep(range, n) {
+  const raw = range / n, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  for (const m of [1, 2, 2.5, 5, 10]) if (m * mag >= raw) return m * mag;
+  return 10 * mag;
+}
+function money(v) {
+  const a = Math.abs(v);
+  if (a >= 1e6) return N1.format(v / 1e6).replace(',0', '') + ' млн';
+  if (a >= 1e3) return N0.format(v / 1e3) + ' тыс.';
+  return N0.format(v);
+}
+const xTicks = (y0, y1, W) => { const every = W < 520 ? 10 : 5; const out = []; for (let y = y0; y <= y1; y++) if (y % every === 0) out.push(y); return out; };
+const line = (pts) => pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('');
+
+function drawYears(s, W, H) {
+  const narrow = W < 520;
+  const M = { l: 38, r: narrow ? 8 : 16, t: 18, b: 26 };
+  const reg = rt.regular, top = rt.topup;
+  const y0 = top[0].year, y1 = top[top.length - 1].year;
+  const vals = reg.concat(top).map((d) => d.ratio);
+  const lo = Math.floor((Math.min(...vals, 0.95) - 0.03) * 20) / 20, hi = Math.ceil((Math.max(...vals, 1.0) + 0.04) * 20) / 20;
+  const X = (y) => (y1 === y0 ? (M.l + W - M.r) / 2 : M.l + (y - y0) / (y1 - y0) * (W - M.l - M.r));
+  const Y = (v) => M.t + (hi - v) / (hi - lo) * (H - M.t - M.b);
+  geo.y = { X, y0, y1, M, W, H };
+  const stepv = hi - lo > 0.8 ? 0.2 : hi - lo > 0.35 ? 0.1 : 0.05;
+  let g = '';
+  for (let v = Math.ceil(lo / stepv) * stepv; v <= hi + 1e-9; v += stepv) {
+    if (Math.abs(v - 1) < 1e-9) continue;
+    g += `<line x1="${M.l}" x2="${W - M.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${M.l - 6}" y="${Y(v) + 4}" text-anchor="end">${N2.format(v).replace(/0$/, '')}</text>`;
+  }
+  for (const y of xTicks(y0, y1, W)) g += `<text x="${X(y)}" y="${H - 6}" text-anchor="middle">${y}</text>`;
+  g += `<line x1="${M.l}" x2="${W - M.r}" y1="${Y(1)}" y2="${Y(1)}" stroke="var(--ink)" stroke-width="1"/>`;
+  g += `<text x="${M.l - 6}" y="${Y(1) + 4}" text-anchor="end" class="lbl">1</text>`;
+  g += `<text x="${W - M.r}" y="${Y(1) - 6}" text-anchor="end">выше — Нюрнбергер выгоднее</text>`;
+  g += `<text x="${W - M.r}" y="${Y(1) + 15}" text-anchor="end">ниже — ETF выгоднее</text>`;
+  g += `<line x1="${X(pin)}" x2="${X(pin)}" y1="${M.t - 6}" y2="${H - M.b}" stroke="var(--ink)" stroke-opacity=".3"/>`;
+  const r = narrow ? 2 : 3.5, ring = narrow ? 1 : 2;
+  for (const [data, col] of [[top, 'var(--s2)'], [reg, 'var(--s1)']]) {
+    if (!data.length) continue;
+    g += `<path d="${line(data.map((d) => [X(d.year), Y(d.ratio)]))}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    for (const d of data) g += `<circle cx="${X(d.year)}" cy="${Y(d.ratio)}" r="${d.year === pin ? r + 2 : r}" fill="${col}" stroke="var(--bg)" stroke-width="${ring}"/>`;
+  }
+  const low = reg.concat(top).reduce((a, d) => (d.ratio < a.ratio ? d : a), top[0]);
+  if (top.length > 3) {
+    const lx = X(low.year), anchor = lx > W - 90 ? 'end' : lx < M.l + 60 ? 'start' : 'middle';
+    const who = reg.length ? (low.kind === 'regular' ? ', регулярный' : ', доплата') : '';
+    g += `<text x="${lx}" y="${Math.min(Y(low.ratio) + 22, H - M.b - 4)}" text-anchor="${anchor}" class="lbl">${low.year}${who}: ${x2(low.ratio)}</text>`;
+  }
+  g += `<line id="xh-y" y1="${M.t - 6}" y2="${H - M.b}" stroke="var(--ink)" stroke-opacity=".5" visibility="hidden"/>`;
+  g += `<rect x="${M.l - 10}" y="0" width="${W - M.l - M.r + 20}" height="${H}" fill="transparent" id="hit-y"/>`;
+  s.innerHTML = g;
+}
+function yearsTip(y) {
+  const r = at(rt.regular, y), t = at(rt.topup, y);
+  const row = (col, v, sub) => `<div class="r"><i class="key" style="background:${col}"></i><b>${v}</b><span>${sub}</span></div>`;
+  return `<div><b>${y}</b> · ${ageText(y)}</div>` +
+    (r ? row('var(--s1)', x2(r.ratio), 'регулярный, ' + N2.format(r.nuernberger) + ' €') : '') +
+    row('var(--s2)', x2(t.ratio), 'доплата, ' + N2.format(t.nuernberger) + ' €') +
+    row('var(--ink)', N2.format(t.etf) + ' €', r ? `в ETF в декабре; помесячно ${N2.format(r.etf)}` : 'в ETF в декабре') +
+    `<div class="r"><span>доплата: пенсия ${N2.format(t.pension)} € + ETF на возврат ${N2.format(t.refund)} €</span></div>` +
+    (r ? `<div class="r"><span>издержки: регулярный ${pct(costOf(r) * 100)}, доплата 7\u00a0%</span></div>` : '') +
+    `<div class="r"><span>налог экономит ${N0.format(t.saved * 1000)} € из 1 000</span></div>`;
+}
+
+function drawQuit(s, W, H) {
+  const narrow = W < 520;
+  const M = { l: 52, r: narrow ? 8 : 16, t: 16, b: 26 };
+  const pts = curve.pts;
+  const q0 = 2029, q1 = 2063;
+  const X = (q) => M.l + (q - q0) / (q1 - q0) * (W - M.l - M.r);
+  const maxL = Math.max(ev.Lidx, ...pts.map((p) => p.L));
+  const top = Math.max(maxL * 2.2, st.sp * 1.35);
+  const stepv = niceStep(top, 4), hi = Math.ceil(top / stepv) * stepv;
+  const Y = (v) => M.t + (hi - Math.min(v, hi * 1.04)) / hi * (H - M.t - M.b);
+  geo.q = { X, y0: q0, y1: q1, M, W, H };
+  let g = `<defs><clipPath id="clipq"><rect x="${M.l}" y="${M.t - 8}" width="${W - M.l - M.r}" height="${H - M.t - M.b + 8}"/></clipPath></defs>`;
+  for (let v = 0; v <= hi + 1e-9; v += stepv) g += `<line x1="${M.l}" x2="${W - M.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 ? 'var(--axis)' : 'var(--grid)'}"/><text x="${M.l - 6}" y="${Y(v) + 4}" text-anchor="end">${money(v)}</text>`;
+  for (const q of xTicks(q0, q1, W)) g += `<text x="${X(q)}" y="${H - 6}" text-anchor="middle">${q}</text>`;
+  const first = pts.find((p) => p.C >= p.L - 1);
+  if (first) g += `<rect x="${X(first.q)}" y="${M.t - 8}" width="${X(q1) - X(first.q)}" height="${H - M.t - M.b + 8}" fill="var(--wash)"/><text x="${X(first.q) + 6}" y="${M.t + 6}" class="lbl">с ${first.q}: C ≥ L</text>`;
+  g += `<line x1="${M.l}" x2="${W - M.r}" y1="${Y(st.sp)}" y2="${Y(st.sp)}" stroke="var(--mut)" stroke-width="1"/>`;
+  if (pts.length > 1) {
+    g += `<g clip-path="url(#clipq)"><path d="${line(pts.map((p) => [X(p.q), Y(p.L)]))}" fill="none" stroke="var(--s2)" stroke-width="2"/>`;
+    g += `<path d="${line(pts.map((p) => [X(p.q), Y(p.C)]))}" fill="none" stroke="var(--ink)" stroke-width="2"/></g>`;
+  }
+  const last = pts[pts.length - 1];
+  if (curve.done && last && last.C > hi) {
+    const cross = pts.find((p) => p.C > hi);
+    g += `<text x="${Math.min(X(cross.q) + 4, W - M.r)}" y="${M.t + 22}" text-anchor="${X(cross.q) > W - 160 ? 'end' : 'start'}">C выше: ${eur(last.C)} в ${last.q}</text>`;
+  }
+  g += `<line x1="${X(st.q)}" x2="${X(st.q)}" y1="${M.t - 8}" y2="${H - M.b}" stroke="var(--ink)" stroke-opacity=".3"/>`;
+  if (ev.C <= hi) g += `<circle cx="${X(st.q)}" cy="${Y(ev.C)}" r="5" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/>`;
+  g += `<circle cx="${X(st.q)}" cy="${Y(ev.Lidx)}" r="5" fill="var(--s2)" stroke="var(--bg)" stroke-width="2"/>`;
+  if (!curve.done) g += `<text x="${W - M.r}" y="${H - M.b - 8}" text-anchor="end">считаю годы ухода… ${pts.length}</text>`;
+  g += `<line id="xh-q" y1="${M.t - 8}" y2="${H - M.b}" stroke="var(--ink)" stroke-opacity=".5" visibility="hidden"/>`;
+  g += `<rect x="${M.l - 10}" y="0" width="${W - M.l - M.r + 20}" height="${H}" fill="transparent"/>`;
+  s.innerHTML = g;
+  const above = pts.find((p) => p.C >= st.sp);
+  $('#quit-note').textContent = !curve.done ? 'Считаю C и L для каждого года ухода…'
+    : (first ? `Самый ранний год ухода по правилу: ${first.q} (${ageText(first.q)}), C ${eur(first.C)} против L ${eur(first.L)}. Ставка снятия на него не влияет: в этот год ETF подходит к 67 почти пустым и дальше платят пенсии; ставка решает, насколько C выше L при более позднем уходе.` : 'Ни один год ухода до 2063 не проходит правило.')
+      + (above ? ` Нынешние расходы ${eur(st.sp)} держатся при уходе с ${above.q}.` : '');
+}
+function quitTip(q) {
+  const p = curve.pts.find((d) => d.q === q);
+  if (!p) return '';
+  return `<div><b>Уход в ${q}</b> · ${ageText(q)}</div><div class="r"><i class="key" style="background:var(--ink)"></i><b>${eur(p.C)}</b><span>C</span></div><div class="r"><i class="key" style="background:var(--s2)"></i><b>${eur(p.L)}</b><span>L</span></div><div>${p.C >= p.L - 1 ? 'правило проходит' : 'правило не проходит'}</div>`;
+}
+
+function drawLife(s, W, H) {
+  const narrow = W < 520;
+  const M = { l: 56, r: narrow ? 8 : 16, t: 34, b: 26 };
+  const p = ev.plan, r = ev.full;
+  const ys = [];
+  for (let y = 2026; y <= p.endYear; y++) ys.push([y, Life.liquidToday(r, y)]);
+  const vmax = Math.max(...ys.map((d) => d[1])), vmin = Math.min(0, ...ys.map((d) => d[1]));
+  const stepv = niceStep(vmax - vmin, 4), hi = Math.ceil(vmax / stepv) * stepv, lo = Math.floor(vmin / stepv) * stepv;
+  const X = (y) => M.l + (y - 2026) / (p.endYear - 2026) * (W - M.l - M.r);
+  const Y = (v) => M.t + (hi - v) / (hi - lo) * (H - M.t - M.b);
+  geo.l = { X, y0: 2026, y1: p.endYear, M, W, H, ys };
+  let g = '';
+  for (let v = lo; v <= hi + 1e-9; v += stepv) g += `<line x1="${M.l}" x2="${W - M.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 ? 'var(--axis)' : 'var(--grid)'}"/><text x="${M.l - 6}" y="${Y(v) + 4}" text-anchor="end">${money(v)}</text>`;
+  for (const y of xTicks(2026, p.endYear, W)) g += `<text x="${X(y)}" y="${H - 6}" text-anchor="middle">${y}</text>`;
+  const pts = ys.map(([y, v]) => [X(y), Y(v)]);
+  g += `<path d="${line(pts)}L${X(p.endYear)},${Y(0)}L${X(2026)},${Y(0)}Z" fill="var(--wash)"/>`;
+  g += `<path d="${line(pts)}" fill="none" stroke="var(--id)" stroke-width="2" stroke-linejoin="round"/>`;
+  const marks = [];
+  if (p.stopYear !== null) marks.push([p.stopYear + 0.5, 'копить перестал']);
+  marks.push([Math.min(p.quitYear, 2063) + 0.5, 'ушёл с работы']);
+  marks.push([2063 + 10 / 12, 'гос. пенсия']);
+  if (p.nAge < 67) marks.push([Life.BIRTH_YEAR + p.nAge + 10 / 12, 'Нюрнбергер']);
+  else marks[marks.length - 1][1] = 'гос. пенсия и Нюрнбергер';
+  marks.sort((a, b) => a[0] - b[0]);
+  let prev = -1e9, row = 0;
+  for (const [y, label] of marks) {
+    const x = X(y);
+    row = x - prev < 120 ? 1 - row : 0;
+    prev = x;
+    const anchor = x > W - 120 ? 'end' : 'start';
+    g += `<line x1="${x}" x2="${x}" y1="${M.t - 4 - row * 14}" y2="${H - M.b}" stroke="var(--ink)" stroke-opacity=".25"/><text x="${x + (anchor === 'end' ? -4 : 4)}" y="${M.t - 8 - row * 14}" text-anchor="${anchor}" class="lbl">${label}</text>`;
+  }
+  g += `<line id="xh-l" y1="${M.t - 4}" y2="${H - M.b}" stroke="var(--ink)" stroke-opacity=".5" visibility="hidden"/>`;
+  g += `<rect x="${M.l - 10}" y="0" width="${W - M.l - M.r + 20}" height="${H}" fill="transparent"/>`;
+  s.innerHTML = g;
+}
+function lifeTip(y) {
+  const d = geo.l.ys.find((v) => v[0] === y);
+  const p = ev.plan;
+  const phase = y <= lastSaving(st) ? 'коплю' : y <= p.quitYear ? 'трачу весь доход' : `живу на ${eur(ev.C)} в месяц`;
+  return `<div><b>${y}</b> · ${ageText(y)}</div><div class="r"><i class="key" style="background:var(--id)"></i><b>${eur(d[1])}</b><span>ETF</span></div><div>${phase}</div>`;
+}
+
+// hover and pinning
+const tips = { y: yearsTip, q: quitTip, l: lifeTip };
+for (const k of ['y', 'q', 'l']) {
+  const s = $(svgOf[k]), tip = $(tipOf[k]);
+  const nearest = (e) => {
+    const g = geo[k]; if (!g) return null;
+    const rect = s.getBoundingClientRect(), px = e.clientX - rect.left;
+    let best = null, bd = 1e9;
+    for (let y = g.y0; y <= g.y1; y++) { const d = Math.abs(g.X(y) - px); if (d < bd) { bd = d; best = y; } }
+    if (k === 'y' && !at(rt.topup, best)) return null;
+    return { y: best, px, rect };
+  };
+  s.addEventListener('pointermove', (e) => {
+    const n = nearest(e); const xh = s.querySelector('#xh-' + k);
+    if (!n || !xh) return;
+    const html = tips[k](n.y); if (!html) return;
+    xh.setAttribute('x1', geo[k].X(n.y)); xh.setAttribute('x2', geo[k].X(n.y)); xh.setAttribute('visibility', 'visible');
+    tip.innerHTML = html; tip.style.display = 'block';
+    const w = tip.offsetWidth, x = geo[k].X(n.y);
+    tip.style.left = (x + 14 + w > n.rect.width ? Math.max(0, x - 14 - w) : x + 14) + 'px';
+    tip.style.top = '8px';
+  });
+  s.addEventListener('pointerleave', () => { tip.style.display = 'none'; const xh = s.querySelector('#xh-' + k); if (xh) xh.setAttribute('visibility', 'hidden'); });
+  if (k === 'y') s.addEventListener('click', (e) => { const n = nearest(e); if (n) { pin = n.y; renderStats(); draw('y'); renderTable(); } });
+  if (k === 'q') s.addEventListener('click', (e) => { const n = nearest(e); if (n && n.y !== st.q) set({ q: n.y }); });
+}
+$('#cy').addEventListener('keydown', (e) => {
+  const years = rt.topup.map((d) => d.year); const i = years.indexOf(pin);
+  if (e.key === 'ArrowRight' && i < years.length - 1) pin = years[i + 1];
+  else if (e.key === 'ArrowLeft' && i > 0) pin = years[i - 1];
+  else return;
+  e.preventDefault(); renderStats(); draw('y'); renderTable();
+});
+const ro = new ResizeObserver(() => { draw('y'); draw('q'); draw('l'); });
+for (const k of ['#cy', '#cq', '#cl']) ro.observe($(k));
+
+// ---- tables ----
+function renderTable() {
+  const rows = rt.topup.map((t) => {
+    const r = at(rt.regular, t.year);
+    const cls = (v) => (v >= 1 ? 'hi' : v < 0.75 ? 'lo' : '');
+    return `<tr class="${t.year === pin ? 'pin' : ''}"><td>${t.year}</td><td>${age(t.year)}</td><td>${N0.format(t.saved * 1000)} €</td>` +
+      (r ? `<td>${pct(costOf(r) * 100)}</td><td>${N2.format(r.etf)}</td><td>${N2.format(r.nuernberger)}</td><td class="${cls(r.ratio)}">${x2(r.ratio)}</td>` : '<td>—</td><td>—</td><td>—</td><td>—</td>') +
+      `<td>${N2.format(t.etf)}</td><td>${N2.format(t.nuernberger)}</td><td class="${cls(t.ratio)}">${x2(t.ratio)}</td><td>${N2.format(t.pension)}</td><td>${N2.format(t.refund)}</td><td>${N2.format(t.gross)}</td></tr>`;
+  }).join('');
+  $('#tt').innerHTML = `<thead><tr><th>Год</th><th>Возраст</th><th>Налог экономит</th><th>Издержки регулярного</th><th>ETF помесячно, € в месяц</th><th>Регулярный, € в месяц</th><th>Регулярный × ETF</th><th>ETF в декабре, € в месяц</th><th>Доплата, € в месяц</th><th>Доплата × ETF</th><th>из доплаты: пенсия</th><th>из доплаты: ETF на возврат</th><th>Пенсия с доплаты брутто</th></tr></thead><tbody>${rows}</tbody>`;
+}
+function renderMoney() {
+  const r = ev.full, p = ev.plan;
+  const rows = [];
+  for (let y = 2026; y <= p.endYear; y++) {
+    const i = y - 2025;
+    const f = (v) => N0.format(Math.round(Life.flowToday(v / 12, y)) || 0); // a year's euros, a month, in euros of 2026 (no "-0")
+    rows.push(`<tr><td>${y}</td><td>${age(y)}</td><td>${f(r.wage[i])}</td><td>${f(r.grv[i])}</td><td>${f(r.paidOut[i])}</td><td>${f(r.pkv[i])}</td><td>${f(r.settlement[i])}</td><td>${f(-r.contributions[i])}</td><td>${f(-(r.spending[i] * 12 + r.consumed[i]))}</td><td>${f(r.etfFlow[i] - r.consumed[i])}</td><td>${money(Life.liquidToday(r, y))}</td></tr>`);
+  }
+  $('#tm').innerHTML = `<thead><tr><th>Год</th><th>Возраст</th><th>Зарплата нетто</th><th>Гос. пенсия</th><th>Нюрнбергер</th><th>PKV</th><th>Finanzamt</th><th>Взносы Нюрнбергер</th><th>Расходы</th><th>ETF ±</th><th>ETF на конец года</th></tr></thead><tbody>${rows.join('')}</tbody>`;
+}
+
+// ---- verification ----
+const V = window.VERIFY;
+if (V && V.swr) {
+  const e = V.engine, s = V.swr, w = s.worst;
+  const exactEngine = !e.worst.path && !e.worst.assessed;
+  const exactSwr = Object.keys(w).every((k) => w[k] === 0);
+  $('#chk-static').textContent = `Модель на этой странице — построчный перенос Python-модели проекта (src/model, life.py, swr.py). Проверено в Node. Движок — на ${e.plans} случайных планах: ETF на конец каждого года и налог каждого года ` +
+    (exactEngine ? 'совпали до цента.' : `расходятся до ${N2.format(e.worst.path)} € и ${N2.format(e.worst.assessed)} €.`) +
+    ` Мерило со ставкой снятия — на ${s.plans} других планах (ставка 3–4 %, год ухода, сбережения, возраст Нюрнбергера, рынок 4–10 %, фактор, расходы, капитал, взносы, рост гос. пенсии 2–3,3 %): налог на пенсию, C, L, ETF в конце 2063 и его доход, ETF до 2096 и ${N0.format(s.marginals)} отношений «× ETF» вместе с разложением на пенсию и ETF на возврат ` +
+    (exactSwr ? 'совпали точно, без расхождения даже в центах.' : `расходятся: C и L до ${N2.format(Math.max(w.C, w.Lidx))} €, «× ETF» до ${w.ratio.toExponential(1)}.`) +
+    ' Кнопка ниже пересчитывает эти планы прямо здесь.';
+  const rows = s.samples.map((x) => `<tr><td>${x.plan[0]}${x.plan[1] ? ', копить до ' + x.plan[1] : ''}, N ${x.plan[2]}, ${N1.format(x.plan[3] * 100)} %, снятие ${pct(x.rate * 100)}</td><td>${eur(x.py[0])}</td><td>${eur(x.js[0])}</td><td>${eur(x.py[1])}</td><td>${eur(x.js[1])}</td></tr>`).join('');
+  $('#chk-t').innerHTML = `<thead><tr><th>План: уход, сбережения, Нюрнбергер с, рынок, ставка</th><th>C Python</th><th>C здесь</th><th>L Python</th><th>L здесь</th></tr></thead><tbody>${rows}</tbody>`;
+  $('#chk-run').addEventListener('click', () => {
+    const list = s.lite; let i = 0, worstC = 0, worstL = 0, worstR = 0;
+    $('#chk-run').disabled = true;
+    const step = () => {
+      const t0 = performance.now();
+      while (i < list.length && performance.now() - t0 < 30) {
+        const [pl, rate, C, Lv, ms] = list[i++];
+        const p = Life.plan({ quitYear: pl[0], stopYear: pl[1], nAge: pl[2], market: pl[3], annuity: pl[4], spending: pl[5], startCapital: pl[6], contractsUntil: pl[7], endYear: pl[8], pensionGrowth: pl[9] });
+        const ev2 = Life.evaluateRate(p, rate);
+        worstC = Math.max(worstC, Math.abs(ev2.C - C)); worstL = Math.max(worstL, Math.abs(ev2.Lidx - Lv));
+        for (const [kind, year, ratio] of ms) worstR = Math.max(worstR, Math.abs(Life.marginalRate(p, ev2, year, kind).ratio - ratio));
+      }
+      $('#chk-bar').style.width = (100 * i / list.length) + '%';
+      $('#chk-out').textContent = `${i} из ${list.length} планов пересчитано здесь: расхождение C ${N2.format(worstC)} €, L ${N2.format(worstL)} €, «× ETF» ${worstR === 0 ? '0' : worstR.toExponential(1)}`;
+      if (i < list.length) setTimeout(step, 0); else $('#chk-run').disabled = false;
+    };
+    step();
+  });
+} else {
+  $('#check').hidden = true;
+}
+
+syncControls();
+compute();
+}
+</script>
+</body>
+</html>

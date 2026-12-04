@@ -13,6 +13,7 @@ tests/golden/               # pinned forecasts the model must reproduce
 scripts/                    # notebook execution and output diffing
 notebook/                   # analyses; each notebook = the same model, different components
 artifacts/baseline/         # reference notebook run
+pages/                      # self-contained interactive HTML pages
 ```
 
 ## The model
@@ -549,6 +550,12 @@ All notebooks build the same kind of model and differ only in components:
 - `viernheim_flat_vs_etf_vs_ruerup.ipynb` — a real buy-to-let offer at 100% and 90% financing against an ETF and a Rürup top-up: the same household in four worlds to 100, each world's lead over the ETF, and what flips it
 - `pension_per_euro.ipynb` — 1,000 € put in now, and what it buys as a monthly income for life from 67, after tax and in today's money: a world ETF, a one-off payment into the Basisrente, the Viernheim flat (three depreciation outcomes, with and without a second loan, sold or kept) and the Altersvorsorgedepot, for three careers, three market returns, three withdrawal rates and four tax rates in old age
 - `ruerup_top_up_vs_etf.ipynb` — exactly 750 € a month and nothing else, into the ETF or into a Basisrente at the real contract's tariff (the refund spent, or invested), for a single earner at real market returns, in today's euros: what each world holds at 67, the first retired year's income side by side, how long the ETF lasts if it pays out the contract's pension, and a 150 € Altersvorsorgedepot (deducted like a Basisrente, no costs, paid out and taxed as income) against the ETF and the contract
+
+## Pages
+
+Self-contained HTML pages, built outside the repository and checked in as they were published:
+
+- `pages/etf_vs_nuernberger.html` — for each year, a euro of regular contribution and a euro of one-off top-up into the Nürnberger Basisrente against the same euro in a world ETF, measured as income a month from 67 under a 3 / 3.5 / 4 % withdrawal rate; the year you can stop working, and the ETF's path to 100. The page carries its own JavaScript port of the model, checked bit for bit against the Python engine on 300 random plans.
 
 ## Tests
 
