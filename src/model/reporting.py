@@ -111,6 +111,11 @@ def build_row(
         row[column] = total
 
     row["estimated_total_capital"] = row["property_equity"] + row["etf_capital_after_tax"]
+    # Debt that is no mortgage (a `Loan`) is owed all the same. Subtracted
+    # only when there is one, so a model without it keeps its figure to the bit.
+    for source in sources:
+        if source.kind == "loan":
+            row["estimated_total_capital"] -= source.values["balance"]
     row["monthly_housing_cost"] = row["monthly_rent"] + row["monthly_mortgage_payment"]
     row["invested_capital"] = invested_capital
     if monthly_leftover is None:
@@ -128,6 +133,9 @@ def build_row(
             - row["monthly_housing_cost"]
             - operating_costs
         )
+        for source in sources:
+            if source.kind == "loan":
+                row["monthly_leftover"] -= source.values["monthly_payment"]
     else:
         row["monthly_leftover"] = monthly_leftover
     row["monthly_invested"] = (
@@ -160,6 +168,43 @@ def flat(forecast: pd.DataFrame) -> pd.DataFrame:
     """
     head = [column for column in ("year", "age") if column in forecast.columns]
     return forecast[head + [column for column in FLAT_COLUMNS if column in forecast.columns]]
+
+
+def flow_in_todays_euros(amount: float, year: int, yearly_inflation_rate: float) -> float:
+    """Money paid during model year `year`, in the euros of model year 1.
+
+    For a row's flow columns — the `monthly_*` averages and `yearly_*`
+    totals — and for anything else paid in the course of a year: divided by
+    that year's price level, `(1 + inflation) ** (year - 1)`. Year 1 is the
+    model's first, so its flows are today's euros as they stand.
+
+    Salaries, pensions, rents and the tax borders step once a year, so they
+    keep the same figure here as long as they grow with inflation. `Spending`
+    rises every month instead, from `monthly_amount` in January of year 1:
+    its yearly average is 0.92% above that figure at 2% inflation, in year 1
+    as in any year here. For a spending level that means the year-1 average,
+    give it `monthly_amount = level / mean((1 + inflation) ** (k / 12))`
+    over the twelve months k = 0..11.
+    """
+    if year < 1:
+        raise ValueError("a flow belongs to a model year >= 1")
+    return amount / (1.0 + yearly_inflation_rate) ** (year - 1)
+
+
+def balance_in_todays_euros(amount: float, year: int, yearly_inflation_rate: float) -> float:
+    """A balance at the end of model year `year`, in the euros of model year 1.
+
+    For a row's stock columns — capital, cost basis, loan, property value:
+    struck at the end of December, the balance is spent at the next year's
+    prices, so it is divided by `(1 + inflation) ** year`. Row 0, the state
+    at the start, stays as it is. A cumulative column
+    (`cumulative_interest_paid`) adds up euros of many years and has no one
+    price level: deflate the yearly amounts with `flow_in_todays_euros` and
+    add those instead.
+    """
+    if year < 0:
+        raise ValueError("a balance belongs to a model year >= 0")
+    return amount / (1.0 + yearly_inflation_rate) ** year
 
 
 def payoff_year(model: pd.DataFrame) -> int | None:

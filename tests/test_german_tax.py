@@ -171,11 +171,24 @@ class TestWithholding:
         held = withholding(200_000, SYSTEM, tax_class="IV", n_children=1)
         assert held.income_tax == 65_369.0
 
-    def test_class_five_hits_the_top_rate_cap(self):
-        # Base 30,674 lies between the first two tiers; the 42% cap binds:
-        # floor(0.42 * (30,674 - 14,071)) = 6,973.
-        held = withholding(40_000, SYSTEM, tax_class="V", n_children=0)
-        assert held.income_tax == 6_973.0
+    @pytest.mark.parametrize(
+        "gross, wage_tax", [(20_000, 2_234.0), (40_000, 8_720.0), (70_000, 18_729.0)]
+    )
+    def test_class_five_matches_the_official_calculator(self, gross, wage_tax):
+        # bmf-steuerrechner.de, 2026, Steuerklasse V, childless, statutory
+        # insurance with the average Zusatzbeitrag. At 40,000 the base of
+        # 30,674 lies between the first two tiers and the cap binds: the
+        # doubled difference at the first tier plus 42% of what lies above
+        # it — on top of the tax at the tier, not instead of it.
+        held = withholding(gross, SYSTEM, tax_class="V", n_children=0)
+        assert held.income_tax == wage_tax
+
+    @pytest.mark.parametrize("n_children, soli", [(1, 1_115.03), (2, 879.88)])
+    def test_class_four_halves_the_child_allowance_for_the_soli(self, n_children, soli):
+        # bmf-steuerrechner.de, 2026, Steuerklasse IV, 120,000 EUR: each
+        # spouse's ELStAM carry half a Kinderfreibetrag per child.
+        held = withholding(120_000, SYSTEM, tax_class="IV", n_children=n_children)
+        assert held.solidarity == pytest.approx(soli, abs=0.005)
 
     def test_no_wage_no_withholding(self):
         held = withholding(0.0, SYSTEM, tax_class="V", n_children=1)
@@ -218,13 +231,25 @@ class TestInertia:
 
     def test_thresholds_and_ceilings_drift_at_their_own_rates(self):
         drifted = SYSTEM.for_year(4)
-        assert drifted.basic_allowance == pytest.approx(12_348 * 1.025**4)
-        assert drifted.zone3_end == pytest.approx(69_878 * 1.025**4)
+        assert drifted.basic_allowance == pytest.approx(12_348 * 1.02**4)
+        assert drifted.zone3_end == pytest.approx(69_878 * 1.02**4)
         assert drifted.bbg_pension == pytest.approx(101_400 * 1.033**4)
         assert drifted.bbg_health == pytest.approx(69_750 * 1.033**4)
         assert drifted.bbg_knappschaft == pytest.approx(124_800 * 1.033**4)
-        assert drifted.child_benefit_monthly == pytest.approx(259 * 1.025**4)
+        assert drifted.average_pay == pytest.approx(51_944 * 1.033**4)
+        assert drifted.child_benefit_monthly == pytest.approx(259 * 1.02**4)
         assert drifted.pension_allowance == SYSTEM.pension_allowance
+
+    def test_the_default_borders_follow_prices(self):
+        # 2% a year, the inflation the analyses run with: in today's euros the
+        # tariff stands still, so the same real income pays the same tax.
+        assert SYSTEM.yearly_threshold_growth == 0.02
+        later = TaxSystem(rich_threshold_frozen=False).for_year(37)
+        assert later.basic_allowance / 1.02**37 == pytest.approx(12_348)
+        assert later.zone3_end / 1.02**37 == pytest.approx(69_878)
+        assert income_tax(60_000 * 1.02**37, later) / 1.02**37 == pytest.approx(
+            income_tax(60_000, SYSTEM), abs=1.0
+        )
 
     def test_rates_never_drift(self):
         drifted = SYSTEM.for_year(10)
@@ -235,7 +260,7 @@ class TestInertia:
     def test_the_rich_threshold_stays_frozen_unless_told_otherwise(self):
         assert SYSTEM.for_year(10).rich_threshold == 277_826.0
         thawed = TaxSystem(rich_threshold_frozen=False).for_year(10)
-        assert thawed.rich_threshold == pytest.approx(277_826 * 1.025**10)
+        assert thawed.rich_threshold == pytest.approx(277_826 * 1.02**10)
 
     def test_a_drifted_tariff_still_taxes_sensibly(self):
         drifted = SYSTEM.for_year(10)

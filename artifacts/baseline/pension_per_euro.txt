@@ -1,0 +1,2998 @@
+===== cell 6 =====
+[text/plain]
+                                statutory pensions 2064, today's EUR  tax saved per EUR of Basisrente, 2026  implied tax rate in old age  tax saved per EUR of Basisrente, 2027  tax saved per EUR of Basisrente, 2028  \
+career                  market                                                                                                                                                                                           
+both to 67              0.05                                6371.467                                   0.47                        0.358                                  0.354                                  0.302   
+                        0.07                                6371.467                                   0.47                        0.386                                  0.354                                  0.302   
+                        0.09                                6371.467                                   0.47                        0.470                                  0.354                                  0.302   
+you to 67, spouse to 50 0.05                                4987.941                                   0.47                        0.322                                  0.354                                  0.302   
+                        0.07                                4987.941                                   0.47                        0.359                                  0.354                                  0.302   
+                        0.09                                4987.941                                   0.47                        0.422                                  0.354                                  0.302   
+both to 50              0.05                                3623.518                                   0.47                        0.276                                  0.354                                  0.302   
+                        0.07                                3623.518                                   0.47                        0.314                                  0.354                                  0.302   
+                        0.09                                3623.518                                   0.47                        0.377                                  0.354                                  0.302   
+
+                                tax saved per EUR of Basisrente, 2029  
+career                  market                                         
+both to 67              0.05                                     0.47  
+                        0.07                                     0.47  
+                        0.09                                     0.47  
+you to 67, spouse to 50 0.05                                     0.47  
+                        0.07                                     0.47  
+                        0.09                                     0.47  
+both to 50              0.05                                     0.47  
+                        0.07                                     0.47  
+                        0.09                                     0.47  
+[text/html]
+<div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th></th>
+      <th>statutory pensions 2064, today's EUR</th>
+      <th>tax saved per EUR of Basisrente, 2026</th>
+      <th>implied tax rate in old age</th>
+      <th>tax saved per EUR of Basisrente, 2027</th>
+      <th>tax saved per EUR of Basisrente, 2028</th>
+      <th>tax saved per EUR of Basisrente, 2029</th>
+    </tr>
+    <tr>
+      <th>career</th>
+      <th>market</th>
+      <th></th>
+      <th></th>
+      <th></th>
+      <th></th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th rowspan="3" valign="top">both to 67</th>
+      <th>0.05</th>
+      <td>6371.467</td>
+      <td>0.47</td>
+      <td>0.358</td>
+      <td>0.354</td>
+      <td>0.302</td>
+      <td>0.47</td>
+    </tr>
+    <tr>
+      <th>0.07</th>
+      <td>6371.467</td>
+      <td>0.47</td>
+      <td>0.386</td>
+      <td>0.354</td>
+      <td>0.302</td>
+      <td>0.47</td>
+    </tr>
+    <tr>
+      <th>0.09</th>
+      <td>6371.467</td>
+      <td>0.47</td>
+      <td>0.470</td>
+      <td>0.354</td>
+      <td>0.302</td>
+      <td>0.47</td>
+    </tr>
+    <tr>
+      <th rowspan="3" valign="top">you to 67, spouse to 50</th>
+      <th>0.05</th>
+      <td>4987.941</td>
+      <td>0.47</td>
+      <td>0.322</td>
+      <td>0.354</td>
+      <td>0.302</td>
+      <td>0.47</td>
+    </tr>
+    <tr>
+      <th>0.07</th>
+      <td>4987.941</td>
+      <td>0.47</td>
+      <td>0.359</td>
+      <td>0.354</td>
+      <td>0.302</td>
+      <td>0.47</td>
+    </tr>
+    <tr>
+      <th>0.09</th>
+      <td>4987.941</td>
+      <td>0.47</td>
+      <td>0.422</td>
+      <td>0.354</td>
+      <td>0.302</td>
+      <td>0.47</td>
+    </tr>
+    <tr>
+      <th rowspan="3" valign="top">both to 50</th>
+      <th>0.05</th>
+      <td>3623.518</td>
+      <td>0.47</td>
+      <td>0.276</td>
+      <td>0.354</td>
+      <td>0.302</td>
+      <td>0.47</td>
+    </tr>
+    <tr>
+      <th>0.07</th>
+      <td>3623.518</td>
+      <td>0.47</td>
+      <td>0.314</td>
+      <td>0.354</td>
+      <td>0.302</td>
+      <td>0.47</td>
+    </tr>
+    <tr>
+      <th>0.09</th>
+      <td>3623.518</td>
+      <td>0.47</td>
+      <td>0.377</td>
+      <td>0.354</td>
+      <td>0.302</td>
+      <td>0.47</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+===== cell 7 =====
+[text/plain]
+career                                              both to 67  you to 67, spouse to 50  both to 50
+instrument                                                                                         
+Flat, AfA 8.85→3.85%, second loan, sold after 2...        35.1                     35.0        35.0
+Flat, AfA 8.85→3.85%, second loan, sold at 67             30.9                     32.5        34.7
+Flat, AfA 8.85→3.85%, second loan, kept                   29.5                     31.9        35.5
+Flat, AfA 3.85%, second loan, sold after 20 years         29.4                     29.4        29.3
+Flat, AfA 3.85%, second loan, sold at 67                  27.4                     28.7        30.6
+Flat, AfA 3.85%, second loan, kept                        26.0                     28.1        31.4
+Flat, AfA 8.85→3.85%, sold after 20 years                 25.8                     25.7        25.7
+Flat, AfA 8.85→3.85%, second loan, sold after 1...        24.2                     24.2        24.2
+Flat, AfA 8.85→3.85%, sold at 67                          23.0                     23.9        25.2
+Flat, AfA 3.85%, sold after 20 years                      22.3                     22.3        22.2
+Flat, AfA 8.85→3.85%, kept                                22.1                     23.6        25.7
+Flat, AfA 2%, second loan, sold after 20 years            21.0                     21.0        20.9
+Flat, AfA 3.85%, sold at 67                               20.8                     21.6        22.7
+Flat, AfA 2%, second loan, kept                           20.4                     22.5        25.4
+Flat, AfA 3.85%, kept                                     20.0                     21.2        23.2
+Flat, AfA 2%, second loan, sold at 67                     19.8                     21.1        22.9
+Flat, AfA 8.85→3.85%, sold after 10 years                 19.0                     19.0        19.0
+Flat, AfA 3.85%, second loan, sold after 10 years         18.9                     18.9        18.9
+Flat, AfA 2%, sold after 20 years                         17.2                     17.2        17.1
+Flat, AfA 2%, kept                                        16.6                     17.8        19.6
+Flat, AfA 2%, sold at 67                                  16.2                     17.0        18.0
+Flat, AfA 3.85%, sold after 10 years                      15.8                     15.8        15.8
+Basisrente, cheapest world ETF                            14.7                     15.1        15.7
+Basisrente                                                14.3                     14.7        15.3
+Flat, AfA 2%, second loan, sold after 10 years            14.0                     14.0        14.0
+Basisrente, realistic factor                              13.7                     14.0        14.6
+ETF                                                       13.1                     13.1        13.0
+Flat, AfA 2%, sold after 10 years                         12.8                     12.8        12.8
+Basisrente, guaranteed factor                             10.3                     10.5        10.8
+[text/html]
+<div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>career</th>
+      <th>both to 67</th>
+      <th>you to 67, spouse to 50</th>
+      <th>both to 50</th>
+    </tr>
+    <tr>
+      <th>instrument</th>
+      <th></th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, second loan, sold after 20 years</th>
+      <td>35.1</td>
+      <td>35.0</td>
+      <td>35.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, second loan, sold at 67</th>
+      <td>30.9</td>
+      <td>32.5</td>
+      <td>34.7</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, second loan, kept</th>
+      <td>29.5</td>
+      <td>31.9</td>
+      <td>35.5</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, second loan, sold after 20 years</th>
+      <td>29.4</td>
+      <td>29.4</td>
+      <td>29.3</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, second loan, sold at 67</th>
+      <td>27.4</td>
+      <td>28.7</td>
+      <td>30.6</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, second loan, kept</th>
+      <td>26.0</td>
+      <td>28.1</td>
+      <td>31.4</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, sold after 20 years</th>
+      <td>25.8</td>
+      <td>25.7</td>
+      <td>25.7</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, second loan, sold after 10 years</th>
+      <td>24.2</td>
+      <td>24.2</td>
+      <td>24.2</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, sold at 67</th>
+      <td>23.0</td>
+      <td>23.9</td>
+      <td>25.2</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, sold after 20 years</th>
+      <td>22.3</td>
+      <td>22.3</td>
+      <td>22.2</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, kept</th>
+      <td>22.1</td>
+      <td>23.6</td>
+      <td>25.7</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, second loan, sold after 20 years</th>
+      <td>21.0</td>
+      <td>21.0</td>
+      <td>20.9</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, sold at 67</th>
+      <td>20.8</td>
+      <td>21.6</td>
+      <td>22.7</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, second loan, kept</th>
+      <td>20.4</td>
+      <td>22.5</td>
+      <td>25.4</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, kept</th>
+      <td>20.0</td>
+      <td>21.2</td>
+      <td>23.2</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, second loan, sold at 67</th>
+      <td>19.8</td>
+      <td>21.1</td>
+      <td>22.9</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, sold after 10 years</th>
+      <td>19.0</td>
+      <td>19.0</td>
+      <td>19.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, second loan, sold after 10 years</th>
+      <td>18.9</td>
+      <td>18.9</td>
+      <td>18.9</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, sold after 20 years</th>
+      <td>17.2</td>
+      <td>17.2</td>
+      <td>17.1</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, kept</th>
+      <td>16.6</td>
+      <td>17.8</td>
+      <td>19.6</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, sold at 67</th>
+      <td>16.2</td>
+      <td>17.0</td>
+      <td>18.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, sold after 10 years</th>
+      <td>15.8</td>
+      <td>15.8</td>
+      <td>15.8</td>
+    </tr>
+    <tr>
+      <th>Basisrente, cheapest world ETF</th>
+      <td>14.7</td>
+      <td>15.1</td>
+      <td>15.7</td>
+    </tr>
+    <tr>
+      <th>Basisrente</th>
+      <td>14.3</td>
+      <td>14.7</td>
+      <td>15.3</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, second loan, sold after 10 years</th>
+      <td>14.0</td>
+      <td>14.0</td>
+      <td>14.0</td>
+    </tr>
+    <tr>
+      <th>Basisrente, realistic factor</th>
+      <td>13.7</td>
+      <td>14.0</td>
+      <td>14.6</td>
+    </tr>
+    <tr>
+      <th>ETF</th>
+      <td>13.1</td>
+      <td>13.1</td>
+      <td>13.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, sold after 10 years</th>
+      <td>12.8</td>
+      <td>12.8</td>
+      <td>12.8</td>
+    </tr>
+    <tr>
+      <th>Basisrente, guaranteed factor</th>
+      <td>10.3</td>
+      <td>10.5</td>
+      <td>10.8</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+===== cell 8 =====
+[text/plain]
+career                                              both to 67  you to 67, spouse to 50  both to 50
+instrument                                                                                         
+Flat, AfA 8.85→3.85%, second loan, sold after 2...        2.68                     2.69        2.70
+Flat, AfA 8.85→3.85%, second loan, sold at 67             2.36                     2.49        2.68
+Flat, AfA 8.85→3.85%, second loan, kept                   2.26                     2.45        2.74
+Flat, AfA 3.85%, second loan, sold after 20 years         2.25                     2.25        2.26
+Flat, AfA 3.85%, second loan, sold at 67                  2.10                     2.20        2.36
+Flat, AfA 3.85%, second loan, kept                        1.99                     2.15        2.42
+Flat, AfA 8.85→3.85%, sold after 20 years                 1.97                     1.97        1.98
+Flat, AfA 8.85→3.85%, second loan, sold after 1...        1.85                     1.86        1.87
+Flat, AfA 8.85→3.85%, sold at 67                          1.76                     1.83        1.95
+Flat, AfA 3.85%, sold after 20 years                      1.70                     1.71        1.72
+Flat, AfA 8.85→3.85%, kept                                1.69                     1.81        1.99
+Flat, AfA 2%, second loan, sold after 20 years            1.60                     1.61        1.62
+Flat, AfA 3.85%, sold at 67                               1.59                     1.65        1.75
+Flat, AfA 2%, second loan, kept                           1.56                     1.72        1.96
+Flat, AfA 3.85%, kept                                     1.53                     1.63        1.79
+Flat, AfA 2%, second loan, sold at 67                     1.51                     1.62        1.77
+Flat, AfA 8.85→3.85%, sold after 10 years                 1.46                     1.46        1.47
+Flat, AfA 3.85%, second loan, sold after 10 years         1.45                     1.45        1.46
+Flat, AfA 2%, sold after 20 years                         1.31                     1.31        1.32
+Flat, AfA 2%, kept                                        1.27                     1.36        1.51
+Flat, AfA 2%, sold at 67                                  1.24                     1.30        1.39
+Flat, AfA 3.85%, sold after 10 years                      1.21                     1.21        1.22
+Basisrente, cheapest world ETF                            1.12                     1.15        1.21
+Basisrente                                                1.10                     1.13        1.18
+Flat, AfA 2%, second loan, sold after 10 years            1.07                     1.07        1.08
+Basisrente, realistic factor                              1.04                     1.07        1.12
+ETF                                                       1.00                     1.00        1.00
+Flat, AfA 2%, sold after 10 years                         0.98                     0.98        0.98
+Basisrente, guaranteed factor                             0.78                     0.80        0.83
+[text/html]
+<div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>career</th>
+      <th>both to 67</th>
+      <th>you to 67, spouse to 50</th>
+      <th>both to 50</th>
+    </tr>
+    <tr>
+      <th>instrument</th>
+      <th></th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, second loan, sold after 20 years</th>
+      <td>2.68</td>
+      <td>2.69</td>
+      <td>2.70</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, second loan, sold at 67</th>
+      <td>2.36</td>
+      <td>2.49</td>
+      <td>2.68</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, second loan, kept</th>
+      <td>2.26</td>
+      <td>2.45</td>
+      <td>2.74</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, second loan, sold after 20 years</th>
+      <td>2.25</td>
+      <td>2.25</td>
+      <td>2.26</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, second loan, sold at 67</th>
+      <td>2.10</td>
+      <td>2.20</td>
+      <td>2.36</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, second loan, kept</th>
+      <td>1.99</td>
+      <td>2.15</td>
+      <td>2.42</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, sold after 20 years</th>
+      <td>1.97</td>
+      <td>1.97</td>
+      <td>1.98</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, second loan, sold after 10 years</th>
+      <td>1.85</td>
+      <td>1.86</td>
+      <td>1.87</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, sold at 67</th>
+      <td>1.76</td>
+      <td>1.83</td>
+      <td>1.95</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, sold after 20 years</th>
+      <td>1.70</td>
+      <td>1.71</td>
+      <td>1.72</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, kept</th>
+      <td>1.69</td>
+      <td>1.81</td>
+      <td>1.99</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, second loan, sold after 20 years</th>
+      <td>1.60</td>
+      <td>1.61</td>
+      <td>1.62</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, sold at 67</th>
+      <td>1.59</td>
+      <td>1.65</td>
+      <td>1.75</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, second loan, kept</th>
+      <td>1.56</td>
+      <td>1.72</td>
+      <td>1.96</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, kept</th>
+      <td>1.53</td>
+      <td>1.63</td>
+      <td>1.79</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, second loan, sold at 67</th>
+      <td>1.51</td>
+      <td>1.62</td>
+      <td>1.77</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, sold after 10 years</th>
+      <td>1.46</td>
+      <td>1.46</td>
+      <td>1.47</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, second loan, sold after 10 years</th>
+      <td>1.45</td>
+      <td>1.45</td>
+      <td>1.46</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, sold after 20 years</th>
+      <td>1.31</td>
+      <td>1.31</td>
+      <td>1.32</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, kept</th>
+      <td>1.27</td>
+      <td>1.36</td>
+      <td>1.51</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, sold at 67</th>
+      <td>1.24</td>
+      <td>1.30</td>
+      <td>1.39</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, sold after 10 years</th>
+      <td>1.21</td>
+      <td>1.21</td>
+      <td>1.22</td>
+    </tr>
+    <tr>
+      <th>Basisrente, cheapest world ETF</th>
+      <td>1.12</td>
+      <td>1.15</td>
+      <td>1.21</td>
+    </tr>
+    <tr>
+      <th>Basisrente</th>
+      <td>1.10</td>
+      <td>1.13</td>
+      <td>1.18</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, second loan, sold after 10 years</th>
+      <td>1.07</td>
+      <td>1.07</td>
+      <td>1.08</td>
+    </tr>
+    <tr>
+      <th>Basisrente, realistic factor</th>
+      <td>1.04</td>
+      <td>1.07</td>
+      <td>1.12</td>
+    </tr>
+    <tr>
+      <th>ETF</th>
+      <td>1.00</td>
+      <td>1.00</td>
+      <td>1.00</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, sold after 10 years</th>
+      <td>0.98</td>
+      <td>0.98</td>
+      <td>0.98</td>
+    </tr>
+    <tr>
+      <th>Basisrente, guaranteed factor</th>
+      <td>0.78</td>
+      <td>0.80</td>
+      <td>0.83</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+===== cell 9 =====
+[text/plain]
+career                                              both to 67  you to 67, spouse to 50  both to 50
+instrument                                                                                         
+Flat, AfA 8.85→3.85%, second loan, sold after 2...     16434.0                  16426.0     16394.0
+Flat, AfA 8.85→3.85%, second loan, sold at 67          14235.0                  14991.0     16038.0
+Flat, AfA 8.85→3.85%, second loan, kept                12424.0                  13181.0     14227.0
+Flat, AfA 3.85%, second loan, sold after 20 years      13772.0                  13765.0     13738.0
+Flat, AfA 3.85%, second loan, sold at 67               12591.0                  13202.0     14100.0
+Flat, AfA 3.85%, second loan, kept                     10780.0                  11391.0     12290.0
+Flat, AfA 8.85→3.85%, sold after 20 years              12071.0                  12065.0     12042.0
+Flat, AfA 8.85→3.85%, second loan, sold after 1...     11356.0                  11355.0     11350.0
+Flat, AfA 8.85→3.85%, sold at 67                       10606.0                  11060.0     11694.0
+Flat, AfA 3.85%, sold after 20 years                   10444.0                  10439.0     10418.0
+Flat, AfA 8.85→3.85%, kept                              9510.0                   9964.0     10598.0
+Flat, AfA 2%, second loan, sold after 20 years          9832.0                   9827.0      9807.0
+Flat, AfA 3.85%, sold at 67                             9596.0                   9962.0     10506.0
+Flat, AfA 2%, second loan, kept                         7204.0                   7836.0      8691.0
+Flat, AfA 3.85%, kept                                   8500.0                   8866.0      9410.0
+Flat, AfA 2%, second loan, sold at 67                   9015.0                   9647.0     10502.0
+Flat, AfA 8.85→3.85%, sold after 10 years               8915.0                   8914.0      8910.0
+Flat, AfA 3.85%, second loan, sold after 10 years       8874.0                   8873.0      8869.0
+Flat, AfA 2%, sold after 20 years                       8047.0                   8043.0      8027.0
+Flat, AfA 2%, kept                                      6341.0                   6703.0      7220.0
+Flat, AfA 2%, sold at 67                                7437.0                   7800.0      8317.0
+Flat, AfA 3.85%, sold after 10 years                    7398.0                   7397.0      7394.0
+Basisrente, cheapest world ETF                          2631.0                   2627.0      2607.0
+Basisrente                                              2631.0                   2627.0      2607.0
+Flat, AfA 2%, second loan, sold after 10 years          6547.0                   6546.0      6544.0
+Basisrente, realistic factor                            2631.0                   2627.0      2607.0
+ETF                                                     6140.0                   6129.0      6078.0
+Flat, AfA 2%, sold after 10 years                       5979.0                   5978.0      5976.0
+Basisrente, guaranteed factor                           2631.0                   2627.0      2607.0
+[text/html]
+<div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>career</th>
+      <th>both to 67</th>
+      <th>you to 67, spouse to 50</th>
+      <th>both to 50</th>
+    </tr>
+    <tr>
+      <th>instrument</th>
+      <th></th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, second loan, sold after 20 years</th>
+      <td>16434.0</td>
+      <td>16426.0</td>
+      <td>16394.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, second loan, sold at 67</th>
+      <td>14235.0</td>
+      <td>14991.0</td>
+      <td>16038.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, second loan, kept</th>
+      <td>12424.0</td>
+      <td>13181.0</td>
+      <td>14227.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, second loan, sold after 20 years</th>
+      <td>13772.0</td>
+      <td>13765.0</td>
+      <td>13738.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, second loan, sold at 67</th>
+      <td>12591.0</td>
+      <td>13202.0</td>
+      <td>14100.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, second loan, kept</th>
+      <td>10780.0</td>
+      <td>11391.0</td>
+      <td>12290.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, sold after 20 years</th>
+      <td>12071.0</td>
+      <td>12065.0</td>
+      <td>12042.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, second loan, sold after 10 years</th>
+      <td>11356.0</td>
+      <td>11355.0</td>
+      <td>11350.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, sold at 67</th>
+      <td>10606.0</td>
+      <td>11060.0</td>
+      <td>11694.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, sold after 20 years</th>
+      <td>10444.0</td>
+      <td>10439.0</td>
+      <td>10418.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, kept</th>
+      <td>9510.0</td>
+      <td>9964.0</td>
+      <td>10598.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, second loan, sold after 20 years</th>
+      <td>9832.0</td>
+      <td>9827.0</td>
+      <td>9807.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, sold at 67</th>
+      <td>9596.0</td>
+      <td>9962.0</td>
+      <td>10506.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, second loan, kept</th>
+      <td>7204.0</td>
+      <td>7836.0</td>
+      <td>8691.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, kept</th>
+      <td>8500.0</td>
+      <td>8866.0</td>
+      <td>9410.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, second loan, sold at 67</th>
+      <td>9015.0</td>
+      <td>9647.0</td>
+      <td>10502.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, sold after 10 years</th>
+      <td>8915.0</td>
+      <td>8914.0</td>
+      <td>8910.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, second loan, sold after 10 years</th>
+      <td>8874.0</td>
+      <td>8873.0</td>
+      <td>8869.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, sold after 20 years</th>
+      <td>8047.0</td>
+      <td>8043.0</td>
+      <td>8027.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, kept</th>
+      <td>6341.0</td>
+      <td>6703.0</td>
+      <td>7220.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, sold at 67</th>
+      <td>7437.0</td>
+      <td>7800.0</td>
+      <td>8317.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, sold after 10 years</th>
+      <td>7398.0</td>
+      <td>7397.0</td>
+      <td>7394.0</td>
+    </tr>
+    <tr>
+      <th>Basisrente, cheapest world ETF</th>
+      <td>2631.0</td>
+      <td>2627.0</td>
+      <td>2607.0</td>
+    </tr>
+    <tr>
+      <th>Basisrente</th>
+      <td>2631.0</td>
+      <td>2627.0</td>
+      <td>2607.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, second loan, sold after 10 years</th>
+      <td>6547.0</td>
+      <td>6546.0</td>
+      <td>6544.0</td>
+    </tr>
+    <tr>
+      <th>Basisrente, realistic factor</th>
+      <td>2631.0</td>
+      <td>2627.0</td>
+      <td>2607.0</td>
+    </tr>
+    <tr>
+      <th>ETF</th>
+      <td>6140.0</td>
+      <td>6129.0</td>
+      <td>6078.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, sold after 10 years</th>
+      <td>5979.0</td>
+      <td>5978.0</td>
+      <td>5976.0</td>
+    </tr>
+    <tr>
+      <th>Basisrente, guaranteed factor</th>
+      <td>2631.0</td>
+      <td>2627.0</td>
+      <td>2607.0</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+===== cell 10 =====
+[text/plain]
+career                          both to 67  you to 67, spouse to 50  both to 50
+instrument                                                                     
+Basisrente                            16.3                     16.8        17.6
+Basisrente, guaranteed factor         11.3                     11.6        12.0
+Basisrente, realistic factor          15.5                     15.9        16.6
+Basisrente, cheapest world ETF        16.8                     17.3        18.0
+[text/html]
+<div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>career</th>
+      <th>both to 67</th>
+      <th>you to 67, spouse to 50</th>
+      <th>both to 50</th>
+    </tr>
+    <tr>
+      <th>instrument</th>
+      <th></th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>Basisrente</th>
+      <td>16.3</td>
+      <td>16.8</td>
+      <td>17.6</td>
+    </tr>
+    <tr>
+      <th>Basisrente, guaranteed factor</th>
+      <td>11.3</td>
+      <td>11.6</td>
+      <td>12.0</td>
+    </tr>
+    <tr>
+      <th>Basisrente, realistic factor</th>
+      <td>15.5</td>
+      <td>15.9</td>
+      <td>16.6</td>
+    </tr>
+    <tr>
+      <th>Basisrente, cheapest world ETF</th>
+      <td>16.8</td>
+      <td>17.3</td>
+      <td>18.0</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+===== cell 11 =====
+[text/plain]
+tax in old age                                       20%   30%   42%  implied
+instrument                                                                   
+Flat, AfA 8.85→3.85%, second loan, sold after 2...  36.2  35.1  35.1     35.1
+Flat, AfA 8.85→3.85%, second loan, sold at 67       31.6  30.9  30.9     30.9
+Flat, AfA 8.85→3.85%, second loan, kept             35.6  32.2  28.5     29.5
+Flat, AfA 3.85%, second loan, sold after 20 years   30.3  29.4  29.4     29.4
+Flat, AfA 3.85%, second loan, sold at 67            28.0  27.4  27.4     27.4
+Flat, AfA 3.85%, second loan, kept                  31.9  28.7  25.0     26.0
+Flat, AfA 8.85→3.85%, sold after 20 years           26.6  25.8  25.8     25.8
+Flat, AfA 8.85→3.85%, second loan, sold after 1...  25.0  24.2  24.2     24.2
+Flat, AfA 8.85→3.85%, sold at 67                    23.5  23.0  23.0     23.0
+Flat, AfA 3.85%, sold after 20 years                23.0  22.3  22.3     22.3
+Flat, AfA 8.85→3.85%, kept                          25.9  23.7  21.5     22.1
+Flat, AfA 2%, second loan, sold after 20 years      21.7  21.0  21.0     21.0
+Flat, AfA 3.85%, sold at 67                         21.3  20.8  20.8     20.8
+Flat, AfA 2%, second loan, kept                     25.1  22.6  19.6     20.4
+Flat, AfA 3.85%, kept                               23.7  21.6  19.3     20.0
+Flat, AfA 2%, second loan, sold at 67               20.1  19.8  19.8     19.8
+Flat, AfA 8.85→3.85%, sold after 10 years           19.6  19.0  19.0     19.0
+Flat, AfA 3.85%, second loan, sold after 10 years   19.6  18.9  18.9     18.9
+Flat, AfA 2%, sold after 20 years                   17.7  17.2  17.2     17.2
+Flat, AfA 2%, kept                                  19.6  17.9  16.1     16.6
+Flat, AfA 2%, sold at 67                            16.5  16.2  16.2     16.2
+Flat, AfA 3.85%, sold after 10 years                16.3  15.8  15.8     15.8
+Basisrente, cheapest world ETF                      17.6  15.9  14.2     14.7
+Basisrente                                          17.2  15.6  13.8     14.3
+Flat, AfA 2%, second loan, sold after 10 years      14.4  14.0  14.0     14.0
+Basisrente, realistic factor                        16.3  14.8  13.2     13.7
+ETF                                                 13.5  13.1  13.1     13.1
+Flat, AfA 2%, sold after 10 years                   13.2  12.8  12.8     12.8
+Basisrente, guaranteed factor                       11.9  10.9  10.0     10.3
+[text/html]
+<div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>tax in old age</th>
+      <th>20%</th>
+      <th>30%</th>
+      <th>42%</th>
+      <th>implied</th>
+    </tr>
+    <tr>
+      <th>instrument</th>
+      <th></th>
+      <th></th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, second loan, sold after 20 years</th>
+      <td>36.2</td>
+      <td>35.1</td>
+      <td>35.1</td>
+      <td>35.1</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, second loan, sold at 67</th>
+      <td>31.6</td>
+      <td>30.9</td>
+      <td>30.9</td>
+      <td>30.9</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, second loan, kept</th>
+      <td>35.6</td>
+      <td>32.2</td>
+      <td>28.5</td>
+      <td>29.5</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, second loan, sold after 20 years</th>
+      <td>30.3</td>
+      <td>29.4</td>
+      <td>29.4</td>
+      <td>29.4</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, second loan, sold at 67</th>
+      <td>28.0</td>
+      <td>27.4</td>
+      <td>27.4</td>
+      <td>27.4</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, second loan, kept</th>
+      <td>31.9</td>
+      <td>28.7</td>
+      <td>25.0</td>
+      <td>26.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, sold after 20 years</th>
+      <td>26.6</td>
+      <td>25.8</td>
+      <td>25.8</td>
+      <td>25.8</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, second loan, sold after 10 years</th>
+      <td>25.0</td>
+      <td>24.2</td>
+      <td>24.2</td>
+      <td>24.2</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, sold at 67</th>
+      <td>23.5</td>
+      <td>23.0</td>
+      <td>23.0</td>
+      <td>23.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, sold after 20 years</th>
+      <td>23.0</td>
+      <td>22.3</td>
+      <td>22.3</td>
+      <td>22.3</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, kept</th>
+      <td>25.9</td>
+      <td>23.7</td>
+      <td>21.5</td>
+      <td>22.1</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, second loan, sold after 20 years</th>
+      <td>21.7</td>
+      <td>21.0</td>
+      <td>21.0</td>
+      <td>21.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, sold at 67</th>
+      <td>21.3</td>
+      <td>20.8</td>
+      <td>20.8</td>
+      <td>20.8</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, second loan, kept</th>
+      <td>25.1</td>
+      <td>22.6</td>
+      <td>19.6</td>
+      <td>20.4</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, kept</th>
+      <td>23.7</td>
+      <td>21.6</td>
+      <td>19.3</td>
+      <td>20.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, second loan, sold at 67</th>
+      <td>20.1</td>
+      <td>19.8</td>
+      <td>19.8</td>
+      <td>19.8</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, sold after 10 years</th>
+      <td>19.6</td>
+      <td>19.0</td>
+      <td>19.0</td>
+      <td>19.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, second loan, sold after 10 years</th>
+      <td>19.6</td>
+      <td>18.9</td>
+      <td>18.9</td>
+      <td>18.9</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, sold after 20 years</th>
+      <td>17.7</td>
+      <td>17.2</td>
+      <td>17.2</td>
+      <td>17.2</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, kept</th>
+      <td>19.6</td>
+      <td>17.9</td>
+      <td>16.1</td>
+      <td>16.6</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, sold at 67</th>
+      <td>16.5</td>
+      <td>16.2</td>
+      <td>16.2</td>
+      <td>16.2</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, sold after 10 years</th>
+      <td>16.3</td>
+      <td>15.8</td>
+      <td>15.8</td>
+      <td>15.8</td>
+    </tr>
+    <tr>
+      <th>Basisrente, cheapest world ETF</th>
+      <td>17.6</td>
+      <td>15.9</td>
+      <td>14.2</td>
+      <td>14.7</td>
+    </tr>
+    <tr>
+      <th>Basisrente</th>
+      <td>17.2</td>
+      <td>15.6</td>
+      <td>13.8</td>
+      <td>14.3</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, second loan, sold after 10 years</th>
+      <td>14.4</td>
+      <td>14.0</td>
+      <td>14.0</td>
+      <td>14.0</td>
+    </tr>
+    <tr>
+      <th>Basisrente, realistic factor</th>
+      <td>16.3</td>
+      <td>14.8</td>
+      <td>13.2</td>
+      <td>13.7</td>
+    </tr>
+    <tr>
+      <th>ETF</th>
+      <td>13.5</td>
+      <td>13.1</td>
+      <td>13.1</td>
+      <td>13.1</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, sold after 10 years</th>
+      <td>13.2</td>
+      <td>12.8</td>
+      <td>12.8</td>
+      <td>12.8</td>
+    </tr>
+    <tr>
+      <th>Basisrente, guaranteed factor</th>
+      <td>11.9</td>
+      <td>10.9</td>
+      <td>10.0</td>
+      <td>10.3</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+===== cell 12 =====
+[text/plain]
+market                                              0.05  0.07  0.09
+instrument                                                          
+Flat, AfA 8.85→3.85%, second loan, sold after 2...  24.0  35.1  51.9
+Flat, AfA 8.85→3.85%, second loan, sold at 67       27.7  30.9  36.8
+Flat, AfA 8.85→3.85%, second loan, kept             26.7  29.5  33.3
+Flat, AfA 3.85%, second loan, sold after 20 years   21.1  29.4  41.0
+Flat, AfA 3.85%, second loan, sold at 67            26.3  27.4  29.2
+Flat, AfA 3.85%, second loan, kept                  25.3  26.0  25.6
+Flat, AfA 8.85→3.85%, sold after 20 years           17.1  25.8  39.5
+Flat, AfA 8.85→3.85%, second loan, sold after 1...  14.5  24.2  40.8
+Flat, AfA 8.85→3.85%, sold at 67                    19.2  23.0  29.7
+Flat, AfA 3.85%, sold after 20 years                15.3  22.3  32.9
+Flat, AfA 8.85→3.85%, kept                          18.6  22.1  27.6
+Flat, AfA 2%, second loan, sold after 20 years      16.1  21.0  26.7
+Flat, AfA 3.85%, sold at 67                         18.3  20.8  25.0
+Flat, AfA 2%, second loan, kept                     22.8  20.4  15.1
+Flat, AfA 3.85%, kept                               17.7  20.0  22.9
+Flat, AfA 2%, second loan, sold at 67               21.9  19.8  16.1
+Flat, AfA 8.85→3.85%, sold after 10 years           11.2  19.0  32.4
+Flat, AfA 3.85%, second loan, sold after 10 years   11.7  18.9  30.9
+Flat, AfA 2%, sold after 20 years                   12.3  17.2  24.1
+Flat, AfA 2%, kept                                  16.2  16.6  16.5
+Flat, AfA 2%, sold at 67                            15.7  16.2  17.1
+Flat, AfA 3.85%, sold after 10 years                 9.5  15.8  26.4
+Basisrente, cheapest world ETF                       7.5  14.7  26.6
+Basisrente                                           7.4  14.3  26.0
+Flat, AfA 2%, second loan, sold after 10 years       8.9  14.0  22.0
+Basisrente, realistic factor                         7.0  13.7  24.9
+ETF                                                  6.6  13.1  25.9
+Flat, AfA 2%, sold after 10 years                    7.8  12.8  21.0
+Basisrente, guaranteed factor                        5.3  10.3  18.9
+[text/html]
+<div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>market</th>
+      <th>0.05</th>
+      <th>0.07</th>
+      <th>0.09</th>
+    </tr>
+    <tr>
+      <th>instrument</th>
+      <th></th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, second loan, sold after 20 years</th>
+      <td>24.0</td>
+      <td>35.1</td>
+      <td>51.9</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, second loan, sold at 67</th>
+      <td>27.7</td>
+      <td>30.9</td>
+      <td>36.8</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, second loan, kept</th>
+      <td>26.7</td>
+      <td>29.5</td>
+      <td>33.3</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, second loan, sold after 20 years</th>
+      <td>21.1</td>
+      <td>29.4</td>
+      <td>41.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, second loan, sold at 67</th>
+      <td>26.3</td>
+      <td>27.4</td>
+      <td>29.2</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, second loan, kept</th>
+      <td>25.3</td>
+      <td>26.0</td>
+      <td>25.6</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, sold after 20 years</th>
+      <td>17.1</td>
+      <td>25.8</td>
+      <td>39.5</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, second loan, sold after 10 years</th>
+      <td>14.5</td>
+      <td>24.2</td>
+      <td>40.8</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, sold at 67</th>
+      <td>19.2</td>
+      <td>23.0</td>
+      <td>29.7</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, sold after 20 years</th>
+      <td>15.3</td>
+      <td>22.3</td>
+      <td>32.9</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, kept</th>
+      <td>18.6</td>
+      <td>22.1</td>
+      <td>27.6</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, second loan, sold after 20 years</th>
+      <td>16.1</td>
+      <td>21.0</td>
+      <td>26.7</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, sold at 67</th>
+      <td>18.3</td>
+      <td>20.8</td>
+      <td>25.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, second loan, kept</th>
+      <td>22.8</td>
+      <td>20.4</td>
+      <td>15.1</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, kept</th>
+      <td>17.7</td>
+      <td>20.0</td>
+      <td>22.9</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, second loan, sold at 67</th>
+      <td>21.9</td>
+      <td>19.8</td>
+      <td>16.1</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, sold after 10 years</th>
+      <td>11.2</td>
+      <td>19.0</td>
+      <td>32.4</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, second loan, sold after 10 years</th>
+      <td>11.7</td>
+      <td>18.9</td>
+      <td>30.9</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, sold after 20 years</th>
+      <td>12.3</td>
+      <td>17.2</td>
+      <td>24.1</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, kept</th>
+      <td>16.2</td>
+      <td>16.6</td>
+      <td>16.5</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, sold at 67</th>
+      <td>15.7</td>
+      <td>16.2</td>
+      <td>17.1</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, sold after 10 years</th>
+      <td>9.5</td>
+      <td>15.8</td>
+      <td>26.4</td>
+    </tr>
+    <tr>
+      <th>Basisrente, cheapest world ETF</th>
+      <td>7.5</td>
+      <td>14.7</td>
+      <td>26.6</td>
+    </tr>
+    <tr>
+      <th>Basisrente</th>
+      <td>7.4</td>
+      <td>14.3</td>
+      <td>26.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, second loan, sold after 10 years</th>
+      <td>8.9</td>
+      <td>14.0</td>
+      <td>22.0</td>
+    </tr>
+    <tr>
+      <th>Basisrente, realistic factor</th>
+      <td>7.0</td>
+      <td>13.7</td>
+      <td>24.9</td>
+    </tr>
+    <tr>
+      <th>ETF</th>
+      <td>6.6</td>
+      <td>13.1</td>
+      <td>25.9</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, sold after 10 years</th>
+      <td>7.8</td>
+      <td>12.8</td>
+      <td>21.0</td>
+    </tr>
+    <tr>
+      <th>Basisrente, guaranteed factor</th>
+      <td>5.3</td>
+      <td>10.3</td>
+      <td>18.9</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+===== cell 13 =====
+[text/plain]
+market                                              0.05  0.07  0.09
+instrument                                                          
+Flat, AfA 8.85→3.85%, second loan, sold after 2...  3.64  2.68  2.00
+Flat, AfA 8.85→3.85%, second loan, sold at 67       4.19  2.36  1.42
+Flat, AfA 8.85→3.85%, second loan, kept             4.04  2.26  1.28
+Flat, AfA 3.85%, second loan, sold after 20 years   3.19  2.25  1.58
+Flat, AfA 3.85%, second loan, sold at 67            3.98  2.10  1.13
+Flat, AfA 3.85%, second loan, kept                  3.83  1.99  0.99
+Flat, AfA 8.85→3.85%, sold after 20 years           2.59  1.97  1.53
+Flat, AfA 8.85→3.85%, second loan, sold after 1...  2.19  1.85  1.57
+Flat, AfA 8.85→3.85%, sold at 67                    2.91  1.76  1.15
+Flat, AfA 3.85%, sold after 20 years                2.32  1.70  1.27
+Flat, AfA 8.85→3.85%, kept                          2.81  1.69  1.06
+Flat, AfA 2%, second loan, sold after 20 years      2.44  1.60  1.03
+Flat, AfA 3.85%, sold at 67                         2.78  1.59  0.97
+Flat, AfA 2%, second loan, kept                     3.46  1.56  0.58
+Flat, AfA 3.85%, kept                               2.68  1.53  0.88
+Flat, AfA 2%, second loan, sold at 67               3.32  1.51  0.62
+Flat, AfA 8.85→3.85%, sold after 10 years           1.70  1.46  1.25
+Flat, AfA 3.85%, second loan, sold after 10 years   1.76  1.45  1.19
+Flat, AfA 2%, sold after 20 years                   1.86  1.31  0.93
+Flat, AfA 2%, kept                                  2.46  1.27  0.64
+Flat, AfA 2%, sold at 67                            2.38  1.24  0.66
+Flat, AfA 3.85%, sold after 10 years                1.44  1.21  1.02
+Basisrente, cheapest world ETF                      1.14  1.12  1.03
+Basisrente                                          1.11  1.10  1.01
+Flat, AfA 2%, second loan, sold after 10 years      1.34  1.07  0.85
+Basisrente, realistic factor                        1.06  1.04  0.96
+ETF                                                 1.00  1.00  1.00
+Flat, AfA 2%, sold after 10 years                   1.18  0.98  0.81
+Basisrente, guaranteed factor                       0.80  0.78  0.73
+[text/html]
+<div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>market</th>
+      <th>0.05</th>
+      <th>0.07</th>
+      <th>0.09</th>
+    </tr>
+    <tr>
+      <th>instrument</th>
+      <th></th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, second loan, sold after 20 years</th>
+      <td>3.64</td>
+      <td>2.68</td>
+      <td>2.00</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, second loan, sold at 67</th>
+      <td>4.19</td>
+      <td>2.36</td>
+      <td>1.42</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, second loan, kept</th>
+      <td>4.04</td>
+      <td>2.26</td>
+      <td>1.28</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, second loan, sold after 20 years</th>
+      <td>3.19</td>
+      <td>2.25</td>
+      <td>1.58</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, second loan, sold at 67</th>
+      <td>3.98</td>
+      <td>2.10</td>
+      <td>1.13</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, second loan, kept</th>
+      <td>3.83</td>
+      <td>1.99</td>
+      <td>0.99</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, sold after 20 years</th>
+      <td>2.59</td>
+      <td>1.97</td>
+      <td>1.53</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, second loan, sold after 10 years</th>
+      <td>2.19</td>
+      <td>1.85</td>
+      <td>1.57</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, sold at 67</th>
+      <td>2.91</td>
+      <td>1.76</td>
+      <td>1.15</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, sold after 20 years</th>
+      <td>2.32</td>
+      <td>1.70</td>
+      <td>1.27</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, kept</th>
+      <td>2.81</td>
+      <td>1.69</td>
+      <td>1.06</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, second loan, sold after 20 years</th>
+      <td>2.44</td>
+      <td>1.60</td>
+      <td>1.03</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, sold at 67</th>
+      <td>2.78</td>
+      <td>1.59</td>
+      <td>0.97</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, second loan, kept</th>
+      <td>3.46</td>
+      <td>1.56</td>
+      <td>0.58</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, kept</th>
+      <td>2.68</td>
+      <td>1.53</td>
+      <td>0.88</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, second loan, sold at 67</th>
+      <td>3.32</td>
+      <td>1.51</td>
+      <td>0.62</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, sold after 10 years</th>
+      <td>1.70</td>
+      <td>1.46</td>
+      <td>1.25</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, second loan, sold after 10 years</th>
+      <td>1.76</td>
+      <td>1.45</td>
+      <td>1.19</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, sold after 20 years</th>
+      <td>1.86</td>
+      <td>1.31</td>
+      <td>0.93</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, kept</th>
+      <td>2.46</td>
+      <td>1.27</td>
+      <td>0.64</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, sold at 67</th>
+      <td>2.38</td>
+      <td>1.24</td>
+      <td>0.66</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, sold after 10 years</th>
+      <td>1.44</td>
+      <td>1.21</td>
+      <td>1.02</td>
+    </tr>
+    <tr>
+      <th>Basisrente, cheapest world ETF</th>
+      <td>1.14</td>
+      <td>1.12</td>
+      <td>1.03</td>
+    </tr>
+    <tr>
+      <th>Basisrente</th>
+      <td>1.11</td>
+      <td>1.10</td>
+      <td>1.01</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, second loan, sold after 10 years</th>
+      <td>1.34</td>
+      <td>1.07</td>
+      <td>0.85</td>
+    </tr>
+    <tr>
+      <th>Basisrente, realistic factor</th>
+      <td>1.06</td>
+      <td>1.04</td>
+      <td>0.96</td>
+    </tr>
+    <tr>
+      <th>ETF</th>
+      <td>1.00</td>
+      <td>1.00</td>
+      <td>1.00</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, sold after 10 years</th>
+      <td>1.18</td>
+      <td>0.98</td>
+      <td>0.81</td>
+    </tr>
+    <tr>
+      <th>Basisrente, guaranteed factor</th>
+      <td>0.80</td>
+      <td>0.78</td>
+      <td>0.73</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+===== cell 14 =====
+[stdout]
+                                            instrument market  monthly
+Flat, AfA 8.85→3.85%, second loan, sold after 20 years     9%     51.9
+     Flat, AfA 3.85%, second loan, sold after 20 years     9%     41.0
+Flat, AfA 8.85→3.85%, second loan, sold after 10 years     9%     40.8
+             Flat, AfA 8.85→3.85%, sold after 20 years     9%     39.5
+         Flat, AfA 8.85→3.85%, second loan, sold at 67     9%     36.8
+Flat, AfA 8.85→3.85%, second loan, sold after 20 years     7%     35.1
+               Flat, AfA 8.85→3.85%, second loan, kept     9%     33.3
+                  Flat, AfA 3.85%, sold after 20 years     9%     32.9
+             Flat, AfA 8.85→3.85%, sold after 10 years     9%     32.4
+         Flat, AfA 8.85→3.85%, second loan, sold at 67     7%     30.9
+     Flat, AfA 3.85%, second loan, sold after 10 years     9%     30.9
+                      Flat, AfA 8.85→3.85%, sold at 67     9%     29.7
+               Flat, AfA 8.85→3.85%, second loan, kept     7%     29.5
+     Flat, AfA 3.85%, second loan, sold after 20 years     7%     29.4
+              Flat, AfA 3.85%, second loan, sold at 67     9%     29.2
+         Flat, AfA 8.85→3.85%, second loan, sold at 67     5%     27.7
+                            Flat, AfA 8.85→3.85%, kept     9%     27.6
+              Flat, AfA 3.85%, second loan, sold at 67     7%     27.4
+        Flat, AfA 2%, second loan, sold after 20 years     9%     26.7
+               Flat, AfA 8.85→3.85%, second loan, kept     5%     26.7
+                        Basisrente, cheapest world ETF     9%     26.6
+                  Flat, AfA 3.85%, sold after 10 years     9%     26.4
+              Flat, AfA 3.85%, second loan, sold at 67     5%     26.3
+                                            Basisrente     9%     26.0
+                    Flat, AfA 3.85%, second loan, kept     7%     26.0
+                                                   ETF     9%     25.9
+             Flat, AfA 8.85→3.85%, sold after 20 years     7%     25.8
+                    Flat, AfA 3.85%, second loan, kept     9%     25.6
+                    Flat, AfA 3.85%, second loan, kept     5%     25.3
+                           Flat, AfA 3.85%, sold at 67     9%     25.0
+                          Basisrente, realistic factor     9%     24.9
+Flat, AfA 8.85→3.85%, second loan, sold after 10 years     7%     24.2
+                     Flat, AfA 2%, sold after 20 years     9%     24.1
+Flat, AfA 8.85→3.85%, second loan, sold after 20 years     5%     24.0
+                      Flat, AfA 8.85→3.85%, sold at 67     7%     23.0
+                                 Flat, AfA 3.85%, kept     9%     22.9
+                       Flat, AfA 2%, second loan, kept     5%     22.8
+                  Flat, AfA 3.85%, sold after 20 years     7%     22.3
+                            Flat, AfA 8.85→3.85%, kept     7%     22.1
+        Flat, AfA 2%, second loan, sold after 10 years     9%     22.0
+                 Flat, AfA 2%, second loan, sold at 67     5%     21.9
+     Flat, AfA 3.85%, second loan, sold after 20 years     5%     21.1
+        Flat, AfA 2%, second loan, sold after 20 years     7%     21.0
+                     Flat, AfA 2%, sold after 10 years     9%     21.0
+                           Flat, AfA 3.85%, sold at 67     7%     20.8
+                       Flat, AfA 2%, second loan, kept     7%     20.4
+                                 Flat, AfA 3.85%, kept     7%     20.0
+                 Flat, AfA 2%, second loan, sold at 67     7%     19.8
+                      Flat, AfA 8.85→3.85%, sold at 67     5%     19.2
+             Flat, AfA 8.85→3.85%, sold after 10 years     7%     19.0
+     Flat, AfA 3.85%, second loan, sold after 10 years     7%     18.9
+                         Basisrente, guaranteed factor     9%     18.9
+                            Flat, AfA 8.85→3.85%, kept     5%     18.6
+                           Flat, AfA 3.85%, sold at 67     5%     18.3
+                                 Flat, AfA 3.85%, kept     5%     17.7
+                     Flat, AfA 2%, sold after 20 years     7%     17.2
+                              Flat, AfA 2%, sold at 67     9%     17.1
+             Flat, AfA 8.85→3.85%, sold after 20 years     5%     17.1
+                                    Flat, AfA 2%, kept     7%     16.6
+                                    Flat, AfA 2%, kept     9%     16.5
+                                    Flat, AfA 2%, kept     5%     16.2
+                              Flat, AfA 2%, sold at 67     7%     16.2
+                 Flat, AfA 2%, second loan, sold at 67     9%     16.1
+        Flat, AfA 2%, second loan, sold after 20 years     5%     16.1
+                  Flat, AfA 3.85%, sold after 10 years     7%     15.8
+                              Flat, AfA 2%, sold at 67     5%     15.7
+                  Flat, AfA 3.85%, sold after 20 years     5%     15.3
+                       Flat, AfA 2%, second loan, kept     9%     15.1
+                        Basisrente, cheapest world ETF     7%     14.7
+Flat, AfA 8.85→3.85%, second loan, sold after 10 years     5%     14.5
+                                            Basisrente     7%     14.3
+        Flat, AfA 2%, second loan, sold after 10 years     7%     14.0
+                          Basisrente, realistic factor     7%     13.7
+                                                   ETF     7%     13.1
+                     Flat, AfA 2%, sold after 10 years     7%     12.8
+                     Flat, AfA 2%, sold after 20 years     5%     12.3
+     Flat, AfA 3.85%, second loan, sold after 10 years     5%     11.7
+             Flat, AfA 8.85→3.85%, sold after 10 years     5%     11.2
+                         Basisrente, guaranteed factor     7%     10.3
+                  Flat, AfA 3.85%, sold after 10 years     5%      9.5
+        Flat, AfA 2%, second loan, sold after 10 years     5%      8.9
+                     Flat, AfA 2%, sold after 10 years     5%      7.8
+                        Basisrente, cheapest world ETF     5%      7.5
+                                            Basisrente     5%      7.4
+                          Basisrente, realistic factor     5%      7.0
+                                                   ETF     5%      6.6
+                         Basisrente, guaranteed factor     5%      5.3
+
+===== cell 15 =====
+[text/plain]
+withdrawal                                          0.030  0.035  0.040
+instrument                                                             
+Flat, AfA 8.85→3.85%, second loan, sold after 2...   30.1   35.1   40.1
+Flat, AfA 8.85→3.85%, second loan, sold at 67        26.5   30.9   35.3
+Flat, AfA 8.85→3.85%, second loan, kept              28.0   29.5   31.1
+Flat, AfA 3.85%, second loan, sold after 20 years    25.2   29.4   33.6
+Flat, AfA 3.85%, second loan, sold at 67             23.5   27.4   31.3
+Flat, AfA 3.85%, second loan, kept                   25.0   26.0   27.1
+Flat, AfA 8.85→3.85%, sold after 20 years            22.1   25.8   29.4
+Flat, AfA 8.85→3.85%, second loan, sold after 1...   20.8   24.2   27.7
+Flat, AfA 8.85→3.85%, sold at 67                     19.7   23.0   26.2
+Flat, AfA 3.85%, sold after 20 years                 19.1   22.3   25.5
+Flat, AfA 8.85→3.85%, kept                           20.6   22.1   23.6
+Flat, AfA 2%, second loan, sold after 20 years       18.0   21.0   24.0
+Flat, AfA 3.85%, sold at 67                          17.8   20.8   23.8
+Flat, AfA 2%, second loan, kept                      20.5   20.4   20.4
+Flat, AfA 3.85%, kept                                18.7   20.0   21.2
+Flat, AfA 2%, second loan, sold at 67                16.9   19.8   22.6
+Flat, AfA 8.85→3.85%, sold after 10 years            16.3   19.0   21.7
+Flat, AfA 3.85%, second loan, sold after 10 years    16.2   18.9   21.6
+Flat, AfA 2%, sold after 20 years                    14.7   17.2   19.6
+Flat, AfA 2%, kept                                   16.1   16.6   17.2
+Flat, AfA 2%, sold at 67                             13.9   16.2   18.5
+Flat, AfA 3.85%, sold after 10 years                 13.5   15.8   18.0
+Basisrente, cheapest world ETF                       13.9   14.7   15.5
+Basisrente                                           13.5   14.3   15.1
+Flat, AfA 2%, second loan, sold after 10 years       12.0   14.0   16.0
+Basisrente, realistic factor                         12.9   13.7   14.5
+ETF                                                  11.2   13.1   14.9
+Flat, AfA 2%, sold after 10 years                    10.9   12.8   14.6
+Basisrente, guaranteed factor                         9.5   10.3   11.1
+[text/html]
+<div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>withdrawal</th>
+      <th>0.030</th>
+      <th>0.035</th>
+      <th>0.040</th>
+    </tr>
+    <tr>
+      <th>instrument</th>
+      <th></th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, second loan, sold after 20 years</th>
+      <td>30.1</td>
+      <td>35.1</td>
+      <td>40.1</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, second loan, sold at 67</th>
+      <td>26.5</td>
+      <td>30.9</td>
+      <td>35.3</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, second loan, kept</th>
+      <td>28.0</td>
+      <td>29.5</td>
+      <td>31.1</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, second loan, sold after 20 years</th>
+      <td>25.2</td>
+      <td>29.4</td>
+      <td>33.6</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, second loan, sold at 67</th>
+      <td>23.5</td>
+      <td>27.4</td>
+      <td>31.3</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, second loan, kept</th>
+      <td>25.0</td>
+      <td>26.0</td>
+      <td>27.1</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, sold after 20 years</th>
+      <td>22.1</td>
+      <td>25.8</td>
+      <td>29.4</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, second loan, sold after 10 years</th>
+      <td>20.8</td>
+      <td>24.2</td>
+      <td>27.7</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, sold at 67</th>
+      <td>19.7</td>
+      <td>23.0</td>
+      <td>26.2</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, sold after 20 years</th>
+      <td>19.1</td>
+      <td>22.3</td>
+      <td>25.5</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, kept</th>
+      <td>20.6</td>
+      <td>22.1</td>
+      <td>23.6</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, second loan, sold after 20 years</th>
+      <td>18.0</td>
+      <td>21.0</td>
+      <td>24.0</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, sold at 67</th>
+      <td>17.8</td>
+      <td>20.8</td>
+      <td>23.8</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, second loan, kept</th>
+      <td>20.5</td>
+      <td>20.4</td>
+      <td>20.4</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, kept</th>
+      <td>18.7</td>
+      <td>20.0</td>
+      <td>21.2</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, second loan, sold at 67</th>
+      <td>16.9</td>
+      <td>19.8</td>
+      <td>22.6</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, sold after 10 years</th>
+      <td>16.3</td>
+      <td>19.0</td>
+      <td>21.7</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, second loan, sold after 10 years</th>
+      <td>16.2</td>
+      <td>18.9</td>
+      <td>21.6</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, sold after 20 years</th>
+      <td>14.7</td>
+      <td>17.2</td>
+      <td>19.6</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, kept</th>
+      <td>16.1</td>
+      <td>16.6</td>
+      <td>17.2</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, sold at 67</th>
+      <td>13.9</td>
+      <td>16.2</td>
+      <td>18.5</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, sold after 10 years</th>
+      <td>13.5</td>
+      <td>15.8</td>
+      <td>18.0</td>
+    </tr>
+    <tr>
+      <th>Basisrente, cheapest world ETF</th>
+      <td>13.9</td>
+      <td>14.7</td>
+      <td>15.5</td>
+    </tr>
+    <tr>
+      <th>Basisrente</th>
+      <td>13.5</td>
+      <td>14.3</td>
+      <td>15.1</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, second loan, sold after 10 years</th>
+      <td>12.0</td>
+      <td>14.0</td>
+      <td>16.0</td>
+    </tr>
+    <tr>
+      <th>Basisrente, realistic factor</th>
+      <td>12.9</td>
+      <td>13.7</td>
+      <td>14.5</td>
+    </tr>
+    <tr>
+      <th>ETF</th>
+      <td>11.2</td>
+      <td>13.1</td>
+      <td>14.9</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, sold after 10 years</th>
+      <td>10.9</td>
+      <td>12.8</td>
+      <td>14.6</td>
+    </tr>
+    <tr>
+      <th>Basisrente, guaranteed factor</th>
+      <td>9.5</td>
+      <td>10.3</td>
+      <td>11.1</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+===== cell 16 =====
+[stdout]
+both to 67
+paid in              2026  2027  2028  2029
+instrument                                 
+Altersvorsorgedepot   NaN  14.2  12.6  13.6
+Basisrente           14.3  12.2  10.9  11.9
+ETF                  13.1  12.3  11.7  10.8
+ETF, 150 a month      NaN  12.0  11.4  10.5
+
+you to 67, spouse to 50
+paid in              2026  2027  2028  2029
+instrument                                 
+Altersvorsorgedepot   NaN  14.8  13.1  14.1
+Basisrente           14.7  12.5  11.2  12.2
+ETF                  13.1  12.2  11.7  10.8
+ETF, 150 a month      NaN  12.0  11.4  10.5
+
+both to 50
+paid in              2026  2027  2028  2029
+instrument                                 
+Altersvorsorgedepot   NaN  15.6  13.9  14.8
+Basisrente           15.3  13.1  11.8  12.7
+ETF                  13.0  12.2  11.6  10.8
+ETF, 150 a month      NaN  11.9  11.3  10.5
+
+
+===== cell 17 =====
+[stdout]
+tax in old age        20%   30%   42%  implied
+instrument                                    
+ETF, 150 a month     10.9  10.5  10.5     10.5
+Altersvorsorgedepot  17.0  15.1  13.0     13.6
+
+market               0.05  0.07  0.09
+instrument                           
+ETF, 150 a month      5.7  10.5  19.6
+Altersvorsorgedepot   7.4  13.6  22.7
+
+career               both to 67  you to 67, spouse to 50  both to 50
+instrument                                                          
+ETF, 150 a month         4944.0                   4937.0      4905.0
+Altersvorsorgedepot      6137.0                   6348.0      6697.0
+
+===== cell 18 =====
+[text/plain]
+                                                                                  sold at 67  sold at 67, × ETF   kept  kept, × ETF  sold after 10 years  sold after 10 years, × ETF  sold after 20 years  \
+assumption                             instead                                                                                                                                                              
+as assumed                                                                             22.95               1.76  22.11         1.69                19.03                        1.46                25.75   
+price growth 2% a year                 0%                                              16.48               1.26  22.11         1.69                12.13                        0.93                17.02   
+                                       1%                                              19.13               1.46  22.11         1.69                15.43                        1.18                20.98   
+                                       3%                                              28.45               2.18  22.11         1.69                22.96                        1.76                31.51   
+worth its price of 470,000             worth 400,000                                   21.13               1.62  22.11         1.69                13.31                        1.02                21.78   
+rent 2,345 a month                     1,850                                           14.71               1.13  10.94         0.84                15.33                        1.17                19.43   
+Staffelmiete +2.5% to 2032             not enforced: +2%                               22.04               1.69  20.80         1.59                18.74                        1.43                25.12   
+rent growth 2% after 2032              1%                                              20.00               1.53  15.40         1.18                18.95                        1.45                24.81   
+                                       3%                                              26.46               2.02  30.72         2.35                19.11                        1.46                26.76   
+vacancy 5%                             10%                                             20.90               1.60  19.34         1.48                18.11                        1.39                24.18   
+                                       2%                                              24.18               1.85  23.78         1.82                19.58                        1.50                26.69   
+running costs 411 a month              600                                             19.73               1.51  17.75         1.36                17.58                        1.34                23.27   
+                                       300                                             24.84               1.90  24.68         1.89                19.88                        1.52                27.21   
+heating as the house's plan budgets it oil at today's price, the plan's share          22.09               1.69  20.95         1.60                18.64                        1.43                25.09   
+                                       oil at today's price, share by floor area       21.17               1.62  19.70         1.51                18.22                        1.39                24.38   
+running costs deductible               the upkeep part is not                          20.39               1.56  18.75         1.43                18.01                        1.38                23.85   
+repairs 30,000 in 2035                 60,000                                          21.23               1.62  20.39         1.56                17.34                        1.33                23.90   
+                                       none                                            24.54               1.88  23.70         1.81                20.58                        1.57                27.46   
+loan at 4.58% to the end               6% from 2036                                    22.89               1.75  22.05         1.69                19.03                        1.46                24.74   
+                                       3.5% from 2036                                  22.98               1.76  22.14         1.69                19.03                        1.46                26.41   
+selling costs 3%                       6%                                              22.57               1.73  22.11         1.69                17.84                        1.36                24.93   
+                                       1.5%                                            23.14               1.77  22.11         1.69                19.62                        1.50                26.17   
+depreciation 8.85→3.85%                3.85% only                                      20.81               1.59  19.97         1.53                15.79                        1.21                22.28   
+                                       2%                                              16.21               1.24  16.63         1.27                12.76                        0.98                17.17   
+all of it                              worse at once                                    7.09               0.54   4.66         0.36                 8.08                        0.62                 9.74   
+                                       better at once                                  36.81               2.82  36.84         2.82                25.99                        1.99                37.30   
+
+                                                                                  sold after 20 years, × ETF  
+assumption                             instead                                                                
+as assumed                                                                                              1.97  
+price growth 2% a year                 0%                                                               1.30  
+                                       1%                                                               1.60  
+                                       3%                                                               2.41  
+worth its price of 470,000             worth 400,000                                                    1.67  
+rent 2,345 a month                     1,850                                                            1.49  
+Staffelmiete +2.5% to 2032             not enforced: +2%                                                1.92  
+rent growth 2% after 2032              1%                                                               1.90  
+                                       3%                                                               2.05  
+vacancy 5%                             10%                                                              1.85  
+                                       2%                                                               2.04  
+running costs 411 a month              600                                                              1.78  
+                                       300                                                              2.08  
+heating as the house's plan budgets it oil at today's price, the plan's share                           1.92  
+                                       oil at today's price, share by floor area                        1.87  
+running costs deductible               the upkeep part is not                                           1.82  
+repairs 30,000 in 2035                 60,000                                                           1.83  
+                                       none                                                             2.10  
+loan at 4.58% to the end               6% from 2036                                                     1.89  
+                                       3.5% from 2036                                                   2.02  
+selling costs 3%                       6%                                                               1.91  
+                                       1.5%                                                             2.00  
+depreciation 8.85→3.85%                3.85% only                                                       1.70  
+                                       2%                                                               1.31  
+all of it                              worse at once                                                    0.74  
+                                       better at once                                                   2.85  
+[text/html]
+<div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th></th>
+      <th>sold at 67</th>
+      <th>sold at 67, × ETF</th>
+      <th>kept</th>
+      <th>kept, × ETF</th>
+      <th>sold after 10 years</th>
+      <th>sold after 10 years, × ETF</th>
+      <th>sold after 20 years</th>
+      <th>sold after 20 years, × ETF</th>
+    </tr>
+    <tr>
+      <th>assumption</th>
+      <th>instead</th>
+      <th></th>
+      <th></th>
+      <th></th>
+      <th></th>
+      <th></th>
+      <th></th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>as assumed</th>
+      <th></th>
+      <td>22.95</td>
+      <td>1.76</td>
+      <td>22.11</td>
+      <td>1.69</td>
+      <td>19.03</td>
+      <td>1.46</td>
+      <td>25.75</td>
+      <td>1.97</td>
+    </tr>
+    <tr>
+      <th rowspan="3" valign="top">price growth 2% a year</th>
+      <th>0%</th>
+      <td>16.48</td>
+      <td>1.26</td>
+      <td>22.11</td>
+      <td>1.69</td>
+      <td>12.13</td>
+      <td>0.93</td>
+      <td>17.02</td>
+      <td>1.30</td>
+    </tr>
+    <tr>
+      <th>1%</th>
+      <td>19.13</td>
+      <td>1.46</td>
+      <td>22.11</td>
+      <td>1.69</td>
+      <td>15.43</td>
+      <td>1.18</td>
+      <td>20.98</td>
+      <td>1.60</td>
+    </tr>
+    <tr>
+      <th>3%</th>
+      <td>28.45</td>
+      <td>2.18</td>
+      <td>22.11</td>
+      <td>1.69</td>
+      <td>22.96</td>
+      <td>1.76</td>
+      <td>31.51</td>
+      <td>2.41</td>
+    </tr>
+    <tr>
+      <th>worth its price of 470,000</th>
+      <th>worth 400,000</th>
+      <td>21.13</td>
+      <td>1.62</td>
+      <td>22.11</td>
+      <td>1.69</td>
+      <td>13.31</td>
+      <td>1.02</td>
+      <td>21.78</td>
+      <td>1.67</td>
+    </tr>
+    <tr>
+      <th>rent 2,345 a month</th>
+      <th>1,850</th>
+      <td>14.71</td>
+      <td>1.13</td>
+      <td>10.94</td>
+      <td>0.84</td>
+      <td>15.33</td>
+      <td>1.17</td>
+      <td>19.43</td>
+      <td>1.49</td>
+    </tr>
+    <tr>
+      <th>Staffelmiete +2.5% to 2032</th>
+      <th>not enforced: +2%</th>
+      <td>22.04</td>
+      <td>1.69</td>
+      <td>20.80</td>
+      <td>1.59</td>
+      <td>18.74</td>
+      <td>1.43</td>
+      <td>25.12</td>
+      <td>1.92</td>
+    </tr>
+    <tr>
+      <th rowspan="2" valign="top">rent growth 2% after 2032</th>
+      <th>1%</th>
+      <td>20.00</td>
+      <td>1.53</td>
+      <td>15.40</td>
+      <td>1.18</td>
+      <td>18.95</td>
+      <td>1.45</td>
+      <td>24.81</td>
+      <td>1.90</td>
+    </tr>
+    <tr>
+      <th>3%</th>
+      <td>26.46</td>
+      <td>2.02</td>
+      <td>30.72</td>
+      <td>2.35</td>
+      <td>19.11</td>
+      <td>1.46</td>
+      <td>26.76</td>
+      <td>2.05</td>
+    </tr>
+    <tr>
+      <th rowspan="2" valign="top">vacancy 5%</th>
+      <th>10%</th>
+      <td>20.90</td>
+      <td>1.60</td>
+      <td>19.34</td>
+      <td>1.48</td>
+      <td>18.11</td>
+      <td>1.39</td>
+      <td>24.18</td>
+      <td>1.85</td>
+    </tr>
+    <tr>
+      <th>2%</th>
+      <td>24.18</td>
+      <td>1.85</td>
+      <td>23.78</td>
+      <td>1.82</td>
+      <td>19.58</td>
+      <td>1.50</td>
+      <td>26.69</td>
+      <td>2.04</td>
+    </tr>
+    <tr>
+      <th rowspan="2" valign="top">running costs 411 a month</th>
+      <th>600</th>
+      <td>19.73</td>
+      <td>1.51</td>
+      <td>17.75</td>
+      <td>1.36</td>
+      <td>17.58</td>
+      <td>1.34</td>
+      <td>23.27</td>
+      <td>1.78</td>
+    </tr>
+    <tr>
+      <th>300</th>
+      <td>24.84</td>
+      <td>1.90</td>
+      <td>24.68</td>
+      <td>1.89</td>
+      <td>19.88</td>
+      <td>1.52</td>
+      <td>27.21</td>
+      <td>2.08</td>
+    </tr>
+    <tr>
+      <th rowspan="2" valign="top">heating as the house's plan budgets it</th>
+      <th>oil at today's price, the plan's share</th>
+      <td>22.09</td>
+      <td>1.69</td>
+      <td>20.95</td>
+      <td>1.60</td>
+      <td>18.64</td>
+      <td>1.43</td>
+      <td>25.09</td>
+      <td>1.92</td>
+    </tr>
+    <tr>
+      <th>oil at today's price, share by floor area</th>
+      <td>21.17</td>
+      <td>1.62</td>
+      <td>19.70</td>
+      <td>1.51</td>
+      <td>18.22</td>
+      <td>1.39</td>
+      <td>24.38</td>
+      <td>1.87</td>
+    </tr>
+    <tr>
+      <th>running costs deductible</th>
+      <th>the upkeep part is not</th>
+      <td>20.39</td>
+      <td>1.56</td>
+      <td>18.75</td>
+      <td>1.43</td>
+      <td>18.01</td>
+      <td>1.38</td>
+      <td>23.85</td>
+      <td>1.82</td>
+    </tr>
+    <tr>
+      <th rowspan="2" valign="top">repairs 30,000 in 2035</th>
+      <th>60,000</th>
+      <td>21.23</td>
+      <td>1.62</td>
+      <td>20.39</td>
+      <td>1.56</td>
+      <td>17.34</td>
+      <td>1.33</td>
+      <td>23.90</td>
+      <td>1.83</td>
+    </tr>
+    <tr>
+      <th>none</th>
+      <td>24.54</td>
+      <td>1.88</td>
+      <td>23.70</td>
+      <td>1.81</td>
+      <td>20.58</td>
+      <td>1.57</td>
+      <td>27.46</td>
+      <td>2.10</td>
+    </tr>
+    <tr>
+      <th rowspan="2" valign="top">loan at 4.58% to the end</th>
+      <th>6% from 2036</th>
+      <td>22.89</td>
+      <td>1.75</td>
+      <td>22.05</td>
+      <td>1.69</td>
+      <td>19.03</td>
+      <td>1.46</td>
+      <td>24.74</td>
+      <td>1.89</td>
+    </tr>
+    <tr>
+      <th>3.5% from 2036</th>
+      <td>22.98</td>
+      <td>1.76</td>
+      <td>22.14</td>
+      <td>1.69</td>
+      <td>19.03</td>
+      <td>1.46</td>
+      <td>26.41</td>
+      <td>2.02</td>
+    </tr>
+    <tr>
+      <th rowspan="2" valign="top">selling costs 3%</th>
+      <th>6%</th>
+      <td>22.57</td>
+      <td>1.73</td>
+      <td>22.11</td>
+      <td>1.69</td>
+      <td>17.84</td>
+      <td>1.36</td>
+      <td>24.93</td>
+      <td>1.91</td>
+    </tr>
+    <tr>
+      <th>1.5%</th>
+      <td>23.14</td>
+      <td>1.77</td>
+      <td>22.11</td>
+      <td>1.69</td>
+      <td>19.62</td>
+      <td>1.50</td>
+      <td>26.17</td>
+      <td>2.00</td>
+    </tr>
+    <tr>
+      <th rowspan="2" valign="top">depreciation 8.85→3.85%</th>
+      <th>3.85% only</th>
+      <td>20.81</td>
+      <td>1.59</td>
+      <td>19.97</td>
+      <td>1.53</td>
+      <td>15.79</td>
+      <td>1.21</td>
+      <td>22.28</td>
+      <td>1.70</td>
+    </tr>
+    <tr>
+      <th>2%</th>
+      <td>16.21</td>
+      <td>1.24</td>
+      <td>16.63</td>
+      <td>1.27</td>
+      <td>12.76</td>
+      <td>0.98</td>
+      <td>17.17</td>
+      <td>1.31</td>
+    </tr>
+    <tr>
+      <th rowspan="2" valign="top">all of it</th>
+      <th>worse at once</th>
+      <td>7.09</td>
+      <td>0.54</td>
+      <td>4.66</td>
+      <td>0.36</td>
+      <td>8.08</td>
+      <td>0.62</td>
+      <td>9.74</td>
+      <td>0.74</td>
+    </tr>
+    <tr>
+      <th>better at once</th>
+      <td>36.81</td>
+      <td>2.82</td>
+      <td>36.84</td>
+      <td>2.82</td>
+      <td>25.99</td>
+      <td>1.99</td>
+      <td>37.30</td>
+      <td>2.85</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+===== cell 19 =====
+[text/plain]
+heating                                             heating as planned  oil at today's price, the plan's share  oil at today's price, share by floor area  heating as planned, × ETF  \
+instrument                                                                                                                                                                             
+Flat, AfA 8.85→3.85%, second loan, sold after 2...               35.06                                   33.97                                      32.79                       2.68   
+Flat, AfA 8.85→3.85%, second loan, sold at 67                    30.91                                   29.49                                      27.96                       2.36   
+Flat, AfA 8.85→3.85%, second loan, kept                          29.53                                   27.60                                      25.53                       2.26   
+Flat, AfA 3.85%, second loan, sold after 20 years                29.38                                   28.30                                      27.14                       2.25   
+Flat, AfA 3.85%, second loan, sold at 67                         27.42                                   26.01                                      24.50                       2.10   
+Flat, AfA 3.85%, second loan, kept                               26.04                                   24.13                                      22.07                       1.99   
+Flat, AfA 8.85→3.85%, sold after 20 years                        25.75                                   25.09                                      24.38                       1.97   
+Flat, AfA 8.85→3.85%, second loan, sold after 1...               24.24                                   23.60                                      22.91                       1.85   
+Flat, AfA 8.85→3.85%, sold at 67                                 22.95                                   22.09                                      21.17                       1.76   
+Flat, AfA 3.85%, sold after 20 years                             22.28                                   21.63                                      20.93                       1.70   
+Flat, AfA 8.85→3.85%, kept                                       22.11                                   20.95                                      19.70                       1.69   
+Flat, AfA 2%, second loan, sold after 20 years                   20.97                                   19.91                                      18.76                       1.60   
+Flat, AfA 3.85%, sold at 67                                      20.81                                   19.96                                      19.04                       1.59   
+Flat, AfA 2%, second loan, kept                                  20.44                                   18.61                                      16.60                       1.56   
+Flat, AfA 3.85%, kept                                            19.97                                   18.82                                      17.57                       1.53   
+Flat, AfA 2%, second loan, sold at 67                            19.75                                   18.42                                      16.96                       1.51   
+Flat, AfA 8.85→3.85%, sold after 10 years                        19.03                                   18.64                                      18.22                       1.46   
+Flat, AfA 3.85%, second loan, sold after 10 years                18.94                                   18.32                                      17.64                       1.45   
+Flat, AfA 2%, sold after 20 years                                17.17                                   16.52                                      15.83                       1.31   
+Flat, AfA 2%, kept                                               16.63                                   15.48                                      14.23                       1.27   
+Flat, AfA 2%, sold at 67                                         16.21                                   15.36                                      14.45                       1.24   
+Flat, AfA 3.85%, sold after 10 years                             15.79                                   15.41                                      15.00                       1.21   
+Flat, AfA 2%, second loan, sold after 10 years                   13.98                                   13.36                                      12.69                       1.07   
+Flat, AfA 2%, sold after 10 years                                12.76                                   12.39                                      11.99                       0.98   
+
+heating                                             oil at today's price, the plan's share, × ETF  oil at today's price, share by floor area, × ETF  
+instrument                                                                                                                                           
+Flat, AfA 8.85→3.85%, second loan, sold after 2...                                           2.60                                              2.51  
+Flat, AfA 8.85→3.85%, second loan, sold at 67                                                2.26                                              2.14  
+Flat, AfA 8.85→3.85%, second loan, kept                                                      2.11                                              1.95  
+Flat, AfA 3.85%, second loan, sold after 20 years                                            2.17                                              2.08  
+Flat, AfA 3.85%, second loan, sold at 67                                                     1.99                                              1.87  
+Flat, AfA 3.85%, second loan, kept                                                           1.85                                              1.69  
+Flat, AfA 8.85→3.85%, sold after 20 years                                                    1.92                                              1.87  
+Flat, AfA 8.85→3.85%, second loan, sold after 1...                                           1.81                                              1.75  
+Flat, AfA 8.85→3.85%, sold at 67                                                             1.69                                              1.62  
+Flat, AfA 3.85%, sold after 20 years                                                         1.65                                              1.60  
+Flat, AfA 8.85→3.85%, kept                                                                   1.60                                              1.51  
+Flat, AfA 2%, second loan, sold after 20 years                                               1.52                                              1.44  
+Flat, AfA 3.85%, sold at 67                                                                  1.53                                              1.46  
+Flat, AfA 2%, second loan, kept                                                              1.42                                              1.27  
+Flat, AfA 3.85%, kept                                                                        1.44                                              1.34  
+Flat, AfA 2%, second loan, sold at 67                                                        1.41                                              1.30  
+Flat, AfA 8.85→3.85%, sold after 10 years                                                    1.43                                              1.39  
+Flat, AfA 3.85%, second loan, sold after 10 years                                            1.40                                              1.35  
+Flat, AfA 2%, sold after 20 years                                                            1.26                                              1.21  
+Flat, AfA 2%, kept                                                                           1.18                                              1.09  
+Flat, AfA 2%, sold at 67                                                                     1.18                                              1.11  
+Flat, AfA 3.85%, sold after 10 years                                                         1.18                                              1.15  
+Flat, AfA 2%, second loan, sold after 10 years                                               1.02                                              0.97  
+Flat, AfA 2%, sold after 10 years                                                            0.95                                              0.92  
+[text/html]
+<div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>heating</th>
+      <th>heating as planned</th>
+      <th>oil at today's price, the plan's share</th>
+      <th>oil at today's price, share by floor area</th>
+      <th>heating as planned, × ETF</th>
+      <th>oil at today's price, the plan's share, × ETF</th>
+      <th>oil at today's price, share by floor area, × ETF</th>
+    </tr>
+    <tr>
+      <th>instrument</th>
+      <th></th>
+      <th></th>
+      <th></th>
+      <th></th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, second loan, sold after 20 years</th>
+      <td>35.06</td>
+      <td>33.97</td>
+      <td>32.79</td>
+      <td>2.68</td>
+      <td>2.60</td>
+      <td>2.51</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, second loan, sold at 67</th>
+      <td>30.91</td>
+      <td>29.49</td>
+      <td>27.96</td>
+      <td>2.36</td>
+      <td>2.26</td>
+      <td>2.14</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, second loan, kept</th>
+      <td>29.53</td>
+      <td>27.60</td>
+      <td>25.53</td>
+      <td>2.26</td>
+      <td>2.11</td>
+      <td>1.95</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, second loan, sold after 20 years</th>
+      <td>29.38</td>
+      <td>28.30</td>
+      <td>27.14</td>
+      <td>2.25</td>
+      <td>2.17</td>
+      <td>2.08</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, second loan, sold at 67</th>
+      <td>27.42</td>
+      <td>26.01</td>
+      <td>24.50</td>
+      <td>2.10</td>
+      <td>1.99</td>
+      <td>1.87</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, second loan, kept</th>
+      <td>26.04</td>
+      <td>24.13</td>
+      <td>22.07</td>
+      <td>1.99</td>
+      <td>1.85</td>
+      <td>1.69</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, sold after 20 years</th>
+      <td>25.75</td>
+      <td>25.09</td>
+      <td>24.38</td>
+      <td>1.97</td>
+      <td>1.92</td>
+      <td>1.87</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, second loan, sold after 10 years</th>
+      <td>24.24</td>
+      <td>23.60</td>
+      <td>22.91</td>
+      <td>1.85</td>
+      <td>1.81</td>
+      <td>1.75</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, sold at 67</th>
+      <td>22.95</td>
+      <td>22.09</td>
+      <td>21.17</td>
+      <td>1.76</td>
+      <td>1.69</td>
+      <td>1.62</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, sold after 20 years</th>
+      <td>22.28</td>
+      <td>21.63</td>
+      <td>20.93</td>
+      <td>1.70</td>
+      <td>1.65</td>
+      <td>1.60</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, kept</th>
+      <td>22.11</td>
+      <td>20.95</td>
+      <td>19.70</td>
+      <td>1.69</td>
+      <td>1.60</td>
+      <td>1.51</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, second loan, sold after 20 years</th>
+      <td>20.97</td>
+      <td>19.91</td>
+      <td>18.76</td>
+      <td>1.60</td>
+      <td>1.52</td>
+      <td>1.44</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, sold at 67</th>
+      <td>20.81</td>
+      <td>19.96</td>
+      <td>19.04</td>
+      <td>1.59</td>
+      <td>1.53</td>
+      <td>1.46</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, second loan, kept</th>
+      <td>20.44</td>
+      <td>18.61</td>
+      <td>16.60</td>
+      <td>1.56</td>
+      <td>1.42</td>
+      <td>1.27</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, kept</th>
+      <td>19.97</td>
+      <td>18.82</td>
+      <td>17.57</td>
+      <td>1.53</td>
+      <td>1.44</td>
+      <td>1.34</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, second loan, sold at 67</th>
+      <td>19.75</td>
+      <td>18.42</td>
+      <td>16.96</td>
+      <td>1.51</td>
+      <td>1.41</td>
+      <td>1.30</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 8.85→3.85%, sold after 10 years</th>
+      <td>19.03</td>
+      <td>18.64</td>
+      <td>18.22</td>
+      <td>1.46</td>
+      <td>1.43</td>
+      <td>1.39</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, second loan, sold after 10 years</th>
+      <td>18.94</td>
+      <td>18.32</td>
+      <td>17.64</td>
+      <td>1.45</td>
+      <td>1.40</td>
+      <td>1.35</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, sold after 20 years</th>
+      <td>17.17</td>
+      <td>16.52</td>
+      <td>15.83</td>
+      <td>1.31</td>
+      <td>1.26</td>
+      <td>1.21</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, kept</th>
+      <td>16.63</td>
+      <td>15.48</td>
+      <td>14.23</td>
+      <td>1.27</td>
+      <td>1.18</td>
+      <td>1.09</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, sold at 67</th>
+      <td>16.21</td>
+      <td>15.36</td>
+      <td>14.45</td>
+      <td>1.24</td>
+      <td>1.18</td>
+      <td>1.11</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 3.85%, sold after 10 years</th>
+      <td>15.79</td>
+      <td>15.41</td>
+      <td>15.00</td>
+      <td>1.21</td>
+      <td>1.18</td>
+      <td>1.15</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, second loan, sold after 10 years</th>
+      <td>13.98</td>
+      <td>13.36</td>
+      <td>12.69</td>
+      <td>1.07</td>
+      <td>1.02</td>
+      <td>0.97</td>
+    </tr>
+    <tr>
+      <th>Flat, AfA 2%, sold after 10 years</th>
+      <td>12.76</td>
+      <td>12.39</td>
+      <td>11.99</td>
+      <td>0.98</td>
+      <td>0.95</td>
+      <td>0.92</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+===== cell 20 =====
+[text/plain]
+      credited in payment, %  Zusatzrente, % of capital  pension, % of capital a year
+2015                    3.60                       2.28                          5.19
+2016                    3.10                       1.94                          4.85
+2017                    2.85                       1.77                          4.68
+2018                    2.60                       1.60                          4.51
+2019                    2.60                       1.60                          4.51
+2020                    2.35                       1.43                          4.34
+2021                    2.35                       1.43                          4.34
+2022                    2.35                       1.43                          4.34
+2023                    2.35                       1.43                          4.34
+2024                    3.00                       1.87                          4.78
+2025                    3.20                       2.01                          4.92
+2026                    3.20                       2.01                          4.92
+[text/html]
+<div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>credited in payment, %</th>
+      <th>Zusatzrente, % of capital</th>
+      <th>pension, % of capital a year</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>2015</th>
+      <td>3.60</td>
+      <td>2.28</td>
+      <td>5.19</td>
+    </tr>
+    <tr>
+      <th>2016</th>
+      <td>3.10</td>
+      <td>1.94</td>
+      <td>4.85</td>
+    </tr>
+    <tr>
+      <th>2017</th>
+      <td>2.85</td>
+      <td>1.77</td>
+      <td>4.68</td>
+    </tr>
+    <tr>
+      <th>2018</th>
+      <td>2.60</td>
+      <td>1.60</td>
+      <td>4.51</td>
+    </tr>
+    <tr>
+      <th>2019</th>
+      <td>2.60</td>
+      <td>1.60</td>
+      <td>4.51</td>
+    </tr>
+    <tr>
+      <th>2020</th>
+      <td>2.35</td>
+      <td>1.43</td>
+      <td>4.34</td>
+    </tr>
+    <tr>
+      <th>2021</th>
+      <td>2.35</td>
+      <td>1.43</td>
+      <td>4.34</td>
+    </tr>
+    <tr>
+      <th>2022</th>
+      <td>2.35</td>
+      <td>1.43</td>
+      <td>4.34</td>
+    </tr>
+    <tr>
+      <th>2023</th>
+      <td>2.35</td>
+      <td>1.43</td>
+      <td>4.34</td>
+    </tr>
+    <tr>
+      <th>2024</th>
+      <td>3.00</td>
+      <td>1.87</td>
+      <td>4.78</td>
+    </tr>
+    <tr>
+      <th>2025</th>
+      <td>3.20</td>
+      <td>2.01</td>
+      <td>4.92</td>
+    </tr>
+    <tr>
+      <th>2026</th>
+      <td>3.20</td>
+      <td>2.01</td>
+      <td>4.92</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+===== cell 21 =====
+[text/plain]
+                                              pension, % of capital a year  the same, rising with prices  EUR a month  × ETF
+factor                                                                                                                      
+guaranteed                                                            2.55                          2.07        10.26   0.78
+lowest declared, 2020-23                                              4.34                          3.52        13.53   1.03
+realistic: the average, table revised once                            4.41                          3.58        13.66   1.04
+average declared, 2015-26                                             4.64                          3.77        14.08   1.08
+declared: the insurer's figure since 12.2024                          4.78                          3.88        14.33   1.10
+the adviser's illustration of 2024                                    4.87                          3.96        14.50   1.11
+highest declared, 2015                                                5.19                          4.22        15.08   1.15
+[text/html]
+<div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>pension, % of capital a year</th>
+      <th>the same, rising with prices</th>
+      <th>EUR a month</th>
+      <th>× ETF</th>
+    </tr>
+    <tr>
+      <th>factor</th>
+      <th></th>
+      <th></th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>guaranteed</th>
+      <td>2.55</td>
+      <td>2.07</td>
+      <td>10.26</td>
+      <td>0.78</td>
+    </tr>
+    <tr>
+      <th>lowest declared, 2020-23</th>
+      <td>4.34</td>
+      <td>3.52</td>
+      <td>13.53</td>
+      <td>1.03</td>
+    </tr>
+    <tr>
+      <th>realistic: the average, table revised once</th>
+      <td>4.41</td>
+      <td>3.58</td>
+      <td>13.66</td>
+      <td>1.04</td>
+    </tr>
+    <tr>
+      <th>average declared, 2015-26</th>
+      <td>4.64</td>
+      <td>3.77</td>
+      <td>14.08</td>
+      <td>1.08</td>
+    </tr>
+    <tr>
+      <th>declared: the insurer's figure since 12.2024</th>
+      <td>4.78</td>
+      <td>3.88</td>
+      <td>14.33</td>
+      <td>1.10</td>
+    </tr>
+    <tr>
+      <th>the adviser's illustration of 2024</th>
+      <td>4.87</td>
+      <td>3.96</td>
+      <td>14.50</td>
+      <td>1.11</td>
+    </tr>
+    <tr>
+      <th>highest declared, 2015</th>
+      <td>5.19</td>
+      <td>4.22</td>
+      <td>15.08</td>
+      <td>1.15</td>
+    </tr>
+  </tbody>
+</table>
+</div>

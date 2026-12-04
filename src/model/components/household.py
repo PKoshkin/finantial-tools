@@ -58,9 +58,10 @@ from then on.
 
 An `Earner` may retire, so that one run covers working life and old age:
 after `Retirement.working_months` the salary stops and a Regelaltersrente
-starts the next month. The pension is given in today's euros and follows
-the Rentenwert every year from the model start, before Rentenbeginn as after
-it. It is taxed in full, which is why the household only takes a
+starts the next month. The pension is given as its figure in model year 1
+(Entgeltpunkte at `model_rentenwert`) and follows the Rentenwert every
+January from the model start, before Rentenbeginn as after it. It is taxed
+in full, which is why the household only takes a
 Rentenbeginn from 2058 on, when the Besteuerungsanteil reaches 100%: an
 earlier cohort keeps a Rentenfreibetrag frozen in euros, which is not
 modelled. Nothing is withheld from a pension: the first retired year's tax
@@ -102,13 +103,13 @@ from ..component import (
 )
 from ..german_tax import (
     BASE_YEAR,
-    RENTENWERT,
     EarnerFigures,
     SocialContributions,
     TaxSystem,
     assessed_tax,
     basisrente_deduction,
     besteuerungsanteil,
+    model_rentenwert,
     pension_subsidy,
     private_deductible,
     private_subsidy,
@@ -165,27 +166,49 @@ class Retirement:
     the last salary for the month of the 67th birthday, the first pension on
     the first of the month after.
 
-    `monthly_pension` is the gross pension in today's euros, at the
-    Rentenwert in force at the model start — the figure a Renteninformation
-    states. It follows the Rentenwert every year from the model start, before
-    Rentenbeginn as after it, at `yearly_increase_rate`: None means the tax
-    system's `yearly_wage_growth`, the wage growth the Rentenanpassung tracks
-    by law. The real adjustment comes each July; like every yearly
-    escalation in this model it is applied at the year boundary instead.
+    `monthly_pension` is the gross pension of model year 1, in its nominal
+    euros, before any raise. It follows the Rentenwert every year from the
+    model start, before Rentenbeginn as after it, at `yearly_increase_rate`:
+    None means the tax system's `yearly_pension_growth`, the Rentenwert's own
+    rate — the Rentenanpassung follows wages, damped after the Haltelinie of
+    2031 by the Nachhaltigkeitsfaktor. The real adjustment comes each July;
+    like every yearly escalation in this model it is applied at the year
+    boundary instead. The figure a Renteninformation states (at 40.79 or
+    42.52 EUR) therefore pays the wrong pension in the years that matter;
+    Entgeltpunkte valued at `model_rentenwert` pay the right one in every
+    year from 2027, and `from_entgeltpunkte` values them so by default.
+
+    `gap_months` puts time between the last salary and the first pension:
+    someone who stops working at 50 still draws the Regelaltersrente only
+    from 67. Those months pay nothing and owe a private premium in full
+    (see `Earner`); `monthly_pension` has to be the smaller pension such a
+    career earns — the model does not shrink it.
     """
 
     working_months: int = 0
     monthly_pension: float = 0.0
     yearly_increase_rate: float | None = None
+    gap_months: int = 0
+    # Instead of `monthly_pension`: valued at `model_rentenwert` for the rate
+    # the pension follows, once the household knows its tax system.
+    entgeltpunkte: float | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.working_months, int) or isinstance(self.working_months, bool):
             raise TypeError("working_months must be an int")
         if self.working_months < 0:
             raise ValueError("working_months must be >= 0")
+        if not isinstance(self.gap_months, int) or isinstance(self.gap_months, bool):
+            raise TypeError("gap_months must be an int")
+        if self.gap_months < 0:
+            raise ValueError("gap_months must be >= 0")
         check_amount(self.monthly_pension, "monthly_pension")
         if self.yearly_increase_rate is not None:
             check_growth_rate(self.yearly_increase_rate, "yearly_increase_rate")
+        if self.entgeltpunkte is not None:
+            check_amount(self.entgeltpunkte, "entgeltpunkte")
+            if self.monthly_pension != 0.0:
+                raise ValueError("give monthly_pension or entgeltpunkte, not both")
 
     @classmethod
     def from_entgeltpunkte(
@@ -193,36 +216,83 @@ class Retirement:
         entgeltpunkte: float,
         *,
         working_months: int,
-        rentenwert: float = RENTENWERT,
+        rentenwert: float | None = None,
         yearly_increase_rate: float | None = None,
+        gap_months: int = 0,
     ) -> "Retirement":
-        """The pension as Entgeltpunkte times the Rentenwert at the model start."""
+        """The pension as Entgeltpunkte times a Rentenwert.
+
+        None values them at `model_rentenwert` for the rate the pension will
+        follow — `yearly_increase_rate`, or the household's
+        `yearly_pension_growth` — which pays what the July
+        Rentenanpassungen pay on average in every year from 2027. A given
+        `rentenwert` is taken as the figure for model year 1.
+        """
         check_amount(entgeltpunkte, "entgeltpunkte")
+        if rentenwert is None:
+            return cls(
+                working_months=working_months,
+                yearly_increase_rate=yearly_increase_rate,
+                gap_months=gap_months,
+                entgeltpunkte=entgeltpunkte,
+            )
         check_amount(rentenwert, "rentenwert")
         return cls(
             working_months=working_months,
             monthly_pension=entgeltpunkte * rentenwert,
             yearly_increase_rate=yearly_increase_rate,
+            gap_months=gap_months,
         )
+
+    def first_monthly_pension(self, default_growth: float) -> float:
+        """The gross pension of model year 1; `default_growth` stands in for a rate of None."""
+        if self.entgeltpunkte is None:
+            return self.monthly_pension
+        rate = default_growth if self.yearly_increase_rate is None else self.yearly_increase_rate
+        return self.entgeltpunkte * model_rentenwert(rate)
 
     @property
     def start_year(self) -> int:
         """The calendar year of the first pension, model year 1 being `BASE_YEAR`."""
-        return BASE_YEAR + self.working_months // 12
+        return BASE_YEAR + (self.working_months + self.gap_months) // 12
 
 
 @dataclass(frozen=True)
 class Earner:
-    """One person's employment: a gross salary, how they are insured, when it ends."""
+    """One person's employment: a gross salary, how they are insured, when it ends.
+
+    `unpaid_leave` lists stretches without a salary inside the working
+    life — parental leave, a sabbatical — as `(first_month, months)` pairs
+    counted in model months, month 1 being January of year 1. Such a month
+    pays no wage and owes no wage tax or social contribution; the salary
+    keeps its yearly raises meanwhile and resumes at the raised figure. A
+    privately insured earner pays the whole premium alone in it: there is
+    no employer to subsidise it, so more of it is deductible, and a year
+    spent entirely like that has the 2,800 EUR bucket of §10 Abs. 4. A
+    statutorily insured one is taken to stay covered free of charge, as on
+    parental leave or under a spouse's family insurance. Wage replacements
+    — Elterngeld, Mutterschaftsgeld — and their Progressionsvorbehalt are
+    not modelled. The months between a `Retirement`'s last salary and its
+    first pension (`gap_months`) are treated the same way.
+    """
 
     monthly_gross: float = 0.0
     yearly_increase_rate: float = 0.0
     private_health: PrivateHealthInsurance | None = None
     retirement: Retirement | None = None
+    unpaid_leave: tuple[tuple[int, int], ...] = ()
 
     def __post_init__(self) -> None:
         check_amount(self.monthly_gross, "monthly_gross")
         check_growth_rate(self.yearly_increase_rate, "yearly_increase_rate")
+        object.__setattr__(self, "unpaid_leave", tuple(tuple(span) for span in self.unpaid_leave))
+        for span in self.unpaid_leave:
+            if len(span) != 2 or not all(
+                isinstance(value, int) and not isinstance(value, bool) for value in span
+            ):
+                raise TypeError("unpaid_leave must hold (first_month, months) pairs of ints")
+            if span[0] < 1 or span[1] < 1:
+                raise ValueError("unpaid_leave needs first_month >= 1 and months >= 1")
         if self.private_health is not None and not isinstance(
             self.private_health, PrivateHealthInsurance
         ):
@@ -253,6 +323,8 @@ class HouseholdState:
     yearly_rental_result: float = 0.0
     yearly_basisrente_deduction: float = 0.0
     yearly_pension_income: float = 0.0
+    yearly_altersvorsorge_deduction: float = 0.0
+    yearly_capital_tax_refund: float = 0.0
     figures: list[EarnerFigures] = field(default_factory=list)
 
 
@@ -345,7 +417,9 @@ class GermanHousehold(FinancialComponent):
                 for earner in self.earners
             ],
             monthly_pensions=[
-                0.0 if earner.retirement is None else earner.retirement.monthly_pension
+                0.0
+                if earner.retirement is None
+                else earner.retirement.first_monthly_pension(self.tax.yearly_pension_growth)
                 for earner in self.earners
             ],
         )
@@ -355,9 +429,23 @@ class GermanHousehold(FinancialComponent):
     @staticmethod
     def _months_worked(earner: Earner, year_index: int) -> int:
         """How many months of the year `year_index` the earner draws a salary."""
-        if earner.retirement is None:
-            return 12
-        return min(max(earner.retirement.working_months - 12 * year_index, 0), 12)
+        return GermanHousehold._month_kinds(earner, year_index).count("salary")
+
+    @staticmethod
+    def _month_kinds(earner: Earner, year_index: int) -> list[str]:
+        """What each month of the year `year_index` is: "salary", "unpaid" or "pension"."""
+        retirement = earner.retirement
+        kinds = []
+        for month in range(12 * year_index + 1, 12 * year_index + 13):
+            if retirement is not None and month > retirement.working_months + retirement.gap_months:
+                kinds.append("pension")
+            elif retirement is not None and month > retirement.working_months:
+                kinds.append("unpaid")
+            elif any(first <= month < first + months for first, months in earner.unpaid_leave):
+                kinds.append("unpaid")
+            else:
+                kinds.append("salary")
+        return kinds
 
     def _refresh(self, state: HouseholdState) -> None:
         """Recompute the year's payroll, pensions and assessment.
@@ -374,15 +462,18 @@ class GermanHousehold(FinancialComponent):
         system = self.tax.for_year(state.year_index)
         classes = self._classes()
         figures = []
-        months_worked = []
+        month_kinds = []
         salary_terms = []
+        unpaid_terms = []
         pension_terms = []
         gross_total = 0.0
         pension_total = 0.0
         withheld = 0.0
         social_total = 0.0
         for index, earner in enumerate(self.earners):
-            months = self._months_worked(earner, state.year_index)
+            kinds = self._month_kinds(earner, state.year_index)
+            months = kinds.count("salary")
+            unpaid = kinds.count("unpaid")
             yearly_gross = state.monthly_gross[index] * 12.0
             private = earner.private_health is not None
             social = social_contributions(
@@ -394,9 +485,13 @@ class GermanHousehold(FinancialComponent):
                     state.monthly_care_premiums[index],
                     earner.private_health.deductible_share,
                     system,
+                    monthly_gross=state.monthly_gross[index],
                 )
                 subsidy = private_subsidy(
-                    state.monthly_premiums[index], state.monthly_care_premiums[index], system
+                    state.monthly_premiums[index],
+                    state.monthly_care_premiums[index],
+                    system,
+                    monthly_gross=state.monthly_gross[index],
                 )
             else:
                 deductible = None
@@ -425,8 +520,19 @@ class GermanHousehold(FinancialComponent):
                     subsidy,
                     state.monthly_rebates[index],
                 ]
-            months_worked.append(months)
+            month_kinds.append(kinds)
             salary_terms.append(salary)
+            # A month without a salary or a pension: only the private premium.
+            if private:
+                unpaid_terms.append(
+                    [
+                        -state.monthly_premiums[index],
+                        -state.monthly_care_premiums[index],
+                        state.monthly_rebates[index],
+                    ]
+                )
+            else:
+                unpaid_terms.append([])
             if months == 12:
                 pension_terms.append([])
                 figures.append(
@@ -434,6 +540,11 @@ class GermanHousehold(FinancialComponent):
                         yearly_gross=yearly_gross,
                         social=social,
                         private_deductible=0.0 if deductible is None else deductible,
+                        vorsorge_cap=(
+                            system.other_vorsorge_cap_unsubsidised
+                            if private and subsidy == 0.0
+                            else None
+                        ),
                     )
                 )
                 gross_total += state.monthly_gross[index]
@@ -443,7 +554,7 @@ class GermanHousehold(FinancialComponent):
                 continue
 
             # The pension months, and what the year's salary months add up to.
-            retired = 12 - months
+            retired = kinds.count("pension")
             pension = state.monthly_pensions[index]
             if private:
                 fund_subsidy = pension_subsidy(pension, state.monthly_premiums[index], system)
@@ -469,6 +580,25 @@ class GermanHousehold(FinancialComponent):
                 retiree = retiree_contributions(pension, system, n_children=self.n_children)
                 pension_terms.append([pension, -retiree.health, -retiree.care])
             working_deductible = 0.0 if deductible is None else deductible
+            year_deductible = (
+                working_deductible / 12.0 * months + retired_deductible / 12.0 * retired
+            )
+            vorsorge_cap = None
+            if unpaid > 0 and private:
+                # No one pays toward the premium in an unpaid month.
+                year_deductible += (
+                    private_deductible(
+                        state.monthly_premiums[index],
+                        state.monthly_care_premiums[index],
+                        earner.private_health.deductible_share,
+                        system,
+                        subsidy=0.0,
+                    )
+                    / 12.0
+                    * unpaid
+                )
+                if unpaid == 12:
+                    vorsorge_cap = system.other_vorsorge_cap_unsubsidised
             figures.append(
                 EarnerFigures(
                     yearly_gross=state.monthly_gross[index] * months,
@@ -478,12 +608,11 @@ class GermanHousehold(FinancialComponent):
                         health=social.health / 12.0 * months,
                         care=social.care / 12.0 * months,
                     ),
-                    private_deductible=(
-                        working_deductible / 12.0 * months + retired_deductible / 12.0 * retired
-                    ),
+                    private_deductible=year_deductible,
                     pension=pension * retired,
                     retiree_health=retiree.health * retired,
                     retiree_care=retiree.care * retired,
+                    vorsorge_cap=vorsorge_cap,
                 )
             )
             gross_total += state.monthly_gross[index] / 12.0 * months
@@ -493,10 +622,11 @@ class GermanHousehold(FinancialComponent):
             social_total += social.total / 12.0 * months
             social_total += (retiree.health + retiree.care) * retired
         nets = []
+        terms_of = {"salary": salary_terms, "unpaid": unpaid_terms, "pension": pension_terms}
         for month in range(12):
             net = 0.0
-            for months, salary, pension_month in zip(months_worked, salary_terms, pension_terms):
-                for term in salary if month < months else pension_month:
+            for index, kinds in enumerate(month_kinds):
+                for term in terms_of[kinds[month]][index]:
                     net += term
             net += self.n_children * system.child_benefit_monthly
             nets.append(net)
@@ -523,6 +653,8 @@ class GermanHousehold(FinancialComponent):
         state.yearly_rental_result = 0.0
         state.yearly_basisrente_deduction = 0.0
         state.yearly_pension_income = 0.0
+        state.yearly_altersvorsorge_deduction = 0.0
+        state.yearly_capital_tax_refund = 0.0
         state.figures = figures
 
     def year_begin(self, state: HouseholdState, ctx: YearContext) -> None:
@@ -555,7 +687,13 @@ class GermanHousehold(FinancialComponent):
         earner also draws the statutory one, the two are one person's
         pensions and share one 102 EUR allowance.
         """
-        if not (ctx.taxable_incomes or ctx.basisrente_contributions or ctx.pension_incomes):
+        if not (
+            ctx.taxable_incomes
+            or ctx.basisrente_contributions
+            or ctx.pension_incomes
+            or ctx.altersvorsorge
+            or ctx.capital_incomes
+        ):
             return
         rental = 0.0
         for amount in ctx.taxable_incomes:
@@ -578,20 +716,63 @@ class GermanHousehold(FinancialComponent):
             state.yearly_basisrente_deduction = basisrente_deduction(
                 figures, system, joint=self.joint, contributions=contributions
             )
-        assessment = assessed_tax(
-            taxable_income(
-                figures,
-                system,
-                joint=self.joint,
-                other_income=rental,
-                pension_income=leibrente,
-                basisrente_contributions=contributions,
-            ),
+        # Unclipped: deductions the income could not absorb still count
+        # against whatever joins it below.
+        raw = taxable_income(
+            figures,
             system,
             joint=self.joint,
-            n_children=self.n_children,
+            other_income=rental,
+            pension_income=leibrente,
+            basisrente_contributions=contributions,
+            clipped=False,
         )
+        zve = max(raw, 0.0)
+        assessment = assessed_tax(zve, system, joint=self.joint, n_children=self.n_children)
+        addback = 0.0
+        if ctx.altersvorsorge:
+            # §10a: the deduction counts only where it beats the Zulage, and
+            # then the Zulage — paid into the contract — is added to the tax.
+            deduction = 0.0
+            allowance = 0.0
+            for deductible, zulage in ctx.altersvorsorge:
+                deduction += deductible
+                allowance += zulage
+            favoured = assessed_tax(
+                max(raw - deduction, 0.0),
+                system,
+                joint=self.joint,
+                n_children=self.n_children,
+                addback=allowance,
+            )
+            if favoured.income_tax < assessment.income_tax:
+                assessment = favoured
+                state.yearly_altersvorsorge_deduction = deduction
+                raw -= deduction
+                addback = allowance
         state.yearly_assessed = assessment.total
+        if ctx.capital_incomes:
+            # Capital income was taxed at source. The Sparer-Pauschbetrag
+            # frees the first of it, and the rest is taxed with the other
+            # income where that costs less than the flat rate (§32d Abs. 6);
+            # the excess withholding lowers what the assessment asks for.
+            taxable = 0.0
+            withheld = 0.0
+            for amount, tax in ctx.capital_incomes:
+                taxable += amount
+                withheld += tax
+            charged = max(taxable - system.saver_allowance * (2.0 if self.joint else 1.0), 0.0)
+            flat = withheld * charged / taxable if taxable > 0.0 else 0.0
+            with_capital = assessed_tax(
+                max(raw + charged, 0.0),
+                system,
+                joint=self.joint,
+                n_children=self.n_children,
+                addback=addback,
+            )
+            owed = min(flat, with_capital.total - assessment.total)
+            state.yearly_capital_tax_refund = withheld - owed
+            state.yearly_assessed = assessment.total - state.yearly_capital_tax_refund
 
     def _schedule_prepayments(self, state: HouseholdState) -> None:
         """Next year's Vorauszahlungen, as the Bescheid on this year sets them.
@@ -630,7 +811,7 @@ class GermanHousehold(FinancialComponent):
             if earner.retirement is not None:
                 rate = earner.retirement.yearly_increase_rate
                 if rate is None:
-                    rate = self.tax.yearly_wage_growth
+                    rate = self.tax.yearly_pension_growth
                 state.monthly_pensions[index] *= 1.0 + rate
         state.year_index += 1
 
@@ -653,4 +834,6 @@ class GermanHousehold(FinancialComponent):
             "yearly_rental_result": state.yearly_rental_result,
             "yearly_basisrente_deduction": state.yearly_basisrente_deduction,
             "yearly_pension_income": state.yearly_pension_income,
+            "yearly_altersvorsorge_deduction": state.yearly_altersvorsorge_deduction,
+            "yearly_capital_tax_refund": state.yearly_capital_tax_refund,
         }

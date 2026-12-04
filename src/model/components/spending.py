@@ -84,6 +84,55 @@ class Spending(FinancialComponent):
 
 
 @dataclass(slots=True)
+class OneOffSpendingState:
+    year_amount: float = 0.0
+
+
+@dataclass(frozen=True)
+class OneOffSpending(FinancialComponent):
+    """A single payment out of the household's cash, in one model month.
+
+    `month` counts model months, 1 being January of year 1. The amount is
+    in the euros of that month — nothing inflates it. Reported like
+    `Spending`, as the year's monthly average, so the year it falls in
+    shows a twelfth of it in `monthly_spending`.
+    """
+
+    default_name = "one_off"
+    cardinality = Cardinality.MULTI
+    report_kind = "spending"
+
+    amount: float = 0.0
+    month: int = 1
+    name: str | None = None
+
+    def __post_init__(self) -> None:
+        check_amount(self.amount, "amount")
+        if not isinstance(self.month, int) or isinstance(self.month, bool):
+            raise TypeError("month must be an int")
+        if self.month < 1:
+            raise ValueError("month must be >= 1")
+
+    def open(self, ctx: SetupContext) -> OneOffSpendingState:
+        return OneOffSpendingState()
+
+    def year_begin(self, state: OneOffSpendingState, ctx: YearContext) -> None:
+        state.year_amount = 0.0
+
+    def cash_flows(self, state: OneOffSpendingState, ctx: MonthContext) -> Sequence[CashFlow]:
+        if 12 * (ctx.year - 1) + ctx.month == self.month:
+            state.year_amount = self.amount
+            return (CashFlow(CashPhase.SPENDING, -self.amount),)
+        return ()
+
+    def report(self, state: OneOffSpendingState, ctx: YearContext) -> dict[str, float]:
+        return {"monthly_amount": state.year_amount / 12.0}
+
+    def report_initial(self, state: OneOffSpendingState) -> dict[str, float]:
+        return {"monthly_amount": 0.0}
+
+
+@dataclass(slots=True)
 class RentState:
     monthly_amount: float
 

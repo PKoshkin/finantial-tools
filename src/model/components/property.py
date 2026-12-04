@@ -36,6 +36,14 @@ class Mortgage:
     `refinancing_years` (the end of a Zinsbindung), and stops entirely once the
     loan is repaid.
 
+    `refinancing_interest_rate` is what the follow-up loan costs: from the
+    first refinancing on the debt runs at that rate instead. The instalment
+    then stays what it was — the usual Anschlussfinanzierung at an unchanged
+    Rate — so a higher rate stretches the loan and a lower one shortens it;
+    only an instalment that no longer covers the interest is set anew, to
+    the interest plus the initial Tilgung on what is still owed. None keeps
+    the original rate for the whole term.
+
     `compounding` says how `interest_rate` accrues month to month. A Sollzins
     is a nominal rate with monthly accrual, so the default is `NOMINAL`: 3.8%
     a year costs 3.8%/12 a month and works out to 3.867% effective, which is
@@ -53,6 +61,7 @@ class Mortgage:
     refinancing_years: int = 0  # 0 -> the annuity is never recomputed
     sondertilgung_yearly_rate: float = 0.0  # % of the ORIGINAL loan per year
     compounding: Compounding = Compounding.NOMINAL
+    refinancing_interest_rate: float | None = None  # the Sollzins after the Zinsbindung
 
     def __post_init__(self) -> None:
         if not isinstance(self.refinancing_years, int) or isinstance(
@@ -72,23 +81,32 @@ class Mortgage:
         if not 0.0 <= self.down_payment_rate <= 1.0:
             raise ValueError("down_payment_rate must be within [0, 1]")
         check_compounding(self.compounding)
+        if self.refinancing_interest_rate is not None:
+            check_amount(self.refinancing_interest_rate, "refinancing_interest_rate")
+            if self.refinancing_years == 0:
+                raise ValueError("refinancing_interest_rate needs refinancing_years > 0")
 
-    def annuity_payment(self, loan: float) -> float:
+    def annuity_payment(self, loan: float, interest_rate: float | None = None) -> float:
         """Monthly payment servicing `loan` at this mortgage's rates.
 
         Interest plus the initial Tilgung. The nominal branch is written as the
         single expression the pinned figures were computed with — splitting it
-        into two terms would change the last bits.
+        into two terms would change the last bits. `interest_rate` overrides
+        the mortgage's own, for a loan that has been refinanced.
         """
         if loan <= 0:
             return 0.0
+        if interest_rate is None:
+            interest_rate = self.interest_rate
         if self.compounding is Compounding.NOMINAL:
-            return loan * (self.interest_rate + self.yearly_repayment_rate) / 12.0
-        return self.monthly_interest(loan) + loan * self.yearly_repayment_rate / 12.0
+            return loan * (interest_rate + self.yearly_repayment_rate) / 12.0
+        return self.monthly_interest(loan, interest_rate) + loan * self.yearly_repayment_rate / 12.0
 
-    def monthly_interest(self, loan: float) -> float:
+    def monthly_interest(self, loan: float, interest_rate: float | None = None) -> float:
         """Interest accrued on `loan` over one month."""
-        return self.compounding.monthly_charge(loan, self.interest_rate)
+        if interest_rate is None:
+            interest_rate = self.interest_rate
+        return self.compounding.monthly_charge(loan, interest_rate)
 
 
 @dataclass(frozen=True)
@@ -166,6 +184,30 @@ class RentalTaxation:
         return self.afa_rate
 
 
+@dataclass(frozen=True)
+class OneOffCost:
+    """A single large expense on a rental flat, in the euros of its year.
+
+    A Sonderumlage for the roof or the heating, a refurbishment between
+    tenants: paid in January of model year `year`. `deductible` says whether
+    it is Erhaltungsaufwand, deducted in full in the year it is paid (the
+    default), or money that deducts nothing.
+    """
+
+    year: int
+    amount: float
+    deductible: bool = True
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.year, int) or isinstance(self.year, bool):
+            raise TypeError("year must be an int")
+        if self.year < 1:
+            raise ValueError("year must be >= 1")
+        check_amount(self.amount, "amount")
+        if not isinstance(self.deductible, bool):
+            raise TypeError("deductible must be a bool")
+
+
 @dataclass(slots=True)
 class PropertyState:
     loan: float
@@ -188,6 +230,7 @@ class PropertyState:
     cumulative_afa: float = 0.0
     year_taxable_result: float = 0.0
     cumulative_cashflow: float = 0.0
+    interest_rate: float | None = None  # set once the loan has been refinanced at another rate
 
 
 class _PropertyBase(FinancialComponent):
@@ -238,7 +281,7 @@ class _PropertyBase(FinancialComponent):
     def _initial_rental_income(self) -> float:
         return 0.0
 
-    def _rental_increase_rate(self) -> float:
+    def _rental_increase_rate(self, year: int) -> float:
         return 0.0
 
     # --- t = 0 ---
@@ -282,7 +325,7 @@ class _PropertyBase(FinancialComponent):
 
     def month_begin(self, state: PropertyState, ctx: MonthContext) -> None:
         if self.mortgage is not None and state.loan > 0:
-            interest = self.mortgage.monthly_interest(state.loan)
+            interest = self.mortgage.monthly_interest(state.loan, state.interest_rate)
             principal = min(state.payment - interest, state.loan)
             payment = interest + principal
             state.loan -= principal
@@ -327,13 +370,21 @@ class _PropertyBase(FinancialComponent):
         state.cumulative_interest += state.year_interest
 
     def year_grow(self, state: PropertyState, ctx: YearContext) -> None:
-        state.monthly_rental_income *= 1.0 + self._rental_increase_rate()
+        state.monthly_rental_income *= 1.0 + self._rental_increase_rate(ctx.year)
 
     def year_refinance(self, state: PropertyState, ctx: YearContext) -> None:
         if self.mortgage is None or state.loan <= 0:
             return
         if self.mortgage.refinancing_years > 0 and ctx.year % self.mortgage.refinancing_years == 0:
-            state.payment = self.mortgage.annuity_payment(state.loan)
+            new_rate = self.mortgage.refinancing_interest_rate
+            if new_rate is None:
+                state.payment = self.mortgage.annuity_payment(state.loan)
+                return
+            # The follow-up loan: another rate, the same instalment — unless
+            # that no longer pays the interest.
+            state.interest_rate = new_rate
+            if state.payment <= self.mortgage.monthly_interest(state.loan, new_rate):
+                state.payment = self.mortgage.annuity_payment(state.loan, new_rate)
 
     # --- reporting ---
     def report(self, state: PropertyState, ctx: YearContext) -> dict[str, float]:
@@ -396,6 +447,12 @@ class InvestmentProperty(_PropertyBase):
     into the model's `GermanHousehold`. A vacancy reduces the collected rent
     and with it the taxable result — unlike the planning calculators that
     book the Mietausfall as a non-deductible reserve on top of full rent.
+
+    `rental_increase_steps` overrides the yearly rent increase for the first
+    years: `((6, 0.025),)` raises the rent by 2.5% at the end of each of the
+    years 1 to 6 and by `yearly_rental_income_increase_rate` afterwards — a
+    Staffelmiete that runs out. `one_off_costs` are single large expenses
+    in named years (see `OneOffCost`).
     """
 
     default_name = "flat"
@@ -409,11 +466,29 @@ class InvestmentProperty(_PropertyBase):
     operating_costs: OperatingCosts | None = None
     vacancy_rate: float = 0.0
     taxation: RentalTaxation | None = None
+    rental_increase_steps: tuple[tuple[int, float], ...] = ()
+    one_off_costs: tuple[OneOffCost, ...] = ()
     name: str | None = None
 
     def __post_init__(self) -> None:
         self._validate()
         check_amount(self.monthly_rental_income, "monthly_rental_income")
+        object.__setattr__(
+            self, "rental_increase_steps", tuple(tuple(step) for step in self.rental_increase_steps)
+        )
+        for step in self.rental_increase_steps:
+            if len(step) != 2 or not isinstance(step[0], int) or isinstance(step[0], bool):
+                raise TypeError("rental_increase_steps must hold (last_year, rate) pairs")
+            if step[0] < 1:
+                raise ValueError("rental_increase_steps: last_year must be >= 1")
+            check_growth_rate(step[1], "rental_increase_steps rate")
+        last_years = [step[0] for step in self.rental_increase_steps]
+        if last_years != sorted(set(last_years)):
+            raise ValueError("rental_increase_steps must be in ascending order of last_year")
+        object.__setattr__(self, "one_off_costs", tuple(self.one_off_costs))
+        for cost in self.one_off_costs:
+            if not isinstance(cost, OneOffCost):
+                raise TypeError("one_off_costs must contain OneOffCost objects")
         check_growth_rate(
             self.yearly_rental_income_increase_rate, "yearly_rental_income_increase_rate"
         )
@@ -462,8 +537,19 @@ class InvestmentProperty(_PropertyBase):
     def _initial_rental_income(self) -> float:
         return self.monthly_rental_income
 
-    def _rental_increase_rate(self) -> float:
+    def _rental_increase_rate(self, year: int) -> float:
+        for last_year, rate in self.rental_increase_steps:
+            if year <= last_year:
+                return rate
         return self.yearly_rental_income_increase_rate
+
+    def _one_off(self, year: int, *, deductible_only: bool = False) -> float:
+        """The one-off costs of model year `year`, summed in list order."""
+        total = 0.0
+        for cost in self.one_off_costs:
+            if cost.year == year and (cost.deductible or not deductible_only):
+                total += cost.amount
+        return total
 
     def _effective_rent(self, state: PropertyState) -> float:
         # `x * 1.0 == x` exactly in IEEE 754, so a zero vacancy is bit-safe.
@@ -500,6 +586,10 @@ class InvestmentProperty(_PropertyBase):
                     -(state.monthly_deductible_costs + state.monthly_own_reserve),
                 ),
             )
+        if self.one_off_costs and ctx.month == 1:
+            one_off = self._one_off(ctx.year)
+            if one_off > 0.0:
+                flows.append(CashFlow(CashPhase.OPERATING_COSTS, -one_off))
         return tuple(flows)
 
     def year_settle(self, state: PropertyState, ctx: YearContext) -> None:
@@ -512,6 +602,8 @@ class InvestmentProperty(_PropertyBase):
             - state.year_mortgage_paid
             - state.yearly_sondertilgung
         )
+        if self.one_off_costs:
+            state.cumulative_cashflow -= self._one_off(ctx.year)
         if self.taxation is not None:
             state.year_taxable_result = (
                 12.0 * self._effective_rent(state)
@@ -519,6 +611,8 @@ class InvestmentProperty(_PropertyBase):
                 - state.year_interest
                 - 12.0 * state.monthly_afa
             )
+            if self.one_off_costs:
+                state.year_taxable_result -= self._one_off(ctx.year, deductible_only=True)
             state.cumulative_afa += 12.0 * state.monthly_afa
             ctx.add_taxable_income(state.year_taxable_result)
 

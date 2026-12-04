@@ -40,7 +40,30 @@ from dataclasses import dataclass, replace
 from typing import Sequence
 
 BASE_YEAR = 2026  # the year TaxSystem's defaults are enacted for: model year 1
-RENTENWERT = 40.79  # aktueller Rentenwert from 1 July 2025, in force at the model start
+# The aktueller Rentenwert from 1 July 2025, in force at the model start in
+# January 2026, and the one from 1 July 2026. A Renteninformation is stated at
+# the value in force when it is issued. Neither is the right base for a model
+# that raises pensions each January: see `model_rentenwert`.
+RENTENWERT = 40.79
+RENTENWERT_JULY_2026 = 42.52
+
+
+def model_rentenwert(yearly_growth: float) -> float:
+    """The Rentenwert to value Entgeltpunkte with in a model that raises pensions each January.
+
+    The real Rentenwert is 40.79 EUR to June 2026 and 42.52 EUR from July,
+    then rises by `yearly_growth` every July. The model raises a pension at
+    the turn of each year instead (`Retirement`), so its figure for model
+    year 1 is chosen to make every calendar year from 2027 on pay what the
+    July steps pay on average: 42.52 × (1 + g/2) / (1 + g), 42.10 EUR at 2%
+    and 41.94 EUR at 2.8%. Only 2026 comes out 1% too high (its real average
+    is 41.655 EUR), a year in which no pension modelled here is paid. Taken
+    as the base instead, 40.79 EUR pays about 3% too little in every later
+    year, the 2026 average about 1% too little, and 42.52 EUR g/2 too much.
+    """
+    if yearly_growth <= -1.0:
+        raise ValueError("yearly_growth must be > -1")
+    return RENTENWERT_JULY_2026 * (1.0 + yearly_growth / 2.0) / (1.0 + yearly_growth)
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,6 +83,29 @@ class TaxSystem:
     follow lagged wage growth by decree (`yearly_wage_growth`). Contribution
     *rates* are kept flat. The 45% border has been frozen at 277,826 EUR
     since 2022 as an explicit political choice, hence its own flag.
+
+    The default `yearly_threshold_growth` of 2% is the inflation the analyses
+    run with, so in today's euros the borders and allowances stand still and
+    the same real income pays the same tax every year — but only while the
+    model's inflation is 2% too. Until 04.12.2026 the default was 2.5%, half
+    a point above prices, which let the borders creep up in today's euros by
+    a fifth over 37 years and taxed the same real income less every year.
+    What the law fixes in euros does not drift at all and shrinks in today's
+    euros: the 1,900 EUR bucket, the Pauschbeträge marked below, the
+    Vorauszahlungen minimums, and the Altersvorsorgezulage.
+
+    The Rentenwert has a third rate, `yearly_pension_growth`. The
+    Rentenanpassung follows wages, but the Haltelinie holds the
+    Sicherungsniveau at 48% only to the adjustment of July 2031; after it the
+    Nachhaltigkeitsfaktor damps the increases again. The default, 2% a year,
+    lets pensions only keep up with prices: at the model's inflation of 2%
+    (and only then) a pension valued at `model_rentenwert` keeps its value in
+    today's euros. Against wages at 3.3% that is a Sicherungsniveau falling by
+    1.3% of itself a year, below the 48% the law holds to 2031, to about 30%
+    in 2063. That is the cautious reading; the Rentenversicherungsbericht
+    2026's model calculation is higher — pensions +46.2% to 2040, about 2.8%
+    a year, the Sicherungsniveau down to 46.4% in 2040 — and 0.028
+    reproduces it.
     """
 
     # --- §32a tariff corner points ---------------------------------------
@@ -84,14 +130,17 @@ class TaxSystem:
     bbg_pension: float = 101_400.0  # Beitragsbemessungsgrenze RV/AV, yearly
     bbg_health: float = 69_750.0  # Beitragsbemessungsgrenze KV/PV, yearly
     bbg_knappschaft: float = 124_800.0  # knappschaftliche RV, yearly; sets the §10 Abs. 3 cap
+    average_pay: float = 51_944.0  # Durchschnittsentgelt (Anlage 1 SGB VI), provisional for 2026
 
     # --- assessment deductions -------------------------------------------
     employee_allowance: float = 1_230.0  # Arbeitnehmer-Pauschbetrag, per earner
     special_expenses_allowance: float = 36.0  # Sonderausgaben-Pauschbetrag, doubled jointly
     krankengeld_reduction: float = 0.04  # deductible health contribution is 96%
     other_vorsorge_cap: float = 1_900.0  # §10 Abs. 4 bucket; fixed by law, does not drift
+    other_vorsorge_cap_unsubsidised: float = 2_800.0  # the same bucket with no one paying toward the premium
     knappschaft_rv_rate: float = 0.247  # its contribution rate; the cap is this times its BBG
     pension_allowance: float = 102.0  # Werbungskosten-Pauschbetrag on pensions; does not drift
+    saver_allowance: float = 1_000.0  # Sparer-Pauschbetrag (§20 Abs. 9), per person; does not drift
 
     # --- Solidaritätszuschlag ---------------------------------------------
     soli_rate: float = 0.055
@@ -110,8 +159,9 @@ class TaxSystem:
     class5_thresholds: tuple[float, float, float] = (14_071.0, 34_939.0, 222_260.0)
 
     # --- inertia ------------------------------------------------------------
-    yearly_threshold_growth: float = 0.025
+    yearly_threshold_growth: float = 0.02  # the tariff borders, with prices (2.5% until 04.12.2026)
     yearly_wage_growth: float = 0.033
+    yearly_pension_growth: float = 0.02  # the Rentenwert, with prices; 0.028: Rentenversicherungsbericht 2026
     rich_threshold_frozen: bool = True
 
     def __post_init__(self) -> None:
@@ -131,9 +181,9 @@ class TaxSystem:
         re-rounded to full euros: the statutory flooring of income and tax is
         what carries the integer character, not the borders themselves.
 
-        With the 45% border frozen, the 42% border drifts past it 56 years
-        on and the tariff stops being one; that raises, and a horizon that
-        long — a whole life, retirement included — needs
+        With the 45% border frozen, the 42% border drifts past it 70 years
+        on (at the default 2%) and the tariff stops being one; that raises,
+        and a horizon that long — a whole life, retirement included — needs
         `rich_threshold_frozen=False`.
         """
         if years_from_base == 0:
@@ -157,6 +207,7 @@ class TaxSystem:
             bbg_pension=self.bbg_pension * w,
             bbg_health=self.bbg_health * w,
             bbg_knappschaft=self.bbg_knappschaft * w,
+            average_pay=self.average_pay * w,
             employee_allowance=self.employee_allowance * t,
             special_expenses_allowance=self.special_expenses_allowance * t,
             soli_allowance=self.soli_allowance * t,
@@ -165,7 +216,8 @@ class TaxSystem:
             class5_thresholds=(
                 self.class5_thresholds[0] * t,
                 self.class5_thresholds[1] * t,
-                self.class5_thresholds[2] * t,
+                # 80% of the 45% border: frozen with it, or drifting with it.
+                self.class5_thresholds[2] * (1.0 if self.rich_threshold_frozen else t),
             ),
         )
 
@@ -340,16 +392,27 @@ def employer_contributions(
 
 
 def private_subsidy(
-    monthly_premium: float, monthly_care_premium: float, system: TaxSystem
+    monthly_premium: float,
+    monthly_care_premium: float,
+    system: TaxSystem,
+    *,
+    monthly_gross: float | None = None,
 ) -> float:
     """The employer's tax-free monthly subsidy toward a private premium.
 
-    Half of each premium, capped at half of the maximum statutory
-    contribution — both caps are derived from the health ceiling, so they
-    drift together with it (2026: 508.59 EUR health, 104.63 EUR care).
+    Half of each premium, capped at what the employer would pay for a
+    statutorily insured employee on the same wage (§257 Abs. 2 SGB V, §61
+    SGB XI): half the contribution on the wage up to the health ceiling —
+    both caps are derived from that ceiling, so they drift together with
+    it (2026: 508.59 EUR health, 104.63 EUR care at or above it).
+    `monthly_gross=None` takes the wage to be at the ceiling, which anyone
+    newly entitled to private insurance is.
     """
-    health_cap = 0.5 * (system.kv_base_rate + system.kv_extra_rate) * system.bbg_health / 12.0
-    care_cap = system.pv_rate / 2.0 * system.bbg_health / 12.0
+    base = system.bbg_health
+    if monthly_gross is not None and monthly_gross * 12.0 < system.bbg_health:
+        base = monthly_gross * 12.0
+    health_cap = 0.5 * (system.kv_base_rate + system.kv_extra_rate) * base / 12.0
+    care_cap = system.pv_rate / 2.0 * base / 12.0
     return min(0.5 * monthly_premium, health_cap) + min(
         0.5 * monthly_care_premium, care_cap
     )
@@ -362,6 +425,7 @@ def private_deductible(
     system: TaxSystem,
     *,
     subsidy: float | None = None,
+    monthly_gross: float | None = None,
 ) -> float:
     """The yearly deductible part of a private premium (§10 Abs. 1 Nr. 3).
 
@@ -374,7 +438,9 @@ def private_deductible(
     employer's: in retirement the pension fund's `pension_subsidy`.
     """
     if subsidy is None:
-        subsidy = private_subsidy(monthly_premium, monthly_care_premium, system)
+        subsidy = private_subsidy(
+            monthly_premium, monthly_care_premium, system, monthly_gross=monthly_gross
+        )
     deductible = (
         deductible_share * monthly_premium + monthly_care_premium - subsidy
     ) * 12.0
@@ -419,6 +485,17 @@ def pension_subsidy(monthly_pension: float, monthly_premium: float, system: TaxS
     )
 
 
+def entgeltpunkte(yearly_gross: float, system: TaxSystem) -> float:
+    """The Entgeltpunkte a year's wage earns (§70 SGB VI).
+
+    The contribution-liable wage — capped at the pension ceiling — over the
+    year's Durchschnittsentgelt: one point for an average wage, 1.95 at
+    most in 2026. With the ceiling and the average both drifting with
+    wages, a salary that keeps pace earns the same points every year.
+    """
+    return min(yearly_gross, system.bbg_pension) / system.average_pay
+
+
 def besteuerungsanteil(start_year: int) -> float:
     """The taxable share of a pension starting in `start_year` (§22 Nr. 1 S. 3 a aa).
 
@@ -454,6 +531,11 @@ class EarnerFigures:
     `private_deductible`. A year in which the earner retires carries both
     halves: the salary months in `yearly_gross` and `social`, the pension
     months here.
+
+    `vorsorge_cap` is the person's own §10 Abs. 4 bucket for "sonstige
+    Vorsorgeaufwendungen": 1,900 EUR for anyone whose premium someone else
+    pays toward (an employer, the pension fund), which is the default, and
+    2,800 EUR for a year without any such subsidy.
     """
 
     yearly_gross: float
@@ -462,6 +544,7 @@ class EarnerFigures:
     pension: float = 0.0
     retiree_health: float = 0.0
     retiree_care: float = 0.0
+    vorsorge_cap: float | None = None  # this person's §10 Abs. 4 bucket; None is the subsidised 1,900
 
 
 def basisrente_cap(system: TaxSystem, *, joint: bool) -> float:
@@ -509,8 +592,14 @@ def taxable_income(
     other_income: float = 0.0,
     pension_income: float = 0.0,
     basisrente_contributions: float = 0.0,
+    clipped: bool = True,
 ) -> float:
     """From gross wages to the zu versteuerndes Einkommen of one tax unit.
+
+    `clipped=False` returns the figure before it is floored at zero — how
+    far the deductions overshoot the income. Nothing is taxed below zero,
+    but income that joins later (fund income under the Günstigerprüfung)
+    is first set against that overshoot.
 
     Per earner: the Arbeitnehmer-Pauschbetrag (never below zero income),
     the full pension contribution (100% deductible since 2023), 96% of the
@@ -544,6 +633,14 @@ def taxable_income(
     leaves it room. Other bucket dwellers (Krankentagegeld and comfort
     premium shares, liability insurance) are not modelled: the unemployment
     contribution alone fills whatever room a real wage leaves.
+
+    Jointly assessed spouses share one bucket, the sum of their two (§10
+    Abs. 4 S. 3): one spouse's unused room takes the other's unemployment
+    contribution, and a premium above one spouse's own bucket uses up the
+    other's room. With two alike earners that is the same figure as two
+    separate buckets; it differs once one of them pays a whole premium
+    alone, as on parental leave. A spouse who is not listed as an earner
+    brings the subsidised 1,900 EUR bucket all the same.
     """
     zve = 0.0
     for earner in earners:
@@ -554,6 +651,10 @@ def taxable_income(
     for earner in earners:
         if earner.pension > 0.0:
             zve += max(earner.pension - system.pension_allowance, 0.0)
+    separately = 0.0
+    joint_basis = 0.0
+    joint_other = 0.0
+    joint_cap = 0.0
     for earner in earners:
         zve -= earner.social.pension
         zve -= earner.social.health * (1.0 - system.krankengeld_reduction)
@@ -568,15 +669,29 @@ def taxable_income(
             + earner.retiree_health
             + earner.retiree_care
         )
-        room = system.other_vorsorge_cap - basis
+        cap = system.other_vorsorge_cap if earner.vorsorge_cap is None else earner.vorsorge_cap
+        room = cap - basis
         if room > 0.0:
-            zve -= min(earner.social.unemployment, room)
+            deducted = min(earner.social.unemployment, room)
+            zve -= deducted
+            separately += deducted
+        joint_basis += basis
+        joint_other += earner.social.unemployment
+        joint_cap += cap
+    if joint:
+        # One bucket for both spouses. Applied as a correction to the two
+        # separate ones, so that two alike earners keep their figures to the bit.
+        if len(earners) == 1:
+            joint_cap += system.other_vorsorge_cap  # the spouse who is not listed
+        together = min(joint_other, max(joint_cap - joint_basis, 0.0))
+        if abs(together - separately) > 1e-9:
+            zve -= together - separately
     if basisrente_contributions > 0.0:
         zve -= basisrente_deduction(
             earners, system, joint=joint, contributions=basisrente_contributions
         )
     zve -= system.special_expenses_allowance * (2.0 if joint else 1.0)
-    return max(zve, 0.0)
+    return max(zve, 0.0) if clipped else zve
 
 
 @dataclass(frozen=True, slots=True)
@@ -592,7 +707,7 @@ class TaxAmounts:
 
 
 def assessed_tax(
-    zve: float, system: TaxSystem, *, joint: bool, n_children: int
+    zve: float, system: TaxSystem, *, joint: bool, n_children: int, addback: float = 0.0
 ) -> TaxAmounts:
     """The tax a Veranlagung settles on, Günstigerprüfung included.
 
@@ -601,6 +716,10 @@ def assessed_tax(
     Kindergeld is added back to the tax (§31 EStG), so the assessed amount
     stays comparable to the withheld one. The Soli base always uses the
     child-reduced tax (§51a), whoever won.
+
+    `addback` is an Altersvorsorgezulage the §10a deduction was granted
+    against: the tax is raised by it (§10a Abs. 2, §2 Abs. 6 S. 2), and the
+    Soli is charged on the raised amount.
     """
     tariff = splitting_tax if joint else income_tax
     base = tariff(zve, system)
@@ -611,8 +730,8 @@ def assessed_tax(
     else:
         tax = base
     return TaxAmounts(
-        income_tax=tax,
-        solidarity=solidarity_surcharge(reduced, system, joint=joint),
+        income_tax=tax + addback,
+        solidarity=solidarity_surcharge(reduced + addback, system, joint=joint),
     )
 
 
@@ -670,24 +789,42 @@ def _vorsorgepauschale(
     return pauschale
 
 
-def _class_five_tax(base: float, system: TaxSystem) -> float:
-    """Steuerklasse V per §39b Abs. 2 Satz 7: the doubled-difference formula.
+def _doubled_difference(base: float, system: TaxSystem) -> float:
+    """UP5-6 of the Programmablaufplan: twice the tariff's rise around `base`.
 
-    At least 14% of the base; the part above the first tier is capped at the
-    top rate, which from the second tier onward *is* the marginal rate, and
-    the rich rate takes over above the third.
+    The tax on 1.25 times the base less the tax on 0.75 times it, doubled —
+    the marginal burden the second income of a couple carries — and at
+    least the entry rate on the whole base.
+    """
+    doubled = 2.0 * (income_tax(1.25 * base, system) - income_tax(0.75 * base, system))
+    return max(doubled, float(math.floor(system.entry_rate * base)))
+
+
+def _class_five_tax(base: float, system: TaxSystem) -> float:
+    """Steuerklasse V per §39b Abs. 2 Satz 7, as the Programmablaufplan runs it (MST5-6).
+
+    Up to the first tier the doubled difference. Between the first two
+    tiers the doubled difference again, but no more than the tax at the
+    first tier plus the top rate on what lies above it. Above the second
+    tier the tax *at* that tier plus the top rate on the excess, and the
+    rich rate takes over above the third. The cap is on the part above a
+    tier and comes on top of the tax at the tier — not a cap on the whole.
     """
     first, second, third = system.class5_thresholds
-    if base > third:
-        return float(
-            math.floor(system.top_rate * (third - first) + system.rich_rate * (base - third))
-        )
     if base > second:
-        return float(math.floor(system.top_rate * (base - first)))
-    doubled = 2.0 * (income_tax(1.25 * base, system) - income_tax(0.75 * base, system))
-    tax = max(doubled, math.floor(system.entry_rate * base))
+        tax = _doubled_difference(second, system)
+        if base > third:
+            tax += math.floor(system.top_rate * (third - second))
+            tax += math.floor(system.rich_rate * (base - third))
+        else:
+            tax += math.floor(system.top_rate * (base - second))
+        return float(tax)
+    tax = _doubled_difference(base, system)
     if base > first:
-        tax = min(tax, system.top_rate * (base - first))
+        capped = _doubled_difference(first, system) + math.floor(
+            system.top_rate * (base - first)
+        )
+        tax = min(tax, capped)
     return float(math.floor(tax))
 
 
@@ -705,8 +842,9 @@ def withholding(
     withheld at source, i.e. the cash timing until the refund. Class III
     applies the splitting tariff (the other spouse is presumed incomeless),
     IV and I the basic tariff, V the doubled-difference formula. For the
-    Soli base, classes I/III/IV carry the child allowances (as the ELStAM
-    do); class V carries none.
+    Soli base, classes I and III carry the whole child allowance per child
+    and class IV half of it — each spouse's ELStAM hold half a
+    Kinderfreibetrag there (§3 Abs. 2a SolzG) — while class V carries none.
     """
     if tax_class not in ("I", "III", "IV", "V"):
         raise ValueError(f"unknown tax class: {tax_class!r}")
@@ -722,7 +860,8 @@ def withholding(
     else:
         tax = income_tax(base, system)
     if n_children > 0 and tax_class != "V":
-        reduced_base = max(base - n_children * system.child_allowance, 0.0)
+        per_child = system.child_allowance / 2.0 if tax_class == "IV" else system.child_allowance
+        reduced_base = max(base - n_children * per_child, 0.0)
         if tax_class == "III":
             tax_for_soli = splitting_tax(reduced_base, system)
         else:
@@ -832,9 +971,18 @@ def employee_year(
     employer_social = employer_contributions(yearly_gross, system, private_health=private)
     if private:
         deductible = private_deductible(
-            monthly_premium, monthly_care_premium, deductible_share, system
+            monthly_premium,
+            monthly_care_premium,
+            deductible_share,
+            system,
+            monthly_gross=yearly_gross / 12.0,
         )
-        subsidy = private_subsidy(monthly_premium, monthly_care_premium, system) * 12.0
+        subsidy = (
+            private_subsidy(
+                monthly_premium, monthly_care_premium, system, monthly_gross=yearly_gross / 12.0
+            )
+            * 12.0
+        )
         premium = (monthly_premium + monthly_care_premium) * 12.0
         rebate = monthly_rebate * 12.0
     else:
