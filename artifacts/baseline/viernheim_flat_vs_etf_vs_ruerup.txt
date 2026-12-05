@@ -70,38 +70,38 @@ Lead on day one: €-68,479 — the fees and the 3% a sale would cost
              rent costs interest     AfA taxable result tax effect  \
 year                                                                 
 1 (2026)   €2,228  €411   €1,647  €3,094       €-32,554    €14,774   
-2 (2027)   €2,283  €419   €1,624  €3,094       €-31,664    €14,511   
-3 (2028)   €2,341  €428   €1,601  €3,094       €-30,745    €14,244   
-4 (2029)   €2,399  €436   €1,576  €3,094       €-29,796    €13,970   
-5 (2030)   €2,459  €445   €1,550  €1,346        €-7,842     €3,686   
-6 (2031)   €2,520  €454   €1,523  €1,346        €-6,830     €3,209   
+2 (2027)   €2,283  €419   €1,624  €3,094       €-31,664    €14,549   
+3 (2028)   €2,341  €428   €1,601  €3,094       €-30,745    €14,322   
+4 (2029)   €2,399  €436   €1,576  €3,094       €-29,796    €14,003   
+5 (2030)   €2,459  €445   €1,550  €1,346        €-7,842     €3,684   
+6 (2031)   €2,520  €454   €1,523  €1,346        €-6,830     €3,212   
 8 (2033)   €2,648  €472   €1,465  €1,346        €-4,708     €2,213   
 10 (2035)  €2,782  €491   €1,401  €1,346        €-2,443     €1,148   
 12 (2037)  €2,923  €511   €1,331  €1,346           €-25        €11   
 15 (2040)  €3,148  €542   €1,212  €1,346         €3,911    €-1,840   
-20 (2045)  €3,561  €599     €973  €1,346        €11,410    €-5,364   
-21 (2046)  €3,650  €611     €918  €1,049        €16,632    €-7,817   
-25 (2050)  €4,029  €661     €672      €0        €36,434   €-17,072   
-30 (2055)  €4,559  €730     €290      €0        €46,965   €-21,342   
-38 (2063)  €5,555  €855       €0      €0        €61,661   €-28,806   
+20 (2045)  €3,561  €599     €973  €1,346        €11,410    €-5,362   
+21 (2046)  €3,650  €611     €918  €1,049        €16,632    €-7,566   
+25 (2050)  €4,029  €661     €672      €0        €36,434   €-16,146   
+30 (2055)  €4,559  €730     €290      €0        €46,965   €-20,809   
+38 (2063)  €5,555  €855       €0      €0        €61,661   €-28,980   
 
           cash after tax      loan lead over ETF  
 year                                              
 1 (2026)         €11,195  €417,381      €-47,408  
-2 (2027)         €11,502  €411,492      €-25,731  
-3 (2028)         €11,819  €405,320       €-2,995  
-4 (2029)         €12,145  €398,852       €20,857  
-5 (2030)          €2,476  €392,074       €35,881  
-6 (2031)          €2,630  €384,969       €51,761  
-8 (2033)          €2,945  €369,721       €85,419  
-10 (2035)         €3,260  €352,972      €121,774  
-12 (2037)         €3,575  €334,577      €161,043  
-15 (2040)         €4,046  €303,536      €225,940  
-20 (2045)         €4,807  €241,032      €352,255  
-21 (2046)         €3,279  €226,673      €378,833  
-25 (2050)        €-2,032  €162,006      €470,041  
-30 (2055)          €-774   €62,091      €604,372  
-38 (2063)        €27,587        €0      €878,734  
+2 (2027)         €11,540  €411,492      €-25,693  
+3 (2028)         €11,897  €405,320       €-2,878  
+4 (2029)         €12,178  €398,852       €21,010  
+5 (2030)          €2,473  €392,074       €36,038  
+6 (2031)          €2,632  €384,969       €51,928  
+8 (2033)          €2,945  €369,721       €85,603  
+10 (2035)         €3,260  €352,972      €121,977  
+12 (2037)         €3,575  €334,577      €161,266  
+15 (2040)         €4,046  €303,536      €226,199  
+20 (2045)         €4,809  €241,032      €352,592  
+21 (2046)         €3,531  €226,673      €379,439  
+25 (2050)        €-1,106  €162,006      €474,510  
+30 (2055)          €-241   €62,091      €614,003  
+38 (2063)        €27,413        €0      €895,582  
 [text/html]
 <div>
 <style scoped>
@@ -164,10 +164,10 @@ year
       <td>€1,624</td>
       <td>€3,094</td>
       <td>€-31,664</td>
-      <td>€14,511</td>
-      <td>€11,502</td>
+      <td>€14,549</td>
+      <td>€11,540</td>
       <td>€411,492</td>
-      <td>€-25,731</td>
+      <td>€-25,693</td>
     </tr>
     <tr>
       <th>3 (2028)</th>
@@ -176,10 +176,10 @@ year
       <td>€1,601</td>
       <td>€3,094</td>
       <td>€-30,745</td>
-      <td>€14,244</td>
-      <td>€11,819</td>
+      <td>€14,322</td>
+      <td>€11,897</td>
       <td>€405,320</td>
-      <td>€-2,995</td>
+      <td>€-2,878</td>
     </tr>
     <tr>
       <th>4 (2029)</th>
@@ -188,10 +188,10 @@ year
       <td>€1,576</td>
       <td>€3,094</td>
       <td>€-29,796</td>
-      <td>€13,970</td>
-      <td>€12,145</td>
+      <td>€14,003</td>
+      <td>€12,178</td>
       <td>€398,852</td>
-      <td>€20,857</td>
+      <td>€21,010</td>
     </tr>
     <tr>
       <th>5 (2030)</th>
@@ -200,10 +200,10 @@ year
       <td>€1,550</td>
       <td>€1,346</td>
       <td>€-7,842</td>
-      <td>€3,686</td>
-      <td>€2,476</td>
+      <td>€3,684</td>
+      <td>€2,473</td>
       <td>€392,074</td>
-      <td>€35,881</td>
+      <td>€36,038</td>
     </tr>
     <tr>
       <th>6 (2031)</th>
@@ -212,10 +212,10 @@ year
       <td>€1,523</td>
       <td>€1,346</td>
       <td>€-6,830</td>
-      <td>€3,209</td>
-      <td>€2,630</td>
+      <td>€3,212</td>
+      <td>€2,632</td>
       <td>€384,969</td>
-      <td>€51,761</td>
+      <td>€51,928</td>
     </tr>
     <tr>
       <th>8 (2033)</th>
@@ -227,7 +227,7 @@ year
       <td>€2,213</td>
       <td>€2,945</td>
       <td>€369,721</td>
-      <td>€85,419</td>
+      <td>€85,603</td>
     </tr>
     <tr>
       <th>10 (2035)</th>
@@ -239,7 +239,7 @@ year
       <td>€1,148</td>
       <td>€3,260</td>
       <td>€352,972</td>
-      <td>€121,774</td>
+      <td>€121,977</td>
     </tr>
     <tr>
       <th>12 (2037)</th>
@@ -251,7 +251,7 @@ year
       <td>€11</td>
       <td>€3,575</td>
       <td>€334,577</td>
-      <td>€161,043</td>
+      <td>€161,266</td>
     </tr>
     <tr>
       <th>15 (2040)</th>
@@ -263,7 +263,7 @@ year
       <td>€-1,840</td>
       <td>€4,046</td>
       <td>€303,536</td>
-      <td>€225,940</td>
+      <td>€226,199</td>
     </tr>
     <tr>
       <th>20 (2045)</th>
@@ -272,10 +272,10 @@ year
       <td>€973</td>
       <td>€1,346</td>
       <td>€11,410</td>
-      <td>€-5,364</td>
-      <td>€4,807</td>
+      <td>€-5,362</td>
+      <td>€4,809</td>
       <td>€241,032</td>
-      <td>€352,255</td>
+      <td>€352,592</td>
     </tr>
     <tr>
       <th>21 (2046)</th>
@@ -284,10 +284,10 @@ year
       <td>€918</td>
       <td>€1,049</td>
       <td>€16,632</td>
-      <td>€-7,817</td>
-      <td>€3,279</td>
+      <td>€-7,566</td>
+      <td>€3,531</td>
       <td>€226,673</td>
-      <td>€378,833</td>
+      <td>€379,439</td>
     </tr>
     <tr>
       <th>25 (2050)</th>
@@ -296,10 +296,10 @@ year
       <td>€672</td>
       <td>€0</td>
       <td>€36,434</td>
-      <td>€-17,072</td>
-      <td>€-2,032</td>
+      <td>€-16,146</td>
+      <td>€-1,106</td>
       <td>€162,006</td>
-      <td>€470,041</td>
+      <td>€474,510</td>
     </tr>
     <tr>
       <th>30 (2055)</th>
@@ -308,10 +308,10 @@ year
       <td>€290</td>
       <td>€0</td>
       <td>€46,965</td>
-      <td>€-21,342</td>
-      <td>€-774</td>
+      <td>€-20,809</td>
+      <td>€-241</td>
       <td>€62,091</td>
-      <td>€604,372</td>
+      <td>€614,003</td>
     </tr>
     <tr>
       <th>38 (2063)</th>
@@ -320,10 +320,10 @@ year
       <td>€0</td>
       <td>€0</td>
       <td>€61,661</td>
-      <td>€-28,806</td>
-      <td>€27,587</td>
+      <td>€-28,980</td>
+      <td>€27,413</td>
       <td>€0</td>
-      <td>€878,734</td>
+      <td>€895,582</td>
     </tr>
   </tbody>
 </table>
@@ -332,17 +332,17 @@ year
 [text/plain]
                               10 years    15 years    20 years        at 67  \
 world                                                                         
-flat, 100% financed           €133,654    €246,719    €384,422     €983,022   
-flat, 90% financed            €121,774    €225,940    €352,255     €878,734   
-ETF + Rürup top-up 1,000 €    €-84,563   €-145,528   €-224,393    €-760,537   
-ETF-only wealth, for scale  €1,259,033  €2,243,731  €3,641,632  €14,506,296   
+flat, 100% financed           €133,963    €247,118    €384,935   €1,000,057   
+flat, 90% financed            €121,977    €226,199    €352,592     €895,582   
+ETF + Rürup top-up 1,000 €    €-84,563   €-145,528   €-224,393    €-765,968   
+ETF-only wealth, for scale  €1,249,943  €2,218,898  €3,588,896  €14,058,565   
 
-                                  at 100 at 67, today's €  \
-world                                                       
-flat, 100% financed           €5,693,713         €463,187   
-flat, 90% financed            €5,002,043         €414,048   
-ETF + Rürup top-up 1,000 €   €-1,519,493        €-358,355   
-ETF-only wealth, for scale  €100,303,895       €6,835,181   
+                                 at 100 at 67, today's €  \
+world                                                      
+flat, 100% financed          €6,272,638         €471,214   
+flat, 90% financed           €5,579,856         €421,987   
+ETF + Rürup top-up 1,000 €  €-1,285,149        €-360,914   
+ETF-only wealth, for scale  €86,124,885       €6,624,216   
 
                              ahead of ETF-only from  
 world                                                
@@ -391,22 +391,22 @@ ETF-only wealth, for scale
   <tbody>
     <tr>
       <th>flat, 100% financed</th>
-      <td>€133,654</td>
-      <td>€246,719</td>
-      <td>€384,422</td>
-      <td>€983,022</td>
-      <td>€5,693,713</td>
-      <td>€463,187</td>
+      <td>€133,963</td>
+      <td>€247,118</td>
+      <td>€384,935</td>
+      <td>€1,000,057</td>
+      <td>€6,272,638</td>
+      <td>€471,214</td>
       <td>year 4 (2029)</td>
     </tr>
     <tr>
       <th>flat, 90% financed</th>
-      <td>€121,774</td>
-      <td>€225,940</td>
-      <td>€352,255</td>
-      <td>€878,734</td>
-      <td>€5,002,043</td>
-      <td>€414,048</td>
+      <td>€121,977</td>
+      <td>€226,199</td>
+      <td>€352,592</td>
+      <td>€895,582</td>
+      <td>€5,579,856</td>
+      <td>€421,987</td>
       <td>year 4 (2029)</td>
     </tr>
     <tr>
@@ -414,19 +414,19 @@ ETF-only wealth, for scale
       <td>€-84,563</td>
       <td>€-145,528</td>
       <td>€-224,393</td>
-      <td>€-760,537</td>
-      <td>€-1,519,493</td>
-      <td>€-358,355</td>
+      <td>€-765,968</td>
+      <td>€-1,285,149</td>
+      <td>€-360,914</td>
       <td>break-even at after 100</td>
     </tr>
     <tr>
       <th>ETF-only wealth, for scale</th>
-      <td>€1,259,033</td>
-      <td>€2,243,731</td>
-      <td>€3,641,632</td>
-      <td>€14,506,296</td>
-      <td>€100,303,895</td>
-      <td>€6,835,181</td>
+      <td>€1,249,943</td>
+      <td>€2,218,898</td>
+      <td>€3,588,896</td>
+      <td>€14,058,565</td>
+      <td>€86,124,885</td>
+      <td>€6,624,216</td>
       <td></td>
     </tr>
   </tbody>
@@ -439,87 +439,87 @@ ETF-only wealth, for scale
 [text/plain]
                                                    90%: 10 y 90%: 20 y  \
 scenario                                                                 
-base case                                           €121,774  €352,255   
-AfA 3.85% only (no §7b)                              €68,586  €264,232   
-AfA 2% only (no Gutachten either)                    €24,197  €146,229   
-market return 4%                                    €139,740  €396,475   
-market return 8%                                     €99,935  €284,198   
-loan at 4.5%                                        €127,604  €366,766   
-loan at 5.5% for good                                €98,464  €294,571   
-no Makler fee (fees 8%)                             €144,476  €387,264   
-no vacancy                                          €133,125  €384,947   
-vacancy 10%                                         €110,371  €319,383   
-rent 1,850 € (defensible WG rent)                    €75,988  €220,179   
-rent 1,260 € (the sheet's own market rent)           €21,162   €62,248   
-price 440,000 €, worth the same                     €124,634  €360,137   
-the broker's inputs: 2,815 € rent, 673 € costs,...  €168,878  €490,002   
-AfA 2% and rent 1,850 €                             €-19,913   €17,836   
-paid 470,000 €, worth 423,000 €                      €66,200  €284,511   
-paid 470,000 €, worth 400,000 €                      €39,005  €251,359   
-paid 470,000 €, worth 360,000 €                      €-8,292  €193,705   
+base case                                           €121,977  €352,592   
+AfA 3.85% only (no §7b)                              €68,583  €264,228   
+AfA 2% only (no Gutachten either)                    €24,190  €146,470   
+market return 4%                                    €139,922  €396,729   
+market return 8%                                    €100,159  €284,645   
+loan at 4.5%                                        €127,759  €367,028   
+loan at 5.5% for good                                €98,776  €295,084   
+no Makler fee (fees 8%)                             €144,628  €387,522   
+no vacancy                                          €133,274  €385,239   
+vacancy 10%                                         €110,668  €319,874   
+rent 1,850 € (defensible WG rent)                    €76,302  €220,689   
+rent 1,260 € (the sheet's own market rent)           €21,514   €62,836   
+price 440,000 €, worth the same                     €124,719  €360,320   
+the broker's inputs: 2,815 € rent, 673 € costs,...  €169,029  €490,325   
+AfA 2% and rent 1,850 €                             €-19,913   €17,837   
+paid 470,000 €, worth 423,000 €                      €66,403  €284,848   
+paid 470,000 €, worth 400,000 €                      €39,207  €251,696   
+paid 470,000 €, worth 360,000 €                      €-8,090  €194,041   
 
                                                        90%: 67  \
 scenario                                                         
-base case                                             €878,734   
-AfA 3.85% only (no §7b)                               €728,404   
-AfA 2% only (no Gutachten either)                     €442,342   
-market return 4%                                    €1,026,740   
-market return 8%                                      €530,000   
-loan at 4.5%                                          €925,090   
-loan at 5.5% for good                                 €699,661   
-no Makler fee (fees 8%)                               €971,122   
-no vacancy                                          €1,005,942   
-vacancy 10%                                           €751,080   
-rent 1,850 € (defensible WG rent)                     €366,154   
-rent 1,260 € (the sheet's own market rent)           €-245,639   
-price 440,000 €, worth the same                       €940,755   
-the broker's inputs: 2,815 € rent, 673 € costs,...  €1,420,460   
-AfA 2% and rent 1,850 €                               €-59,122   
-paid 470,000 €, worth 423,000 €                       €781,978   
-paid 470,000 €, worth 400,000 €                       €734,630   
-paid 470,000 €, worth 360,000 €                       €652,284   
+base case                                             €895,582   
+AfA 3.85% only (no §7b)                               €740,192   
+AfA 2% only (no Gutachten either)                     €457,040   
+market return 4%                                    €1,040,066   
+market return 8%                                      €551,517   
+loan at 4.5%                                          €941,780   
+loan at 5.5% for good                                 €716,858   
+no Makler fee (fees 8%)                               €987,792   
+no vacancy                                          €1,023,306   
+vacancy 10%                                           €767,619   
+rent 1,850 € (defensible WG rent)                     €380,157   
+rent 1,260 € (the sheet's own market rent)           €-236,010   
+price 440,000 €, worth the same                       €957,397   
+the broker's inputs: 2,815 € rent, 673 € costs,...  €1,438,125   
+AfA 2% and rent 1,850 €                               €-49,244   
+paid 470,000 €, worth 423,000 €                       €798,827   
+paid 470,000 €, worth 400,000 €                       €751,478   
+paid 470,000 €, worth 360,000 €                       €669,133   
 
                                                    90%: ahead from 100%: 10 y  \
 scenario                                                                        
-base case                                            year 4 (2029)   €133,654   
-AfA 3.85% only (no §7b)                              year 6 (2031)    €81,070   
-AfA 2% only (no Gutachten either)                    year 8 (2033)    €36,683   
-market return 4%                                     year 3 (2028)   €142,183   
-market return 8%                                     year 4 (2029)   €123,133   
-loan at 4.5%                                         year 4 (2029)   €140,139   
-loan at 5.5% for good                                year 4 (2029)   €107,718   
-no Makler fee (fees 8%)                              year 3 (2028)   €156,393   
-no vacancy                                           year 4 (2029)   €145,066   
-vacancy 10%                                          year 4 (2029)   €122,234   
-rent 1,850 € (defensible WG rent)                    year 4 (2029)    €87,816   
-rent 1,260 € (the sheet's own market rent)           year 7 (2032)    €32,863   
-price 440,000 €, worth the same                      year 4 (2029)   €135,890   
-the broker's inputs: 2,815 € rent, 673 € costs,...   year 3 (2028)   €180,821   
-AfA 2% and rent 1,850 €                             year 15 (2040)    €-7,422   
-paid 470,000 €, worth 423,000 €                      year 6 (2031)    €78,080   
-paid 470,000 €, worth 400,000 €                      year 8 (2033)    €50,884   
-paid 470,000 €, worth 360,000 €                     year 11 (2036)     €3,587   
+base case                                            year 4 (2029)   €133,963   
+AfA 3.85% only (no §7b)                              year 6 (2031)    €81,064   
+AfA 2% only (no Gutachten either)                    year 8 (2033)    €36,678   
+market return 4%                                     year 3 (2028)   €142,463   
+market return 8%                                     year 4 (2029)   €123,474   
+loan at 4.5%                                         year 4 (2029)   €140,414   
+loan at 5.5% for good                                year 4 (2029)   €108,032   
+no Makler fee (fees 8%)                              year 3 (2028)   €156,647   
+no vacancy                                           year 4 (2029)   €145,298   
+vacancy 10%                                          year 4 (2029)   €122,547   
+rent 1,850 € (defensible WG rent)                    year 4 (2029)    €88,130   
+rent 1,260 € (the sheet's own market rent)           year 7 (2032)    €33,231   
+price 440,000 €, worth the same                      year 3 (2028)   €136,045   
+the broker's inputs: 2,815 € rent, 673 € costs,...   year 3 (2028)   €181,051   
+AfA 2% and rent 1,850 €                             year 15 (2040)    €-7,426   
+paid 470,000 €, worth 423,000 €                      year 6 (2031)    €78,389   
+paid 470,000 €, worth 400,000 €                      year 8 (2033)    €51,193   
+paid 470,000 €, worth 360,000 €                     year 11 (2036)     €3,896   
 
                                                    100%: 20 y    100%: 67  \
 scenario                                                                    
-base case                                            €384,422    €983,022   
-AfA 3.85% only (no §7b)                              €297,398    €835,385   
-AfA 2% only (no Gutachten either)                    €179,644    €550,020   
-market return 4%                                     €403,291  €1,045,642   
-market return 8%                                     €354,272    €831,014   
-loan at 4.5%                                         €400,576  €1,034,611   
-loan at 5.5% for good                                €320,212    €783,738   
-no Makler fee (fees 8%)                              €419,505  €1,075,607   
-no vacancy                                           €417,263  €1,110,627   
-vacancy 10%                                          €351,475    €855,211   
-rent 1,850 € (defensible WG rent)                    €252,201    €470,021   
-rent 1,260 € (the sheet's own market rent)            €94,072   €-142,291   
-price 440,000 €, worth the same                      €390,515  €1,039,076   
-the broker's inputs: 2,815 € rent, 673 € costs,...   €522,332  €1,525,126   
-AfA 2% and rent 1,850 €                               €50,997     €47,893   
-paid 470,000 €, worth 423,000 €                      €316,677    €886,267   
-paid 470,000 €, worth 400,000 €                      €283,526    €838,918   
-paid 470,000 €, worth 360,000 €                      €225,871    €756,573   
+base case                                            €384,935  €1,000,057   
+AfA 3.85% only (no §7b)                              €297,392    €846,822   
+AfA 2% only (no Gutachten either)                    €179,805    €564,155   
+market return 4%                                     €403,680  €1,059,008   
+market return 8%                                     €354,950    €853,019   
+loan at 4.5%                                         €401,026  €1,051,532   
+loan at 5.5% for good                                €320,736    €800,689   
+no Makler fee (fees 8%)                              €419,923  €1,092,421   
+no vacancy                                           €417,661  €1,128,016   
+vacancy 10%                                          €351,994    €871,527   
+rent 1,850 € (defensible WG rent)                    €252,720    €483,773   
+rent 1,260 € (the sheet's own market rent)            €94,680   €-132,954   
+price 440,000 €, worth the same                      €390,781  €1,055,692   
+the broker's inputs: 2,815 € rent, 673 € costs,...   €522,754  €1,542,841   
+AfA 2% and rent 1,850 €                               €50,990     €57,362   
+paid 470,000 €, worth 423,000 €                      €317,190    €903,301   
+paid 470,000 €, worth 400,000 €                      €284,039    €855,953   
+paid 470,000 €, worth 360,000 €                      €226,384    €773,608   
 
                                                    100%: ahead from  
 scenario                                                             
@@ -584,200 +584,200 @@ paid 470,000 €, worth 360,000 €                      year 10 (2035)
   <tbody>
     <tr>
       <th>base case</th>
-      <td>€121,774</td>
-      <td>€352,255</td>
-      <td>€878,734</td>
+      <td>€121,977</td>
+      <td>€352,592</td>
+      <td>€895,582</td>
       <td>year 4 (2029)</td>
-      <td>€133,654</td>
-      <td>€384,422</td>
-      <td>€983,022</td>
+      <td>€133,963</td>
+      <td>€384,935</td>
+      <td>€1,000,057</td>
       <td>year 4 (2029)</td>
     </tr>
     <tr>
       <th>AfA 3.85% only (no §7b)</th>
-      <td>€68,586</td>
-      <td>€264,232</td>
-      <td>€728,404</td>
+      <td>€68,583</td>
+      <td>€264,228</td>
+      <td>€740,192</td>
       <td>year 6 (2031)</td>
-      <td>€81,070</td>
-      <td>€297,398</td>
-      <td>€835,385</td>
+      <td>€81,064</td>
+      <td>€297,392</td>
+      <td>€846,822</td>
       <td>year 6 (2031)</td>
     </tr>
     <tr>
       <th>AfA 2% only (no Gutachten either)</th>
-      <td>€24,197</td>
-      <td>€146,229</td>
-      <td>€442,342</td>
+      <td>€24,190</td>
+      <td>€146,470</td>
+      <td>€457,040</td>
       <td>year 8 (2033)</td>
-      <td>€36,683</td>
-      <td>€179,644</td>
-      <td>€550,020</td>
+      <td>€36,678</td>
+      <td>€179,805</td>
+      <td>€564,155</td>
       <td>year 7 (2032)</td>
     </tr>
     <tr>
       <th>market return 4%</th>
-      <td>€139,740</td>
-      <td>€396,475</td>
-      <td>€1,026,740</td>
+      <td>€139,922</td>
+      <td>€396,729</td>
+      <td>€1,040,066</td>
       <td>year 3 (2028)</td>
-      <td>€142,183</td>
-      <td>€403,291</td>
-      <td>€1,045,642</td>
+      <td>€142,463</td>
+      <td>€403,680</td>
+      <td>€1,059,008</td>
       <td>year 3 (2028)</td>
     </tr>
     <tr>
       <th>market return 8%</th>
-      <td>€99,935</td>
-      <td>€284,198</td>
-      <td>€530,000</td>
+      <td>€100,159</td>
+      <td>€284,645</td>
+      <td>€551,517</td>
       <td>year 4 (2029)</td>
-      <td>€123,133</td>
-      <td>€354,272</td>
-      <td>€831,014</td>
+      <td>€123,474</td>
+      <td>€354,950</td>
+      <td>€853,019</td>
       <td>year 4 (2029)</td>
     </tr>
     <tr>
       <th>loan at 4.5%</th>
-      <td>€127,604</td>
-      <td>€366,766</td>
-      <td>€925,090</td>
+      <td>€127,759</td>
+      <td>€367,028</td>
+      <td>€941,780</td>
       <td>year 4 (2029)</td>
-      <td>€140,139</td>
-      <td>€400,576</td>
-      <td>€1,034,611</td>
+      <td>€140,414</td>
+      <td>€401,026</td>
+      <td>€1,051,532</td>
       <td>year 3 (2028)</td>
     </tr>
     <tr>
       <th>loan at 5.5% for good</th>
-      <td>€98,464</td>
-      <td>€294,571</td>
-      <td>€699,661</td>
+      <td>€98,776</td>
+      <td>€295,084</td>
+      <td>€716,858</td>
       <td>year 4 (2029)</td>
-      <td>€107,718</td>
-      <td>€320,212</td>
-      <td>€783,738</td>
+      <td>€108,032</td>
+      <td>€320,736</td>
+      <td>€800,689</td>
       <td>year 4 (2029)</td>
     </tr>
     <tr>
       <th>no Makler fee (fees 8%)</th>
-      <td>€144,476</td>
-      <td>€387,264</td>
-      <td>€971,122</td>
+      <td>€144,628</td>
+      <td>€387,522</td>
+      <td>€987,792</td>
       <td>year 3 (2028)</td>
-      <td>€156,393</td>
-      <td>€419,505</td>
-      <td>€1,075,607</td>
+      <td>€156,647</td>
+      <td>€419,923</td>
+      <td>€1,092,421</td>
       <td>year 3 (2028)</td>
     </tr>
     <tr>
       <th>no vacancy</th>
-      <td>€133,125</td>
-      <td>€384,947</td>
-      <td>€1,005,942</td>
+      <td>€133,274</td>
+      <td>€385,239</td>
+      <td>€1,023,306</td>
       <td>year 4 (2029)</td>
-      <td>€145,066</td>
-      <td>€417,263</td>
-      <td>€1,110,627</td>
+      <td>€145,298</td>
+      <td>€417,661</td>
+      <td>€1,128,016</td>
       <td>year 3 (2028)</td>
     </tr>
     <tr>
       <th>vacancy 10%</th>
-      <td>€110,371</td>
-      <td>€319,383</td>
-      <td>€751,080</td>
+      <td>€110,668</td>
+      <td>€319,874</td>
+      <td>€767,619</td>
       <td>year 4 (2029)</td>
-      <td>€122,234</td>
-      <td>€351,475</td>
-      <td>€855,211</td>
+      <td>€122,547</td>
+      <td>€351,994</td>
+      <td>€871,527</td>
       <td>year 4 (2029)</td>
     </tr>
     <tr>
       <th>rent 1,850 € (defensible WG rent)</th>
-      <td>€75,988</td>
-      <td>€220,179</td>
-      <td>€366,154</td>
+      <td>€76,302</td>
+      <td>€220,689</td>
+      <td>€380,157</td>
       <td>year 4 (2029)</td>
-      <td>€87,816</td>
-      <td>€252,201</td>
-      <td>€470,021</td>
+      <td>€88,130</td>
+      <td>€252,720</td>
+      <td>€483,773</td>
       <td>year 4 (2029)</td>
     </tr>
     <tr>
       <th>rent 1,260 € (the sheet's own market rent)</th>
-      <td>€21,162</td>
-      <td>€62,248</td>
-      <td>€-245,639</td>
+      <td>€21,514</td>
+      <td>€62,836</td>
+      <td>€-236,010</td>
       <td>year 7 (2032)</td>
-      <td>€32,863</td>
-      <td>€94,072</td>
-      <td>€-142,291</td>
+      <td>€33,231</td>
+      <td>€94,680</td>
+      <td>€-132,954</td>
       <td>year 6 (2031)</td>
     </tr>
     <tr>
       <th>price 440,000 €, worth the same</th>
-      <td>€124,634</td>
-      <td>€360,137</td>
-      <td>€940,755</td>
-      <td>year 4 (2029)</td>
-      <td>€135,890</td>
-      <td>€390,515</td>
-      <td>€1,039,076</td>
+      <td>€124,719</td>
+      <td>€360,320</td>
+      <td>€957,397</td>
+      <td>year 3 (2028)</td>
+      <td>€136,045</td>
+      <td>€390,781</td>
+      <td>€1,055,692</td>
       <td>year 3 (2028)</td>
     </tr>
     <tr>
       <th>the broker's inputs: 2,815 € rent, 673 € costs, no vacancy, no reserve</th>
-      <td>€168,878</td>
-      <td>€490,002</td>
-      <td>€1,420,460</td>
+      <td>€169,029</td>
+      <td>€490,325</td>
+      <td>€1,438,125</td>
       <td>year 3 (2028)</td>
-      <td>€180,821</td>
-      <td>€522,332</td>
-      <td>€1,525,126</td>
+      <td>€181,051</td>
+      <td>€522,754</td>
+      <td>€1,542,841</td>
       <td>year 3 (2028)</td>
     </tr>
     <tr>
       <th>AfA 2% and rent 1,850 €</th>
       <td>€-19,913</td>
-      <td>€17,836</td>
-      <td>€-59,122</td>
+      <td>€17,837</td>
+      <td>€-49,244</td>
       <td>year 15 (2040)</td>
-      <td>€-7,422</td>
-      <td>€50,997</td>
-      <td>€47,893</td>
+      <td>€-7,426</td>
+      <td>€50,990</td>
+      <td>€57,362</td>
       <td>year 12 (2037)</td>
     </tr>
     <tr>
       <th>paid 470,000 €, worth 423,000 €</th>
-      <td>€66,200</td>
-      <td>€284,511</td>
-      <td>€781,978</td>
+      <td>€66,403</td>
+      <td>€284,848</td>
+      <td>€798,827</td>
       <td>year 6 (2031)</td>
-      <td>€78,080</td>
-      <td>€316,677</td>
-      <td>€886,267</td>
+      <td>€78,389</td>
+      <td>€317,190</td>
+      <td>€903,301</td>
       <td>year 6 (2031)</td>
     </tr>
     <tr>
       <th>paid 470,000 €, worth 400,000 €</th>
-      <td>€39,005</td>
-      <td>€251,359</td>
-      <td>€734,630</td>
+      <td>€39,207</td>
+      <td>€251,696</td>
+      <td>€751,478</td>
       <td>year 8 (2033)</td>
-      <td>€50,884</td>
-      <td>€283,526</td>
-      <td>€838,918</td>
+      <td>€51,193</td>
+      <td>€284,039</td>
+      <td>€855,953</td>
       <td>year 8 (2033)</td>
     </tr>
     <tr>
       <th>paid 470,000 €, worth 360,000 €</th>
-      <td>€-8,292</td>
-      <td>€193,705</td>
-      <td>€652,284</td>
+      <td>€-8,090</td>
+      <td>€194,041</td>
+      <td>€669,133</td>
       <td>year 11 (2036)</td>
-      <td>€3,587</td>
-      <td>€225,871</td>
-      <td>€756,573</td>
+      <td>€3,896</td>
+      <td>€226,384</td>
+      <td>€773,608</td>
       <td>year 10 (2035)</td>
     </tr>
   </tbody>
@@ -787,19 +787,19 @@ paid 470,000 €, worth 360,000 €                      year 10 (2035)
 [text/plain]
                            tax saved in 2026, per €      its pension at 67  \
 world                                                                        
-ETF + Rürup top-up 500 €                      47.0%  €2,517 (€1,186 today)   
-ETF + Rürup top-up 1,000 €                    47.0%  €5,034 (€2,372 today)   
-ETF + Rürup top-up 1,516 €                    47.0%  €7,632 (€3,596 today)   
+ETF + Rürup top-up 500 €                      47.0%  €2,471 (€1,164 today)   
+ETF + Rürup top-up 1,000 €                    47.0%  €4,942 (€2,329 today)   
+ETF + Rürup top-up 1,516 €                    47.0%  €7,492 (€3,530 today)   
 flat, 90% financed                                      €4,821 of net rent   
 flat, 100% financed                                     €4,821 of net rent   
 
                              lead at 67  lead at 100 break-even  
 world                                                            
-ETF + Rürup top-up 500 €      €-380,158    €-737,192  after 100  
-ETF + Rürup top-up 1,000 €    €-760,537  €-1,519,493  after 100  
-ETF + Rürup top-up 1,516 €  €-1,153,841  €-2,376,746  after 100  
-flat, 90% financed             €878,734   €5,002,043             
-flat, 100% financed            €983,022   €5,693,713             
+ETF + Rürup top-up 500 €      €-383,164    €-616,405  after 100  
+ETF + Rürup top-up 1,000 €    €-765,968  €-1,285,149  after 100  
+ETF + Rürup top-up 1,516 €  €-1,160,697  €-2,028,883  after 100  
+flat, 90% financed             €895,582   €5,579,856             
+flat, 100% financed          €1,000,057   €6,272,638             
 [text/html]
 <div>
 <style scoped>
@@ -838,41 +838,41 @@ flat, 100% financed            €983,022   €5,693,713
     <tr>
       <th>ETF + Rürup top-up 500 €</th>
       <td>47.0%</td>
-      <td>€2,517 (€1,186 today)</td>
-      <td>€-380,158</td>
-      <td>€-737,192</td>
+      <td>€2,471 (€1,164 today)</td>
+      <td>€-383,164</td>
+      <td>€-616,405</td>
       <td>after 100</td>
     </tr>
     <tr>
       <th>ETF + Rürup top-up 1,000 €</th>
       <td>47.0%</td>
-      <td>€5,034 (€2,372 today)</td>
-      <td>€-760,537</td>
-      <td>€-1,519,493</td>
+      <td>€4,942 (€2,329 today)</td>
+      <td>€-765,968</td>
+      <td>€-1,285,149</td>
       <td>after 100</td>
     </tr>
     <tr>
       <th>ETF + Rürup top-up 1,516 €</th>
       <td>47.0%</td>
-      <td>€7,632 (€3,596 today)</td>
-      <td>€-1,153,841</td>
-      <td>€-2,376,746</td>
+      <td>€7,492 (€3,530 today)</td>
+      <td>€-1,160,697</td>
+      <td>€-2,028,883</td>
       <td>after 100</td>
     </tr>
     <tr>
       <th>flat, 90% financed</th>
       <td></td>
       <td>€4,821 of net rent</td>
-      <td>€878,734</td>
-      <td>€5,002,043</td>
+      <td>€895,582</td>
+      <td>€5,579,856</td>
       <td></td>
     </tr>
     <tr>
       <th>flat, 100% financed</th>
       <td></td>
       <td>€4,821 of net rent</td>
-      <td>€983,022</td>
-      <td>€5,693,713</td>
+      <td>€1,000,057</td>
+      <td>€6,272,638</td>
       <td></td>
     </tr>
   </tbody>
@@ -882,24 +882,24 @@ flat, 100% financed            €983,022   €5,693,713
 [text/plain]
                            statutory pensions net of insurance Rürup pensions  \
 world                                                                           
-ETF only                               €9,564           €8,652         €1,244   
-flat, 100% financed                    €9,564           €8,652         €1,244   
-flat, 90% financed                     €9,564           €8,652         €1,244   
-ETF + Rürup top-up 1,000 €             €9,564           €8,652         €3,570   
+ETF only                               €6,223           €4,984         €1,246   
+flat, 100% financed                    €6,223           €4,984         €1,246   
+flat, 90% financed                     €6,223           €4,984         €1,246   
+ETF + Rürup top-up 1,000 €             €6,223           €4,984         €3,575   
 
-                           net rent spending surplus ETF after tax  \
-world                                                                
-ETF only                         €0   €3,957  €5,085    €7,127,590   
-flat, 100% financed          €2,227   €3,957  €6,182    €7,148,390   
-flat, 90% financed           €2,227   €3,957  €6,182    €7,097,305   
-ETF + Rürup top-up 1,000 €       €0   €3,957  €7,191    €6,785,682   
+                           net rent spending surplus  \
+world                                                  
+ETF only                         €0   €4,037  €2,224   
+flat, 100% financed          €2,272   €4,037  €3,212   
+flat, 90% financed           €2,272   €4,037  €3,212   
+ETF + Rürup top-up 1,000 €       €0   €4,037  €4,555   
 
-                           3% of it, a month  
-world                                         
-ETF only                             €17,819  
-flat, 100% financed                  €17,871  
-flat, 90% financed                   €17,743  
-ETF + Rürup top-up 1,000 €           €16,964  
+                           ETF after tax, end of 2063 3% of it, a month  
+world                                                                    
+ETF only                                   €6,623,847           €16,560  
+flat, 100% financed                        €6,641,285           €16,603  
+flat, 90% financed                         €6,592,058           €16,480  
+ETF + Rürup top-up 1,000 €                 €6,262,908           €15,657  
 [text/html]
 <div>
 <style scoped>
@@ -925,7 +925,7 @@ ETF + Rürup top-up 1,000 €           €16,964
       <th>net rent</th>
       <th>spending</th>
       <th>surplus</th>
-      <th>ETF after tax</th>
+      <th>ETF after tax, end of 2063</th>
       <th>3% of it, a month</th>
     </tr>
     <tr>
@@ -943,47 +943,47 @@ ETF + Rürup top-up 1,000 €           €16,964
   <tbody>
     <tr>
       <th>ETF only</th>
-      <td>€9,564</td>
-      <td>€8,652</td>
-      <td>€1,244</td>
+      <td>€6,223</td>
+      <td>€4,984</td>
+      <td>€1,246</td>
       <td>€0</td>
-      <td>€3,957</td>
-      <td>€5,085</td>
-      <td>€7,127,590</td>
-      <td>€17,819</td>
+      <td>€4,037</td>
+      <td>€2,224</td>
+      <td>€6,623,847</td>
+      <td>€16,560</td>
     </tr>
     <tr>
       <th>flat, 100% financed</th>
-      <td>€9,564</td>
-      <td>€8,652</td>
-      <td>€1,244</td>
-      <td>€2,227</td>
-      <td>€3,957</td>
-      <td>€6,182</td>
-      <td>€7,148,390</td>
-      <td>€17,871</td>
+      <td>€6,223</td>
+      <td>€4,984</td>
+      <td>€1,246</td>
+      <td>€2,272</td>
+      <td>€4,037</td>
+      <td>€3,212</td>
+      <td>€6,641,285</td>
+      <td>€16,603</td>
     </tr>
     <tr>
       <th>flat, 90% financed</th>
-      <td>€9,564</td>
-      <td>€8,652</td>
-      <td>€1,244</td>
-      <td>€2,227</td>
-      <td>€3,957</td>
-      <td>€6,182</td>
-      <td>€7,097,305</td>
-      <td>€17,743</td>
+      <td>€6,223</td>
+      <td>€4,984</td>
+      <td>€1,246</td>
+      <td>€2,272</td>
+      <td>€4,037</td>
+      <td>€3,212</td>
+      <td>€6,592,058</td>
+      <td>€16,480</td>
     </tr>
     <tr>
       <th>ETF + Rürup top-up 1,000 €</th>
-      <td>€9,564</td>
-      <td>€8,652</td>
-      <td>€3,570</td>
+      <td>€6,223</td>
+      <td>€4,984</td>
+      <td>€3,575</td>
       <td>€0</td>
-      <td>€3,957</td>
-      <td>€7,191</td>
-      <td>€6,785,682</td>
-      <td>€16,964</td>
+      <td>€4,037</td>
+      <td>€4,555</td>
+      <td>€6,262,908</td>
+      <td>€15,657</td>
     </tr>
   </tbody>
 </table>

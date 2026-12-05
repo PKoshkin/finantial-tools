@@ -3353,7 +3353,7 @@ Breakeven ETF return rate: 4.55%
 <Figure size 1200x500 with 1 Axes>
 ===== cell 10 =====
 [stdout]
-MSCI World Gross Total Returns (USD), 1970-2025
+MSCI World Gross Total Returns (USD, nominal), 1970-2025
   Years of data: 56
   Positive years: 42 (75%)
   Negative years: 14 (25%)

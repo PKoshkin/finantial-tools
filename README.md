@@ -6,11 +6,14 @@ Personal financial planning tools built around **one model made of components**.
 
 ```
 src/model/                  # the model: FinancialModel + the component types
+src/model/german_tax.py     # the German rules as pure functions
+src/model/retirement_income.py  # from a pot or a pension to a monthly income
 tests/                      # test suite (pytest)
 tests/golden/               # pinned forecasts the model must reproduce
 scripts/                    # notebook execution and output diffing
 notebook/                   # analyses; each notebook = the same model, different components
 artifacts/baseline/         # reference notebook run
+pages/                      # self-contained interactive HTML pages
 ```
 
 ## The model
@@ -66,9 +69,12 @@ df = model.run()
 | `Spending` | any | `monthly_amount`, `yearly_increase_rate` (`None` → the model's inflation), `compounding` |
 | `Rent` — your own housing | 0 or 1 | `monthly_amount`, `yearly_increase_rate` |
 | `Home` — the place you live in | 0 or 1 | `price`, `yearly_price_increase_rate`, `mortgage` |
-| `InvestmentProperty` — bought to rent out | any | the above plus `monthly_rental_income`, `yearly_rental_income_increase_rate`, `operating_costs`, `vacancy_rate`, `taxation` |
-| `Etf` — a portfolio | any | `initial_capital`, `yearly_return_rate`, `tax_rate`, `monthly_investment`, `yearly_withdrawal_rate`, `compounding` |
-| `RuerupPension` — a Basisrente | any | `monthly_contribution`, `contribution_months`, `yearly_return_rate`, `elapsed_months`, `initial_value`, `costs` (`RuerupCosts`), `annuity` (`RuerupAnnuity`), `compounding` |
+| `OneOffSpending` — a single payment in one month | any | `amount`, `month` |
+| `InvestmentProperty` — bought to rent out | any | the above plus `monthly_rental_income`, `yearly_rental_income_increase_rate`, `rental_increase_steps`, `operating_costs`, `one_off_costs`, `vacancy_rate`, `taxation` |
+| `Loan` — borrowed at the start, repaid as an annuity | any | `amount`, `interest_rate`, `yearly_repayment_rate`, `deductible`, `compounding` |
+| `Etf` — a portfolio | any | `initial_capital`, `yearly_return_rate`, `tax_rate`, `monthly_investment`, `yearly_withdrawal_rate`, `vorabpauschale_rate`, `taxable_share`, `compounding` |
+| `RuerupPension` — a Basisrente | any | `monthly_contribution`, `contribution_months`, `yearly_return_rate`, `elapsed_months`, `initial_value`, `deferral_months`, `start_delay_months`, `costs` (`RuerupCosts`), `annuity` (`RuerupAnnuity`), `compounding` |
+| `AltersvorsorgeDepot` — the subsidised account of 2027 | any | `monthly_contribution`, `contribution_months`, `yearly_return_rate`, `yearly_cost_rate`, `deferral_months`, `start_delay_months`, `payout_months`, `zulage` (`Altersvorsorgezulage`), `compounding` |
 
 Every component also takes a `name`, which prefixes its own result columns.
 
@@ -145,6 +151,29 @@ the last year takes what is left, the years after deduct nothing. The schedule
 is pinned against a broker's two-sheet calculation in
 `tests/test_afa_schedule.py`.
 
+Three more things a real flat brings. `rental_increase_steps=((6, 0.025),)`
+raises the rent by 2.5% at the end of each of the first six years and by the
+plain rate afterwards — a Staffelmiete that runs out.
+`one_off_costs=(OneOffCost(year=10, amount=36_000),)` is a single large bill
+in January of that year, Erhaltungsaufwand deducted in full unless
+`deductible=False`. And a second loan next to the mortgage is a component of
+its own:
+
+```python
+Loan(amount=40_000, interest_rate=0.0565, yearly_repayment_rate=0.037, deductible=True)
+```
+
+It is paid out into the sink before the purchase is paid for, so it funds the
+down payment and the fees like own money; `deductible=True` publishes its
+interest as a negative rental result (Schuldzinsen). Its balance is reported
+as `loan.balance` and taken off `estimated_total_capital`, but stays out of
+`total_loan`.
+
+Whether upkeep is deductible is a choice of where you put it:
+`monthly_deductible` for what is actually spent on the flat,
+`monthly_own_reserve` only for money that is set aside and never deducted.
+Over a horizon in which the reserve is spent, the first is the right place.
+
 Deliberate simplifications: umlagefähige Kosten are not modelled (they cancel
 between the Warmmiete and the expenses — the rent here is a Nettokaltmiete);
 a vacancy reduces the collected rent *and* the taxable result, unlike planning
@@ -170,7 +199,7 @@ RuerupPension(
     initial_value=None,                     # Vertragswert at the start; None rebuilds it
     costs=RuerupCosts(acquisition_rate=0.025, acquisition_months=60,
                       contribution_rate=0.045, capital_rate=0.004),
-    annuity=RuerupAnnuity(factor=24.996271, bonus_rate=0.0187),  # 2024 basis, not guaranteed
+    annuity=RuerupAnnuity(factor=24.256667, bonus_rate=0.0187),  # the insurer's since 12.2024, not guaranteed
 )
 ```
 
@@ -181,7 +210,9 @@ contribution minus `contribution_rate` and, during the first
 reproduces a real NÜRNBERGER contract's tabulated values to within 20 € in
 the early years and 0.015% after 39 (`tests/test_ruerup.py`). The pension is `capital * (factor / 10_000
 + bonus_rate / 12)` a month; the default `factor` is the tariff's guaranteed
-21.246830.
+21.246830. The documents of 2024 illustrate 24.996271 plus a 1.87% Zusatzrente,
+40.58 € per 10,000 €; every § 7a certificate since 12.2024 converts at 39.84 €,
+which the notebooks split into a base of 24.256667 and the same 1.87%.
 
 The model needs a `GermanHousehold`, which deducts the contributions within
 the §10 Abs. 3 cap (`basisrente_cap`: 30,826 € per person in 2026, shared
@@ -210,18 +241,34 @@ next month on, so one run covers working life and old age:
 Earner(
     monthly_gross=100_000 / 12,
     yearly_increase_rate=0.033,
-    retirement=Retirement(
+    retirement=Retirement.from_entgeltpunkte(
+        79.35,                              # the Entgeltpunkte at Rentenbeginn
         working_months=454,                 # January 2026 – October 2063
-        monthly_pension=3_237,              # today's euros, as a Renteninformation states it
-        yearly_increase_rate=None,          # None: the TaxSystem's wage growth
+        yearly_increase_rate=None,          # None: the TaxSystem's pension growth
     ),
 )
-Retirement.from_entgeltpunkte(79.35, working_months=454)   # at the 40.79 € Rentenwert
+Retirement(working_months=454, monthly_pension=3_341)   # or model year 1's figure, taken as it is
 ```
+
+`german_tax.entgeltpunkte(yearly_gross, system)` gives the points a year's
+wage earns — the wage, capped at the pension ceiling, over the
+Durchschnittsentgelt (`TaxSystem.average_pay`) — for building a pension from
+a Versicherungsverlauf and a salary instead of a ready-made estimate.
 
 The pension follows the Rentenwert every year from the model start, before
 and after Rentenbeginn, applied at the year boundary like every other
-escalation (the real one comes in July). It is taxed in full, which is why the
+escalation (the real one comes in July). So that the January steps pay what
+the July ones do, `from_entgeltpunkte` values the points at
+`german_tax.model_rentenwert(g)` = 42.52 × (1 + g/2) / (1 + g), 42.10 € at
+2%: every calendar year from 2027 then pays the average of its two halves.
+The 40.79 € in force in January 2026 would pay about 3% too little in every
+later year, and the 42.52 € a Renteninformation states from July 2026 about
+1% too much. The Rentenwert grows at `TaxSystem.yearly_pension_growth`, 2% a
+year by default — with prices, so at the model's 2% inflation the pension
+keeps its value in today's euros. That is the cautious reading: the Rentenversicherungsbericht 2026 has pensions
++46.2% to 2040, about 2.8% a year, the Sicherungsniveau held at 48% to 2031
+and down to 46.4% in 2040, and `yearly_pension_growth=0.028` reproduces it;
+wages grow 3.3%. The pension is taxed in full, which is why the
 household refuses a Rentenbeginn before 2058 — the first cohort with a
 Besteuerungsanteil of 100% (`besteuerungsanteil`); an earlier one keeps a
 Rentenfreibetrag frozen in euros, which is not modelled. Nothing is withheld:
@@ -249,9 +296,112 @@ illustrate and the HanseMerkur contract (`tests/test_retirement.py`). Out of
 scope: early or deferred retirement, a pension that began before the model
 start, Hinzuverdienst, survivors' pensions, a private premium that falls at
 65, and children who grow up — `n_children` keeps its Kindergeld for the
-whole horizon. A horizon beyond 55 years needs
+whole horizon. A horizon beyond 69 years needs
 `TaxSystem(rich_threshold_frozen=False)`: by then the drifting 42% border
 would pass the 45% border frozen at 277,826 €.
+
+### A career with holes
+
+Two things a working life does besides ending at 67:
+
+```python
+Earner(
+    monthly_gross=103_000 / 12,
+    unpaid_leave=((17, 20),),               # May 2027 to December 2028, in model months
+    retirement=Retirement(
+        working_months=252,                 # the last salary is December 2046
+        gap_months=202,                     # the pension still starts in November 2063
+        monthly_pension=1_800,              # what the shorter career earns: yours to state
+    ),
+)
+```
+
+An unpaid month pays no wage and owes no wage tax or contribution; the
+salary keeps its raises and resumes at the raised figure. A privately insured
+earner pays the whole premium alone in such a month — no employer subsidy, so
+more of it is deductible, and a year spent entirely like that has the 2,800 €
+bucket of §10 Abs. 4 instead of 1,900 €. A statutorily insured one is taken
+to stay covered free of charge. Elterngeld and its Progressionsvorbehalt are
+not modelled. The months between the last salary and the pension are the
+same kind of month.
+
+Jointly assessed spouses share one §10 Abs. 4 bucket, the sum of their two:
+with two alike earners that changes nothing, but a spouse who pays a whole
+premium alone uses up the room the other would have had for the unemployment
+contribution.
+
+### Fund taxes: the Vorabpauschale and the assessment
+
+By default an `Etf` is taxed once, at `tax_rate` on the gain share of what it
+sells. Two switches bring it closer to a German broker account:
+
+```python
+Etf(
+    yearly_return_rate=0.07,
+    tax_rate=0.26375 * 0.7,                 # Abgeltungsteuer with Soli, after the Teilfreistellung
+    vorabpauschale_rate=0.7 * 0.032,        # 70% of the Basiszins (3.20% for 2026)
+    taxable_share=0.7,                      # report the income to the household
+)
+```
+
+`vorabpauschale_rate` charges the yearly advance of §18 InvStG: the deemed
+yield on the value a year opened with — a twelfth less for every full month
+before a purchase, never more than the year's gain — taxed at `tax_rate`,
+debited the following January and added to the cost basis. Over a decade it
+costs under 1% of the after-tax wealth, over 37 years at 7% about 9%, which
+is what a tax-free wrapper (a Basisrente, an Altersvorsorgedepot) is spared.
+
+`taxable_share` hands the fund income to the `GermanHousehold`, which grants
+the Sparer-Pauschbetrag (1,000 € a person) and taxes the rest at the personal
+rate where that is lower than the flat one (§32d Abs. 6); the difference
+(`yearly_capital_tax_refund`) comes back with the July settlement. For
+anyone taxed above 25% that is only the allowance; for a household living
+off its portfolio without a wage it is most of the tax.
+
+### Altersvorsorgedepot
+
+The account that replaces Riester for contribution years from 2027
+(Altersvorsorgereformgesetz, BGBl. 2026 I Nr. 156):
+
+```python
+AltersvorsorgeDepot(
+    monthly_contribution=150.0,             # 1,800 € a year: the subsidised ceiling
+    contribution_months=442,
+    start_delay_months=12,                  # from January 2027
+    yearly_return_rate=0.0692,
+    payout_months=216,                      # an Auszahlungsplan from 67 to 85
+)
+```
+
+The Zulage — 50% of the first 360 € a year and 25% from there to 1,800 €,
+540 € at most (`Altersvorsorgezulage`) — is credited to the account the
+following May. At assessment the household runs the Günstigerprüfung of §10a:
+where deducting the contributions and the Zulage saves more tax than the
+Zulage is worth, the deduction stands and the Zulage is added back to the
+tax, so only the excess arrives with the July refund
+(`yearly_altersvorsorge_deduction`). Nothing inside the account is taxed.
+From the first payout month it pays the remaining capital divided by the
+remaining months, taxed in full as pension income. The statute's own worked
+figures (467.15 € of refund at 42% with Soli, 162 € at 30%) are pinned in
+`tests/test_altersvorsorge.py`. Out of scope: contributions above the
+ceiling, the Kinderzulage, a lifelong annuity or lump sum as payout.
+
+A `RuerupPension` can be put on the same footing: `deferral_months` lets a
+contract rest without contributions before Rentenbeginn, and
+`start_delay_months` starts it after the model does — which together make a
+one-off Zuzahlung in any year a contract of one contribution.
+
+### From a pot to an income
+
+`src/model/retirement_income.py` turns what is there at 67 into money to live
+on, so that a fund, a pension and an account can be compared:
+`withdrawal_plan` draws a fixed share of a portfolio's starting value a year,
+raised with inflation, and taxes each sale on its gain share (the
+Vorabpauschale is paid by the portfolio, not out of the income);
+`capital_gains_rate` is the flat rate or the personal one, whichever is
+lower, on the 70% that is taxable; `indexed_equivalent` restates a pension
+that never rises as the smaller one that would follow prices, for the same
+money over an expected lifetime (`annuity_factor`, `gompertz_survival`).
 
 ### One year, without a forecast
 
@@ -304,7 +454,7 @@ overriding one deliberately moves the numbers. On the 30-year model above:
 switching the mortgage to `EFFECTIVE` cuts total interest from €110.1k to
 €108.5k and leaves more principal outstanding (the annuity shrinks with the
 interest); switching the portfolio to `NOMINAL` turns "7% a year" into 7.229%
-and lifts final wealth from €2.617m to €2.643m.
+and lifts final wealth, in nominal euros of year 30, from €2.616m to €2.642m.
 
 Yearly escalations — salary raises, rent increases, property appreciation — are
 applied once a year and never converted to a monthly rate, so no convention
@@ -364,6 +514,23 @@ year  monthly_leftover  monthly_invested   # 5% Sondertilgung
    2           1252.62           -434.88
 ```
 
+Every figure is in **nominal** euros of its own year. To read one in today's
+euros — those of model year 1 — use the deflator that matches what it is:
+
+```python
+from src.model import balance_in_todays_euros, flow_in_todays_euros
+
+flow_in_todays_euros(df.loc[30, "monthly_spending"], 30, 0.02)   # paid during year 30: ÷ 1.02**29
+balance_in_todays_euros(df.loc[30, "etf_capital"], 30, 0.02)     # held at the end of year 30: ÷ 1.02**30
+```
+
+A flow divided by the balance's deflator comes out one year's inflation too
+small. Salaries, pensions, rents and the tax borders step once a year;
+`Spending` rises every month from January's `monthly_amount`, so its yearly
+average shows 0.92% above that figure in today's euros (at 2%).
+`cumulative_interest_paid` adds up euros of many years: deflate the yearly
+amounts instead.
+
 Model semantics — year-0 row, tax and cost-basis treatment, the Sondertilgung
 reserve, withdrawal ordering — are documented in the module docstring of
 [src/model/\_\_init\_\_.py](src/model/__init__.py); the exact order in which the
@@ -381,7 +548,14 @@ All notebooks build the same kind of model and differ only in components:
 - `take_home_share.ipynb` — net pay as a share of total employer cost, across the German salary range
 - `ruerup_vs_etf.ipynb` — a real Basisrente contract: what it yields, the same money in an ETF through retirement to 100, the break-even age, how much to contribute
 - `viernheim_flat_vs_etf_vs_ruerup.ipynb` — a real buy-to-let offer at 100% and 90% financing against an ETF and a Rürup top-up: the same household in four worlds to 100, each world's lead over the ETF, and what flips it
+- `pension_per_euro.ipynb` — 1,000 € put in now, and what it buys as a monthly income for life from 67, after tax and in today's money: a world ETF, a one-off payment into the Basisrente, the Viernheim flat (three depreciation outcomes, with and without a second loan, sold or kept) and the Altersvorsorgedepot, for three careers, three market returns, three withdrawal rates and four tax rates in old age
 - `ruerup_top_up_vs_etf.ipynb` — exactly 750 € a month and nothing else, into the ETF or into a Basisrente at the real contract's tariff (the refund spent, or invested), for a single earner at real market returns, in today's euros: what each world holds at 67, the first retired year's income side by side, how long the ETF lasts if it pays out the contract's pension, and a 150 € Altersvorsorgedepot (deducted like a Basisrente, no costs, paid out and taxed as income) against the ETF and the contract
+
+## Pages
+
+Self-contained HTML pages, built outside the repository and checked in as they were published:
+
+- `pages/etf_vs_nuernberger.html` — for each year, a euro of regular contribution and a euro of one-off top-up into the Nürnberger Basisrente against the same euro in a world ETF, measured as income a month from 67 under a 3 / 3.5 / 4 % withdrawal rate; the year you can stop working, and the ETF's path to 100. The page carries its own JavaScript port of the model, checked bit for bit against the Python engine on 300 random plans.
 
 ## Tests
 

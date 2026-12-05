@@ -83,8 +83,10 @@ Model semantics — the details that decide what the numbers mean:
   arrives with the next July refund; from Rentenbeginn the pension is paid
   in its own `PENSION` cash phase and taxed in full the same way.
 - Retirement: an `Earner` with a `Retirement` draws its salary for
-  `working_months` and a Regelaltersrente from the next month, given in
-  today's euros and raised with the Rentenwert every year. Only a
+  `working_months` and a Regelaltersrente from the next month, given as
+  model year 1's figure (Entgeltpunkte at `model_rentenwert`, which squares
+  the January raises with the real July ones) and raised with the
+  Rentenwert every year. Only a
   Rentenbeginn from 2058, taxed in full, is accepted. Nothing is withheld
   from a pension: the first retired year's tax is a back-payment with the
   next July settlement, the years after pay theirs in advance. In retirement
@@ -104,8 +106,33 @@ Model semantics — the details that decide what the numbers mean:
   for a privately insured earner with a small Basisabsicherung. A private
   contract's `monthly_rebate` (Beitragsstundung) reduces cash only, never the
   tax figures.
+- Fund taxes: with `vorabpauschale_rate` an `Etf` owes the yearly advance of
+  §18 InvStG — the deemed yield on the value a year opened with, capped at
+  the year's gain, taxed at `tax_rate`, debited the next January and added
+  to the cost basis. With `taxable_share` it reports its income to the
+  `GermanHousehold`, which grants the Sparer-Pauschbetrag and taxes the rest
+  at the personal rate where that is lower; the difference
+  (`yearly_capital_tax_refund`) comes back with the July settlement.
+- Altersvorsorgedepot: contributions leave the leftover like a Basisrente's,
+  the Zulage is credited the following May, the household runs the §10a
+  Günstigerprüfung at assessment, nothing inside is taxed, and the payout
+  plan pays the remaining capital over the remaining months, taxed in full.
+- A career may pause (`Earner.unpaid_leave`) or end long before the pension
+  (`Retirement.gap_months`): such months pay no wage, and a privately
+  insured earner owes the whole premium in them.
+- A `Loan` is paid out into the sink at t=0, before the purchases are paid
+  for, and repaid as an annuity; its balance is taken off
+  `estimated_total_capital` but is no part of `total_loan`.
 - Monthly flow columns (interest, repayment, leftover, spending, ...) are
   averages over the 12 months of that year.
+- Every column is in nominal euros of its own year. Today's euros are those
+  of model year 1: a flow of year k is divided by `(1 + inflation) ** (k - 1)`
+  (`flow_in_todays_euros`), a balance at the end of year k by
+  `(1 + inflation) ** k` (`balance_in_todays_euros`). The balance's deflator
+  on a flow makes the flow look one year's inflation too small. `Spending`
+  alone rises monthly, from `monthly_amount` in January, so its flows show
+  0.92% above that figure in today's euros (at 2%). Cumulative columns add
+  up euros of many years and have no single deflator.
 - `monthly_leftover` is the household surplus before anything is withheld from
   it; `monthly_invested` is the part that reached the portfolios. The gap is
   exactly `yearly_sondertilgung / 12`, the money the principal took — so a plan
@@ -132,12 +159,17 @@ from .component import (
 )
 from .components import (
     REMAINDER,
+    AltersvorsorgeDepot,
+    Altersvorsorgezulage,
     Earner,
     Etf,
     GermanHousehold,
     Home,
     InvestmentProperty,
+    Loan,
     Mortgage,
+    OneOffCost,
+    OneOffSpending,
     OperatingCosts,
     PrivateHealthInsurance,
     Rent,
@@ -153,14 +185,18 @@ from .german_tax import TaxSystem
 from .model import FinancialModel
 from .reporting import (
     FLAT_COLUMNS,
+    balance_in_todays_euros,
     calculate_early_repayment_penalty,
     flat,
+    flow_in_todays_euros,
     payoff_year,
 )
 
 __all__ = [
     "FLAT_COLUMNS",
     "REMAINDER",
+    "AltersvorsorgeDepot",
+    "Altersvorsorgezulage",
     "Cardinality",
     "CashDraw",
     "CashFlow",
@@ -173,9 +209,12 @@ __all__ = [
     "GermanHousehold",
     "Home",
     "InvestmentProperty",
+    "Loan",
     "ModelParams",
     "MonthContext",
     "Mortgage",
+    "OneOffCost",
+    "OneOffSpending",
     "OperatingCosts",
     "PrivateHealthInsurance",
     "Rent",
@@ -189,7 +228,9 @@ __all__ = [
     "Spending",
     "TaxSystem",
     "YearContext",
+    "balance_in_todays_euros",
     "calculate_early_repayment_penalty",
     "flat",
+    "flow_in_todays_euros",
     "payoff_year",
 ]

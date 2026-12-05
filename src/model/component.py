@@ -70,6 +70,7 @@ class CashPhase(IntEnum):
     """
 
     INCOME = 10
+    PORTFOLIO_TAX = 12
     PENSION = 15
     RENTAL_INCOME = 20
     OPERATING_COSTS = 25
@@ -137,6 +138,8 @@ class YearContext:
     taxable_incomes: list[float] = field(default_factory=list)
     basisrente_contributions: list[float] = field(default_factory=list)
     pension_incomes: list[float] = field(default_factory=list)
+    altersvorsorge: list[tuple[float, float]] = field(default_factory=list)
+    capital_incomes: list[tuple[float, float]] = field(default_factory=list)
 
     def release(self, amount: float) -> None:
         """Hand cash back to the sink at year end (unused Sondertilgung)."""
@@ -168,6 +171,30 @@ class YearContext:
         column keeps meaning rental income only.
         """
         self.pension_incomes.append(amount)
+
+    def add_altersvorsorge(self, deductible: float, allowance: float) -> None:
+        """Announce a year's subsidised Altersvorsorge contributions (§10a EStG).
+
+        `deductible` is what the taxpayer may deduct — the own contributions
+        within the ceiling plus the Zulage they earn — and `allowance` that
+        Zulage. The taxpayer runs the Günstigerprüfung at assessment: the
+        deduction only counts where it saves more tax than the Zulage is
+        worth, and then the Zulage is added back to the tax. Same stages as
+        `add_taxable_income`.
+        """
+        self.altersvorsorge.append((deductible, allowance))
+
+    def add_capital_income(self, taxable: float, withheld: float) -> None:
+        """Announce a year's capital income and the tax a broker withheld on it.
+
+        `taxable` is what the Abgeltungsteuer was charged on — realized gains
+        and Vorabpauschalen after the Teilfreistellung — and `withheld` the
+        tax taken at source. The taxpayer grants the Sparer-Pauschbetrag and
+        runs the Günstigerprüfung of §32d Abs. 6 EStG at assessment, and
+        whatever was withheld beyond the result comes back with the July
+        settlement. Same stages as `add_taxable_income`.
+        """
+        self.capital_incomes.append((taxable, withheld))
 
 
 class FinancialComponent:

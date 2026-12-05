@@ -24,6 +24,10 @@ to 1e-4 of the value after four decades, never more than 20 EUR until the
 value passes 133,000 EUR — hence `rel=1.5e-4, abs=20` for the tables (92%
 of it used at worst) and `rel=1e-4` for the converted capital. The annuity
 formula, applied to the insurer's own capital, matches to the cent.
+
+A third source, the four § 7a certificates of the signed contract from the
+insurer's portal (12.2024 to 01.2026), shows what the insurer converts the
+capital at today: 39.84 EUR a month per 10,000 EUR instead of 40.58.
 """
 
 import pandas as pd
@@ -111,6 +115,21 @@ OFFER_START = {0.00: (206_665, 721.54), 0.03: (383_850, 1_557.65),
 
 CONTRACTS = {"signed": (468, SIGNED_VALUES, SIGNED_START), "offer": (480, OFFER_VALUES, OFFER_START)}
 
+# The four § 7a certificates of the signed contract (14.12.2024, 20.01.2025, 13.12.2025,
+# 06.01.2026, from the insurer's portal) project the capital at Rentenbeginn and the pension
+# it buys "nach derzeit aktuellen Rechnungsgrundlagen" with the current Überschussbeteiligung,
+# both rounded to the euro, at a fund growth of 6/5/2/0%.
+CERTIFICATES = {
+    "14.12.2024": ((666_866, 2_657), (528_435, 2_105), (276_376, 1_101), (188_154, 749)),
+    "20.01.2025": ((728_456, 2_902), (571_002, 2_275), (290_128, 1_156), (194_509, 775)),
+    "13.12.2025": ((1_064_904, 4_243), (838_659, 3_342), (431_104, 1_717), (290_613, 1_158)),
+    "06.01.2026": ((1_084_285, 4_320), (852_185, 3_396), (435_605, 1_735), (292_735, 1_166)),
+}
+# All sixteen convert at 39.84 EUR a month per 10,000 EUR, 4.78% a year, against the 40.58 EUR
+# of the 2024 documents. The tariff generation's Zusatzrente is still 1.87% (annual report
+# 2025), so the base is the rest: the notebooks' DECLARED.
+INSURER_SINCE_12_2024 = RuerupAnnuity(factor=39.84 - 10_000.0 * 0.0187 / 12.0, bonus_rate=0.0187)
+
 
 def contract(rate: float = 0.07, *, months: int = 468, **changes) -> RuerupPension:
     return RuerupPension(
@@ -156,6 +175,13 @@ class TestTheDocuments:
         capital, pension = starts[rate]
         annuity = DECLARED_LOWER if rate == 0.0 else DECLARED_2024
         assert annuity.monthly_pension(capital) == pytest.approx(pension, abs=0.02)
+
+    @pytest.mark.parametrize("date", sorted(CERTIFICATES))
+    def test_the_certificates_convert_at_39_84_per_10_000(self, date):
+        # To within a euro: the pensions are rounded to it, and the factor behind them moves
+        # by about 0.01 EUR per 10,000 either way.
+        for capital, pension in CERTIFICATES[date]:
+            assert INSURER_SINCE_12_2024.monthly_pension(capital) == pytest.approx(pension, abs=1.0)
 
     def test_only_the_guaranteed_factor_is_the_default(self):
         assert RuerupAnnuity().monthly_pension(10_000.0) == pytest.approx(21.24683)

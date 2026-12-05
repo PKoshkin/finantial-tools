@@ -17,6 +17,8 @@ from src.model import (
     Rent,
     Salary,
     Spending,
+    balance_in_todays_euros,
+    flow_in_todays_euros,
 )
 
 # Which per-component keys add up into which flat column.
@@ -243,6 +245,8 @@ class TestColumns:
             "etf.yearly_withdrawal_gross",
             "etf.yearly_withdrawal_net",
             "etf.yearly_sale_tax",
+            "etf.yearly_vorabpauschale",
+            "etf.vorabpauschale_tax_due",
         ]
 
     def test_start_age_adds_an_age_column(self):
@@ -287,3 +291,47 @@ class TestColumns:
         ).run()
         assert (df["home.monthly_rental_income"] == 0).all()
         assert (df["monthly_rental_income"] == 0).all()
+
+
+class TestTodaysEuros:
+    """A flow and a balance each have their own deflator to the euros of model year 1."""
+
+    RATE = 0.02
+
+    def run(self, *components, years: int = 5):
+        model = FinancialModel(list(components), years=years, yearly_inflation_rate=self.RATE)
+        return model.run().set_index("year")
+
+    def test_a_salary_that_keeps_pace_with_prices_stays_put(self):
+        frame = self.run(Salary(monthly_amount=3_000.0, yearly_increase_rate=self.RATE), Etf())
+        for year in range(1, 6):
+            today = flow_in_todays_euros(frame.loc[year, "monthly_income"], year, self.RATE)
+            assert today == pytest.approx(3_000.0, rel=1e-12)
+
+    def test_a_balance_that_keeps_pace_with_prices_stays_put(self):
+        frame = self.run(Etf(initial_capital=10_000.0, yearly_return_rate=self.RATE))
+        for year in range(0, 6):
+            today = balance_in_todays_euros(frame.loc[year, "etf_capital"], year, self.RATE)
+            assert today == pytest.approx(10_000.0, rel=1e-12)
+
+    def test_spending_runs_on_the_monthly_clock(self):
+        # January's figure rises every month: a year's average sits 0.92% above it.
+        average = sum((1.0 + self.RATE) ** (k / 12.0) for k in range(12)) / 12.0
+        assert average == pytest.approx(1.0092, abs=1e-4)
+        frame = self.run(Spending(monthly_amount=1_000.0), Etf(initial_capital=1e6))
+        rebased = self.run(Spending(monthly_amount=1_000.0 / average), Etf(initial_capital=1e6))
+        for year in range(1, 6):
+            spent = flow_in_todays_euros(frame.loc[year, "monthly_spending"], year, self.RATE)
+            assert spent == pytest.approx(1_000.0 * average, rel=1e-12)
+            spent = flow_in_todays_euros(rebased.loc[year, "monthly_spending"], year, self.RATE)
+            assert spent == pytest.approx(1_000.0, rel=1e-12)
+
+    def test_the_balance_deflator_on_a_flow_loses_a_year(self):
+        assert flow_in_todays_euros(102.0, 2, self.RATE) == pytest.approx(100.0)
+        assert balance_in_todays_euros(102.0, 2, self.RATE) == pytest.approx(100.0 / 1.02)
+
+    def test_the_year_is_checked(self):
+        with pytest.raises(ValueError, match="flow"):
+            flow_in_todays_euros(1.0, 0, self.RATE)
+        with pytest.raises(ValueError, match="balance"):
+            balance_in_todays_euros(1.0, -1, self.RATE)

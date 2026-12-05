@@ -58,13 +58,13 @@ class TestRefundTiming:
         assert df.loc[2, "etf_capital"] == pytest.approx(capital)
 
 
-STILL = TaxSystem(yearly_threshold_growth=0.0, yearly_wage_growth=0.0)  # every year alike
+STILL = TaxSystem(yearly_threshold_growth=0.0, yearly_wage_growth=0.0, yearly_pension_growth=0.0)  # every year alike
 
 
 def class_three_five_couple():
-    # Two similar salaries under III/V: 1,092 EUR too little withheld, every year.
+    # 90k and 42k under III/V: 1,384 EUR too little withheld, every year.
     return GermanHousehold(
-        earners=(Earner(monthly_gross=6_000.0), Earner(monthly_gross=5_000.0)),
+        earners=(Earner(monthly_gross=7_500.0), Earner(monthly_gross=3_500.0)),
         tax_classes="III/V",
         tax=STILL,
     )
@@ -84,7 +84,7 @@ class TestPrepaymentTiming:
             df.loc[1, "household.yearly_assessed_tax"]
             - df.loc[1, "household.yearly_withheld_tax"]
         )
-        assert shortfall == 1_092.0
+        assert shortfall == 1_384.0
         assert df.loc[1, "household.yearly_prepaid_tax"] == 0.0
         assert df.loc[2, "household.yearly_refund_received"] == -shortfall
         # From the second year on it is paid in advance, so the July
@@ -99,7 +99,7 @@ class TestPrepaymentTiming:
         df = build(class_three_five_couple(), years=3, etf_rate=rate).run()
         # The Bescheid arrives after 10 March and 10 June: year 2 pays the
         # whole amount on the two dates left, year 3 a quarter on each date.
-        prepaid = {2: {9: 546.0, 12: 546.0}, 3: {3: 273.0, 6: 273.0, 9: 273.0, 12: 273.0}}
+        prepaid = {2: {9: 692.0, 12: 692.0}, 3: {3: 346.0, 6: 346.0, 9: 346.0, 12: 346.0}}
         monthly_rate = (1.0 + rate) ** (1.0 / 12.0) - 1.0
         capital = 0.0
         for year in (1, 2, 3):

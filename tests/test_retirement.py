@@ -29,6 +29,8 @@ pin it here: its projected Regelaltersrente is `Retirement.monthly_pension`,
 its Entgeltpunkte go through `Retirement.from_entgeltpunkte`.
 """
 
+from dataclasses import replace
+
 import pandas as pd
 import pytest
 
@@ -48,7 +50,9 @@ from src.model.german_tax import (
     SocialContributions,
     assessed_tax,
     besteuerungsanteil,
+    entgeltpunkte,
     income_tax,
+    model_rentenwert,
     pension_subsidy,
     private_subsidy,
     retiree_contributions,
@@ -60,9 +64,10 @@ from src.model.german_tax import (
 # The insurer's assumptions for 2024: KV 14.6% + 1.7%, PV 3.4% + 0.6% for the
 # childless, the 2024 health ceiling, and no drift of any of it.
 INSURER_2024 = TaxSystem(
-    kv_extra_rate=0.017, pv_rate=0.034, bbg_health=62_100.0, yearly_wage_growth=0.0
+    kv_extra_rate=0.017, pv_rate=0.034, bbg_health=62_100.0, yearly_wage_growth=0.0,
+    yearly_pension_growth=0.0,
 )
-FLAT = TaxSystem(yearly_wage_growth=0.0)  # 2026 law, pensions and ceilings held flat
+FLAT = TaxSystem(yearly_wage_growth=0.0, yearly_pension_growth=0.0)  # 2026 law, pensions and ceilings held flat
 NOBODY = SocialContributions(0.0, 0.0, 0.0, 0.0)
 RETIRED_2058 = 12 * (2058 - 2026)  # working months up to a January 2058 Rentenbeginn
 
@@ -131,6 +136,36 @@ class TestTheDocuments:
             )
             frame = run(GermanHousehold(earners=(Earner(retirement=point),), joint=False), years=year)
             assert frame.loc[year, "household.monthly_pension"] == pytest.approx(expected, abs=0.005)
+
+    def test_a_pension_without_its_own_rate_follows_the_rentenwert_not_wages(self):
+        # None takes the system's yearly_pension_growth, whatever the wages do.
+        system = TaxSystem(yearly_wage_growth=0.05, yearly_pension_growth=0.01)
+        point = Retirement(working_months=RETIRED_2058, monthly_pension=1_000.0)
+        household = GermanHousehold(earners=(Earner(retirement=point),), joint=False, tax=system)
+        frame = run(household, years=34)
+        assert frame.loc[34, "household.monthly_pension"] == pytest.approx(1_000.0 * 1.01**33)
+
+    @pytest.mark.parametrize("growth", [0.02, 0.028])
+    def test_the_model_rentenwert_pays_the_july_raises_on_average(self, growth):
+        # The real Rentenwert: 42.52 EUR from July 2026, raised by `growth` each
+        # July. The model raises it each January; from 2027 on every calendar
+        # year pays the average of its two halves.
+        system = TaxSystem(yearly_wage_growth=0.0, yearly_pension_growth=growth)
+        point = Retirement.from_entgeltpunkte(1.0, working_months=RETIRED_2058)
+        household = GermanHousehold(earners=(Earner(retirement=point),), joint=False, tax=system)
+        frame = run(household, years=40)
+        for year in (34, 40):  # 2059 and 2065, full years of pension
+            from_july = 42.52 * (1.0 + growth) ** (2025 + year - 2026)
+            to_june = from_july / (1.0 + growth)
+            expected = (to_june + from_july) / 2.0
+            assert frame.loc[year, "household.monthly_pension"] == pytest.approx(expected, rel=1e-12)
+
+    def test_the_default_rentenwert_follows_prices(self):
+        # 2% a year keeps a pension at today's Rentenwert worth the same in today's
+        # money; the Rentenversicherungsbericht 2026 projects 2.8% (+46.2% to 2040).
+        system = TaxSystem()
+        assert system.yearly_pension_growth == 0.02
+        assert system.yearly_pension_growth < system.yearly_wage_growth
 
     @pytest.mark.parametrize(
         "pensions, grundfreibetraege, tax",
@@ -219,9 +254,12 @@ class TestTheStatutoryRetiree:
             assert 0.0 < refund[year] < 0.05 * tax[year - 1]
 
     def test_no_vorauszahlungen_under_400_euros_a_year(self):
-        # A smaller pension, whose tax the drifting tariff takes under 400 EUR
-        # in the third retired year: the Finanzamt stops asking in advance.
-        frame = run(self.household(retiring(RETIRED_2058, 3_000.0)), years=37)
+        # A smaller pension, held flat, whose tax the tariff takes under 400 EUR
+        # in the third retired year — its borders drifting at 2.5% a year, half a
+        # point faster than the default: the Finanzamt stops asking in advance.
+        household = self.household(retiring(RETIRED_2058, 3_000.0))
+        household = replace(household, tax=replace(FLAT, yearly_threshold_growth=0.025))
+        frame = run(household, years=37)
         tax = frame["household.yearly_assessed_tax"]
         prepaid = frame["household.yearly_prepaid_tax"]
         assert tax[34] >= 400.0 > tax[35]
@@ -295,8 +333,8 @@ def frames():
 
 
 def pension(year: int) -> float:
-    """`PENSION` in today's euros, raised by the default 3.3% wage growth every year."""
-    return PENSION * (1.0 + TaxSystem().yearly_wage_growth) ** (year - 1)
+    """`PENSION`, model year 1's figure, raised by the default pension growth (2%) every year."""
+    return PENSION * (1.0 + TaxSystem().yearly_pension_growth) ** (year - 1)
 
 
 class TestTheRetirementYear:
@@ -387,13 +425,60 @@ class TestValidation:
         with pytest.raises(TypeError, match="retirement"):
             Earner(retirement=12)
 
-    def test_entgeltpunkte_are_valued_at_the_start(self):
+    def test_entgeltpunkte_are_valued_at_the_model_rentenwert(self):
+        # By default at the rate the pension will follow: the household's, or its own.
         point = Retirement.from_entgeltpunkte(79.0, working_months=454)
-        assert point.monthly_pension == pytest.approx(79.0 * 40.79)
+        assert point.monthly_pension == 0.0
+        assert point.first_monthly_pension(0.02) == pytest.approx(79.0 * 42.52 * 1.01 / 1.02)
+        assert point.first_monthly_pension(0.028) == pytest.approx(79.0 * 42.52 * 1.014 / 1.028)
         assert point.start_year == 2063
+        own = Retirement.from_entgeltpunkte(79.0, working_months=454, yearly_increase_rate=0.033)
+        assert own.first_monthly_pension(0.02) == pytest.approx(79.0 * model_rentenwert(0.033))
+        # A Rentenwert given is taken as it is.
+        stated = Retirement.from_entgeltpunkte(79.0, working_months=454, rentenwert=40.79)
+        assert stated.monthly_pension == pytest.approx(79.0 * 40.79)
+        assert stated.first_monthly_pension(0.02) == stated.monthly_pension
+
+    def test_a_pension_is_given_one_way(self):
+        with pytest.raises(ValueError, match="not both"):
+            Retirement(working_months=12, monthly_pension=1_000.0, entgeltpunkte=20.0)
+        with pytest.raises(ValueError, match="entgeltpunkte"):
+            Retirement(working_months=12, entgeltpunkte=-1.0)
 
     def test_a_long_horizon_needs_the_45_percent_border_to_move(self):
-        TaxSystem().for_year(55)
+        TaxSystem().for_year(69)
         with pytest.raises(ValueError, match="rich_threshold_frozen=False"):
-            TaxSystem().for_year(56)
-        TaxSystem(rich_threshold_frozen=False).for_year(80)
+            TaxSystem().for_year(70)
+        TaxSystem(rich_threshold_frozen=False).for_year(90)
+
+
+class TestEntgeltpunkte:
+    """A year's points from its wage: the wage over the Durchschnittsentgelt.
+
+    Pinned against two Versicherungsverläufe of 19.10.2026 (kept out of git):
+    the DRV credits the contribution-liable pay of each period, and a pay at
+    the ceiling shows as the ceiling itself — 96,600 EUR for 2025.
+    """
+
+    def test_an_average_wage_is_one_point(self):
+        system = TaxSystem()
+        assert entgeltpunkte(51_944.0, system) == pytest.approx(1.0)
+
+    def test_the_ceiling_caps_them(self):
+        system = TaxSystem()
+        assert entgeltpunkte(100_000.0, system) == pytest.approx(1.9251, abs=1e-4)
+        assert entgeltpunkte(103_000.0, system) == pytest.approx(101_400.0 / 51_944.0)
+        assert entgeltpunkte(500_000.0, system) == entgeltpunkte(103_000.0, system)
+
+    def test_a_wage_that_keeps_pace_keeps_its_points(self):
+        system = TaxSystem()
+        later = system.for_year(20)
+        grown = 100_000.0 * (1.0 + system.yearly_wage_growth) ** 20
+        assert entgeltpunkte(grown, later) == pytest.approx(entgeltpunkte(100_000.0, system))
+
+    def test_the_documents_years(self):
+        # 2025 at the provisional Durchschnittsentgelt of 50,493 EUR: a pay at
+        # the ceiling of 96,600 EUR, and one of 88,305 EUR below it.
+        year = TaxSystem(bbg_pension=96_600.0, average_pay=50_493.0)
+        assert entgeltpunkte(124_329.0, year) == pytest.approx(1.9131, abs=1e-4)
+        assert entgeltpunkte(88_305.0, year) == pytest.approx(1.7489, abs=1e-4)

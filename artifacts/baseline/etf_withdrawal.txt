@@ -566,10 +566,11 @@ Yearly extraction:                 4.0%
 Monthly saving:           €    2,500.00
 Investment horizon:                 15 years
 ----------------------------------------------
-Final capital:            €  735,851.96
+Final capital (nominal):  €  735,851.96
 Monthly income (gross):   €    2,452.84
 Last-year withdrawal:     €   30,660.50 gross
                           €   26,971.48 net of tax
+Nominal euros of the last year: the model runs without inflation, so none of it is deflated.
 
 ===== cell 4 =====
 [text/plain]

@@ -1,6 +1,6 @@
 ===== cell 2 =====
 [stdout]
-Statutory pensions, both of you, in today's money: €6,029 a month
+Statutory pensions, both of you, in today's money: €6,223 a month
 
 ===== cell 3 =====
 [stdout]
@@ -59,44 +59,44 @@ year
   <tbody>
     <tr>
       <th>1</th>
-      <td>€&nbsp;&nbsp;&nbsp;&nbsp;4,549 / €&nbsp;&nbsp;&nbsp;&nbsp;4,552</td>
-      <td>€&nbsp;&nbsp;&nbsp;&nbsp;4,611 / €&nbsp;&nbsp;&nbsp;&nbsp;4,614</td>
-      <td>€&nbsp;&nbsp;&nbsp;&nbsp;4,693 / €&nbsp;&nbsp;&nbsp;&nbsp;4,696</td>
-      <td>€&nbsp;&nbsp;&nbsp;&nbsp;4,733 / €&nbsp;&nbsp;&nbsp;&nbsp;4,736</td>
+      <td>€    4,549 / €    4,552</td>
+      <td>€    4,611 / €    4,614</td>
+      <td>€    4,693 / €    4,696</td>
+      <td>€    4,733 / €    4,736</td>
     </tr>
     <tr>
       <th>5</th>
-      <td>€&nbsp;&nbsp; 22,570 / €&nbsp;&nbsp; 22,577</td>
-      <td>€&nbsp;&nbsp; 24,288 / €&nbsp;&nbsp; 24,295</td>
-      <td>€&nbsp;&nbsp; 26,767 / €&nbsp;&nbsp; 26,775</td>
-      <td>€&nbsp;&nbsp; 28,092 / €&nbsp;&nbsp; 28,101</td>
+      <td>€   22,570 / €   22,577</td>
+      <td>€   24,288 / €   24,295</td>
+      <td>€   26,767 / €   26,775</td>
+      <td>€   28,092 / €   28,101</td>
     </tr>
     <tr>
       <th>10</th>
-      <td>€&nbsp;&nbsp; 50,493 / €&nbsp;&nbsp; 50,500</td>
-      <td>€&nbsp;&nbsp; 58,127 / €&nbsp;&nbsp; 58,135</td>
-      <td>€&nbsp;&nbsp; 70,443 / €&nbsp;&nbsp; 70,455</td>
-      <td>€&nbsp;&nbsp; 77,678 / €&nbsp;&nbsp; 77,691</td>
+      <td>€   50,493 / €   50,500</td>
+      <td>€   58,127 / €   58,135</td>
+      <td>€   70,443 / €   70,455</td>
+      <td>€   77,678 / €   77,691</td>
     </tr>
     <tr>
       <th>20</th>
-      <td>€&nbsp;&nbsp;104,691 / €&nbsp;&nbsp;104,698</td>
-      <td>€&nbsp;&nbsp;140,273 / €&nbsp;&nbsp;140,284</td>
-      <td>€&nbsp;&nbsp;213,037 / €&nbsp;&nbsp;213,059</td>
-      <td>€&nbsp;&nbsp;265,247 / €&nbsp;&nbsp;265,276</td>
+      <td>€  104,691 / €  104,698</td>
+      <td>€  140,273 / €  140,284</td>
+      <td>€  213,037 / €  213,059</td>
+      <td>€  265,247 / €  265,276</td>
     </tr>
     <tr>
       <th>30</th>
-      <td>€&nbsp;&nbsp;156,764 / €&nbsp;&nbsp;156,770</td>
-      <td>€&nbsp;&nbsp;246,341 / €&nbsp;&nbsp;246,355</td>
-      <td>€&nbsp;&nbsp;482,541 / €&nbsp;&nbsp;482,581</td>
-      <td>€&nbsp;&nbsp;691,876 / €&nbsp;&nbsp;691,942</td>
+      <td>€  156,764 / €  156,770</td>
+      <td>€  246,341 / €  246,355</td>
+      <td>€  482,541 / €  482,581</td>
+      <td>€  691,876 / €  691,942</td>
     </tr>
     <tr>
       <th>39</th>
-      <td>€&nbsp;&nbsp;201,881 / €&nbsp;&nbsp;201,887</td>
-      <td>€&nbsp;&nbsp;367,974 / €&nbsp;&nbsp;367,991</td>
-      <td>€&nbsp;&nbsp;925,194 / €&nbsp;&nbsp;925,264</td>
+      <td>€  201,881 / €  201,887</td>
+      <td>€  367,974 / €  367,991</td>
+      <td>€  925,194 / €  925,264</td>
       <td>€1,525,634 / €1,525,773</td>
     </tr>
   </tbody>
@@ -104,23 +104,23 @@ year
 </div>
 ===== cell 4 =====
 [text/plain]
-  market return capital at 67 pension, guaranteed pension, 2024 basis  \
-0            2%      €276,104                €587              €1,120   
-1            3%      €339,331                €721              €1,377   
-2            4%      €420,864                €894              €1,708   
-3            5%      €526,447              €1,119              €2,136   
-4            6%      €663,669              €1,410              €2,693   
-5            7%      €842,570              €1,790              €3,419   
-6            8%    €1,076,425              €2,287              €4,368   
+  market return capital at 67 pension, guaranteed pension, declared  \
+0            2%      €276,104                €587            €1,100   
+1            3%      €339,331                €721            €1,352   
+2            4%      €420,864                €894            €1,677   
+3            5%      €526,447              €1,119            €2,097   
+4            6%      €663,669              €1,410            €2,644   
+5            7%      €842,570              €1,790            €3,357   
+6            8%    €1,076,425              €2,287            €4,288   
 
-  2024 basis, today's €  
-0                  €530  
-1                  €651  
-2                  €807  
-3                €1,010  
-4                €1,273  
-5                €1,616  
-6                €2,065  
+  declared, today's €  
+0                €529  
+1                €650  
+2                €806  
+3              €1,008  
+4              €1,271  
+5              €1,613  
+6              €2,061  
 [text/html]
 <div>
 <style scoped>
@@ -143,8 +143,8 @@ year
       <th>market return</th>
       <th>capital at 67</th>
       <th>pension, guaranteed</th>
-      <th>pension, 2024 basis</th>
-      <th>2024 basis, today's €</th>
+      <th>pension, declared</th>
+      <th>declared, today's €</th>
     </tr>
   </thead>
   <tbody>
@@ -153,56 +153,56 @@ year
       <td>2%</td>
       <td>€276,104</td>
       <td>€587</td>
-      <td>€1,120</td>
-      <td>€530</td>
+      <td>€1,100</td>
+      <td>€529</td>
     </tr>
     <tr>
       <th>1</th>
       <td>3%</td>
       <td>€339,331</td>
       <td>€721</td>
-      <td>€1,377</td>
-      <td>€651</td>
+      <td>€1,352</td>
+      <td>€650</td>
     </tr>
     <tr>
       <th>2</th>
       <td>4%</td>
       <td>€420,864</td>
       <td>€894</td>
-      <td>€1,708</td>
-      <td>€807</td>
+      <td>€1,677</td>
+      <td>€806</td>
     </tr>
     <tr>
       <th>3</th>
       <td>5%</td>
       <td>€526,447</td>
       <td>€1,119</td>
-      <td>€2,136</td>
-      <td>€1,010</td>
+      <td>€2,097</td>
+      <td>€1,008</td>
     </tr>
     <tr>
       <th>4</th>
       <td>6%</td>
       <td>€663,669</td>
       <td>€1,410</td>
-      <td>€2,693</td>
-      <td>€1,273</td>
+      <td>€2,644</td>
+      <td>€1,271</td>
     </tr>
     <tr>
       <th>5</th>
       <td>7%</td>
       <td>€842,570</td>
       <td>€1,790</td>
-      <td>€3,419</td>
-      <td>€1,616</td>
+      <td>€3,357</td>
+      <td>€1,613</td>
     </tr>
     <tr>
       <th>6</th>
       <td>8%</td>
       <td>€1,076,425</td>
       <td>€2,287</td>
-      <td>€4,368</td>
-      <td>€2,065</td>
+      <td>€4,288</td>
+      <td>€2,061</td>
     </tr>
   </tbody>
 </table>
@@ -282,13 +282,13 @@ Effective return:        3.78% a year, 1.22 points of costs (the PIB states 1.23
 ===== cell 8 =====
 [text/plain]
 market return                        3%              5%              7%
-tax refunds              €109,461 (47%)  €109,461 (47%)  €109,461 (47%)
+tax refunds              €109,734 (47%)  €109,734 (47%)  €109,734 (47%)
 Rürup capital at 67            €339,331        €526,447        €842,570
-extra ETF wealth at 67         €209,804        €324,794        €525,158
-net pension, guaranteed            €479            €741          €1,182
+extra ETF wealth at 67         €209,193        €323,572        €522,700
+net pension, guaranteed            €509            €788          €1,255
 break-even, guaranteed        after 100       after 100       after 100
-net pension, 2024 basis            €911          €1,407          €2,234
-break-even, 2024 basis             95.4       after 100       after 100
+net pension, declared              €951          €1,467          €2,328
+break-even, declared               92.4       after 100       after 100
 [text/html]
 <div>
 <style scoped>
@@ -316,9 +316,9 @@ break-even, 2024 basis             95.4       after 100       after 100
   <tbody>
     <tr>
       <th>tax refunds</th>
-      <td>€109,461 (47%)</td>
-      <td>€109,461 (47%)</td>
-      <td>€109,461 (47%)</td>
+      <td>€109,734 (47%)</td>
+      <td>€109,734 (47%)</td>
+      <td>€109,734 (47%)</td>
     </tr>
     <tr>
       <th>Rürup capital at 67</th>
@@ -328,15 +328,15 @@ break-even, 2024 basis             95.4       after 100       after 100
     </tr>
     <tr>
       <th>extra ETF wealth at 67</th>
-      <td>€209,804</td>
-      <td>€324,794</td>
-      <td>€525,158</td>
+      <td>€209,193</td>
+      <td>€323,572</td>
+      <td>€522,700</td>
     </tr>
     <tr>
       <th>net pension, guaranteed</th>
-      <td>€479</td>
-      <td>€741</td>
-      <td>€1,182</td>
+      <td>€509</td>
+      <td>€788</td>
+      <td>€1,255</td>
     </tr>
     <tr>
       <th>break-even, guaranteed</th>
@@ -345,14 +345,14 @@ break-even, 2024 basis             95.4       after 100       after 100
       <td>after 100</td>
     </tr>
     <tr>
-      <th>net pension, 2024 basis</th>
-      <td>€911</td>
-      <td>€1,407</td>
-      <td>€2,234</td>
+      <th>net pension, declared</th>
+      <td>€951</td>
+      <td>€1,467</td>
+      <td>€2,328</td>
     </tr>
     <tr>
-      <th>break-even, 2024 basis</th>
-      <td>95.4</td>
+      <th>break-even, declared</th>
+      <td>92.4</td>
       <td>after 100</td>
       <td>after 100</td>
     </tr>
@@ -364,17 +364,17 @@ break-even, 2024 basis             95.4       after 100       after 100
 <Figure size 1200x600 with 1 Axes>
 ===== cell 10 =====
 [text/plain]
-    statutory pensions                   tariff 3%: tax / break-even  \
-0  100% of placeholder     tariff creeps (2.5%)           34% / 95.4   
-1  100% of placeholder  tariff moves with wages           30% / 93.5   
-2   50% of placeholder     tariff creeps (2.5%)           25% / 90.5   
-3   50% of placeholder  tariff moves with wages           21% / 89.4   
+    statutory pensions                         tariff 3%: tax / break-even  \
+0  100% of placeholder  tariff moves with prices (2%)           30% / 92.4   
+1  100% of placeholder        tariff moves with wages           25% / 90.6   
+2   50% of placeholder  tariff moves with prices (2%)           21% / 87.9   
+3   50% of placeholder        tariff moves with wages            0% / 83.7   
 
   5%: tax / break-even 7%: tax / break-even  
-0      34% / after 100      35% / after 100  
-1      30% / after 100      30% / after 100  
-2      26% / after 100      26% / after 100  
-3      22% / after 100      23% / after 100  
+0      30% / after 100      31% / after 100  
+1      25% / after 100      26% / after 100  
+2      22% / after 100      23% / after 100  
+3            0% / 89.3       5% / after 100  
 [text/html]
 <div>
 <style scoped>
@@ -405,34 +405,34 @@ break-even, 2024 basis             95.4       after 100       after 100
     <tr>
       <th>0</th>
       <td>100% of placeholder</td>
-      <td>tariff creeps (2.5%)</td>
-      <td>34% / 95.4</td>
-      <td>34% / after 100</td>
-      <td>35% / after 100</td>
+      <td>tariff moves with prices (2%)</td>
+      <td>30% / 92.4</td>
+      <td>30% / after 100</td>
+      <td>31% / after 100</td>
     </tr>
     <tr>
       <th>1</th>
       <td>100% of placeholder</td>
       <td>tariff moves with wages</td>
-      <td>30% / 93.5</td>
-      <td>30% / after 100</td>
-      <td>30% / after 100</td>
+      <td>25% / 90.6</td>
+      <td>25% / after 100</td>
+      <td>26% / after 100</td>
     </tr>
     <tr>
       <th>2</th>
       <td>50% of placeholder</td>
-      <td>tariff creeps (2.5%)</td>
-      <td>25% / 90.5</td>
-      <td>26% / after 100</td>
-      <td>26% / after 100</td>
+      <td>tariff moves with prices (2%)</td>
+      <td>21% / 87.9</td>
+      <td>22% / after 100</td>
+      <td>23% / after 100</td>
     </tr>
     <tr>
       <th>3</th>
       <td>50% of placeholder</td>
       <td>tariff moves with wages</td>
-      <td>21% / 89.4</td>
-      <td>22% / after 100</td>
-      <td>23% / after 100</td>
+      <td>0% / 83.7</td>
+      <td>0% / 89.3</td>
+      <td>5% / after 100</td>
     </tr>
   </tbody>
 </table>
@@ -443,24 +443,24 @@ market return                                               3%  \
 previous / engine                                                
 net pension                                        €891 / €911   
 tax on it                                            35% / 34%   
-extra ETF capital at 67                    €229,326 / €229,110   
+extra ETF capital at 67                    €229,326 / €228,574   
 extra Abgeltungsteuer on sales, 67 to 100             — / €898   
-break-even                                         95.1 / 95.4   
+break-even                                         95.1 / 95.3   
 
 market return                                                 5%  \
 previous / engine                                                  
 net pension                                      €1,376 / €1,407   
 tax on it                                              36% / 34%   
-extra ETF capital at 67                      €370,514 / €370,138   
-extra Abgeltungsteuer on sales, 67 to 100             — / €1,921   
+extra ETF capital at 67                      €370,514 / €369,062   
+extra Abgeltungsteuer on sales, 67 to 100             — / €1,920   
 break-even                                 after 100 / after 100   
 
 market return                                                 7%  
 previous / engine                                                 
 net pension                                      €2,185 / €2,234  
 tax on it                                              36% / 35%  
-extra ETF capital at 67                      €616,413 / €615,870  
-extra Abgeltungsteuer on sales, 67 to 100             — / €3,589  
+extra ETF capital at 67                      €616,413 / €613,737  
+extra Abgeltungsteuer on sales, 67 to 100             — / €3,587  
 break-even                                 after 100 / after 100  
 [text/html]
 <div>
@@ -507,19 +507,19 @@ break-even                                 after 100 / after 100
     </tr>
     <tr>
       <th>extra ETF capital at 67</th>
-      <td>€229,326 / €229,110</td>
-      <td>€370,514 / €370,138</td>
-      <td>€616,413 / €615,870</td>
+      <td>€229,326 / €228,574</td>
+      <td>€370,514 / €369,062</td>
+      <td>€616,413 / €613,737</td>
     </tr>
     <tr>
       <th>extra Abgeltungsteuer on sales, 67 to 100</th>
       <td>— / €898</td>
-      <td>— / €1,921</td>
-      <td>— / €3,589</td>
+      <td>— / €1,920</td>
+      <td>— / €3,587</td>
     </tr>
     <tr>
       <th>break-even</th>
-      <td>95.1 / 95.4</td>
+      <td>95.1 / 95.3</td>
       <td>after 100 / after 100</td>
       <td>after 100 / after 100</td>
     </tr>
@@ -533,30 +533,30 @@ Deduction room left in 2026: €22,172 a year, €1,848 a month
 [text/plain]
                tax saved in 2026, per € 3%: pension  \
 top-up / month                                        
-€250                              42.0%        €659   
-€500                              42.0%      €1,317   
-€1,000                            41.7%      €2,634   
-€1,500                            41.3%      €3,952   
-€1,848                            40.9%      €4,868   
-€2,500                            30.2%      €6,586   
+€250                              42.0%        €647   
+€500                              42.0%      €1,293   
+€1,000                            41.8%      €2,586   
+€1,500                            41.4%      €3,880   
+€1,848                            41.1%      €4,780   
+€2,500                            30.4%      €6,466   
 
                3%: extra ETF wealth at 67 3%: break-even 5%: pension  \
 top-up / month                                                         
-€250                             €100,887           96.0      €1,007   
-€500                             €202,495           96.3      €2,013   
-€1,000                           €407,808           96.9      €4,026   
-€1,500                           €615,539           97.5      €6,039   
-€1,848                           €761,399           98.0      €7,440   
-€2,500                         €1,068,664      after 100     €10,065   
+€250                             €100,250           92.9        €988   
+€500                             €200,975           93.2      €1,976   
+€1,000                           €403,626           93.6      €3,953   
+€1,500                           €607,998           94.1      €5,929   
+€1,848                           €751,375           94.4      €7,305   
+€2,500                         €1,053,924           96.4      €9,882   
 
                5%: extra ETF wealth at 67 5%: break-even  
 top-up / month                                            
-€250                             €154,477      after 100  
-€500                             €310,110      after 100  
-€1,000                           €624,651      after 100  
-€1,500                           €943,132      after 100  
-€1,848                         €1,166,924      after 100  
-€2,500                         €1,648,637      after 100  
+€250                             €153,397      after 100  
+€500                             €307,659      after 100  
+€1,000                           €618,327      after 100  
+€1,500                           €931,977      after 100  
+€1,848                         €1,152,121      after 100  
+€2,500                         €1,627,073      after 100  
 [text/html]
 <div>
 <style scoped>
@@ -599,61 +599,61 @@ top-up / month
     <tr>
       <th>€250</th>
       <td>42.0%</td>
-      <td>€659</td>
-      <td>€100,887</td>
-      <td>96.0</td>
-      <td>€1,007</td>
-      <td>€154,477</td>
+      <td>€647</td>
+      <td>€100,250</td>
+      <td>92.9</td>
+      <td>€988</td>
+      <td>€153,397</td>
       <td>after 100</td>
     </tr>
     <tr>
       <th>€500</th>
       <td>42.0%</td>
-      <td>€1,317</td>
-      <td>€202,495</td>
-      <td>96.3</td>
-      <td>€2,013</td>
-      <td>€310,110</td>
+      <td>€1,293</td>
+      <td>€200,975</td>
+      <td>93.2</td>
+      <td>€1,976</td>
+      <td>€307,659</td>
       <td>after 100</td>
     </tr>
     <tr>
       <th>€1,000</th>
-      <td>41.7%</td>
-      <td>€2,634</td>
-      <td>€407,808</td>
-      <td>96.9</td>
-      <td>€4,026</td>
-      <td>€624,651</td>
+      <td>41.8%</td>
+      <td>€2,586</td>
+      <td>€403,626</td>
+      <td>93.6</td>
+      <td>€3,953</td>
+      <td>€618,327</td>
       <td>after 100</td>
     </tr>
     <tr>
       <th>€1,500</th>
-      <td>41.3%</td>
-      <td>€3,952</td>
-      <td>€615,539</td>
-      <td>97.5</td>
-      <td>€6,039</td>
-      <td>€943,132</td>
+      <td>41.4%</td>
+      <td>€3,880</td>
+      <td>€607,998</td>
+      <td>94.1</td>
+      <td>€5,929</td>
+      <td>€931,977</td>
       <td>after 100</td>
     </tr>
     <tr>
       <th>€1,848</th>
-      <td>40.9%</td>
-      <td>€4,868</td>
-      <td>€761,399</td>
-      <td>98.0</td>
-      <td>€7,440</td>
-      <td>€1,166,924</td>
+      <td>41.1%</td>
+      <td>€4,780</td>
+      <td>€751,375</td>
+      <td>94.4</td>
+      <td>€7,305</td>
+      <td>€1,152,121</td>
       <td>after 100</td>
     </tr>
     <tr>
       <th>€2,500</th>
-      <td>30.2%</td>
-      <td>€6,586</td>
-      <td>€1,068,664</td>
-      <td>after 100</td>
-      <td>€10,065</td>
-      <td>€1,648,637</td>
+      <td>30.4%</td>
+      <td>€6,466</td>
+      <td>€1,053,924</td>
+      <td>96.4</td>
+      <td>€9,882</td>
+      <td>€1,627,073</td>
       <td>after 100</td>
     </tr>
   </tbody>

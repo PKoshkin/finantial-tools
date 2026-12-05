@@ -34,11 +34,19 @@ pension is taxed in full: from a 2058 Rentenbeginn on the Besteuerungsanteil
 is 100%, and an earlier start would need a Rentenfreibetrag frozen in euros,
 which is not modelled.
 
-Deliberately out of scope: a Beitragsfreistellung, an early or late
-Rentenbeginn (the insurer's factors depend on age), the kursorientiertes
-Ablaufmanagement (returns are deterministic here), the survivors' pension
-during the Rentengarantiezeit, and health contributions on the pension
-(owed only by voluntarily insured members of the statutory scheme).
+A contract may stop taking contributions before Rentenbeginn
+(`deferral_months`): the Beitragsfreistellung, or the years a single extra
+payment waits for its pension. The value then keeps growing and keeps paying
+the yearly charge on the capital, nothing else. It may also begin after the
+model start (`start_delay_months`), which is how a later year's Zuzahlung or
+Erhöhung is booked: a contract of its own, with its own costs, converting in
+the same month as the main one.
+
+Deliberately out of scope: an early or late Rentenbeginn (the insurer's
+factors depend on age), the kursorientiertes Ablaufmanagement (returns are
+deterministic here), the survivors' pension during the Rentengarantiezeit,
+a Stornoabzug on a Beitragsfreistellung, and health contributions on the
+pension (owed only by voluntarily insured members of the statutory scheme).
 """
 
 from __future__ import annotations
@@ -110,6 +118,8 @@ class RuerupAnnuity:
     insurer promises. Its 2024 Rechnungsgrundlagen give 24.996271, and the
     teildynamische Bonusrente adds `bonus_rate` of the capital a year on top
     (1.87% declared for 2024), both only as long as the insurer keeps them.
+    Since 12.2024 its own § 7a certificates convert at 39.84 EUR per 10,000
+    EUR in all: a base of 24.256667 with the same 1.87%.
     `yearly_increase_rate` raises the pension on every anniversary of
     Rentenbeginn: zero at the declared 3% Gesamtverzinsung.
     """
@@ -174,6 +184,8 @@ class RuerupPension(FinancialComponent):
     costs: RuerupCosts = RuerupCosts()
     annuity: RuerupAnnuity = RuerupAnnuity()
     compounding: Compounding = Compounding.EFFECTIVE
+    deferral_months: int = 0  # contribution-free months before Rentenbeginn
+    start_delay_months: int = 0  # model months before the contract's first one
     name: str | None = None
 
     def __post_init__(self) -> None:
@@ -181,11 +193,22 @@ class RuerupPension(FinancialComponent):
         _check_count(self.contribution_months, "contribution_months")
         if self.contribution_months < 1:
             raise ValueError("contribution_months must be >= 1")
+        _check_count(self.deferral_months, "deferral_months")
+        if self.deferral_months < 0:
+            raise ValueError("deferral_months must be >= 0")
+        _check_count(self.start_delay_months, "start_delay_months")
+        if self.start_delay_months < 0:
+            raise ValueError("start_delay_months must be >= 0")
         _check_count(self.elapsed_months, "elapsed_months")
-        if not 0 <= self.elapsed_months <= self.contribution_months:
+        if not 0 <= self.elapsed_months <= self.contribution_months + self.deferral_months:
             raise ValueError(
-                "elapsed_months must be within [0, contribution_months]: "
+                "elapsed_months must be within [0, contribution_months + deferral_months]: "
                 "the model has to start before Rentenbeginn"
+            )
+        if self.start_delay_months > 0 and (self.elapsed_months > 0 or self.initial_value is not None):
+            raise ValueError(
+                "a contract that starts after the model start has no history: "
+                "leave elapsed_months at 0 and initial_value at None"
             )
         if self.initial_value is not None:
             check_amount(self.initial_value, "initial_value")
@@ -240,10 +263,18 @@ class RuerupPension(FinancialComponent):
             values.append(value)
         return values
 
+    @property
+    def _last_month(self) -> int:
+        """The last contract month before Rentenbeginn."""
+        return self.contribution_months + self.deferral_months
+
     def capital_at_pension_start(self) -> float:
         """The capital converted at Rentenbeginn, from the contract start."""
         rate = self.compounding.monthly_rate(self.yearly_return_rate)
-        return self.contract_values()[-1] * (1.0 + rate)
+        value = self.contract_values()[-1]
+        for month in range(self.contribution_months + 1, self._last_month + 1):
+            value, _ = self._step(value, month, 0.0, rate)
+        return value * (1.0 + rate)
 
     # --- t = 0 ---
     def open(self, ctx: SetupContext) -> RuerupState:
@@ -251,36 +282,41 @@ class RuerupPension(FinancialComponent):
         if self.initial_value is None:
             value = 0.0
             for month in range(1, self.elapsed_months + 1):
-                value, _ = self._step(value, month, self.monthly_contribution, rate)
+                paid = self.monthly_contribution if month <= self.contribution_months else 0.0
+                value, _ = self._step(value, month, paid, rate)
         else:
             value = self.initial_value
-        return RuerupState(value=value, month=self.elapsed_months, monthly_rate=rate)
+        return RuerupState(
+            value=value, month=self.elapsed_months - self.start_delay_months, monthly_rate=rate
+        )
 
     # --- the month ---
     def month_begin(self, state: RuerupState, ctx: MonthContext) -> None:
         # Rentenbeginn converts here, at stage (a), so that the first
         # pension is already paid in stage (b) of the same month.
         state.month += 1
-        if state.month <= self.contribution_months:
+        if state.month <= self._last_month:
             return
-        if state.month == self.contribution_months + 1:
+        if state.month == self._last_month + 1:
             state.pension_capital = state.value * (1.0 + state.monthly_rate)
             state.pension = self.annuity.monthly_pension(state.pension_capital)
             state.value = 0.0
-        elif (state.month - self.contribution_months - 1) % 12 == 0:
+        elif (state.month - self._last_month - 1) % 12 == 0:
             state.pension *= 1.0 + self.annuity.yearly_increase_rate
         state.year_pension += state.pension
 
     def cash_flows(self, state: RuerupState, ctx: MonthContext) -> Sequence[CashFlow]:
-        if state.month > self.contribution_months:
+        if state.month > self._last_month:
             return (CashFlow(CashPhase.PENSION, state.pension),)
         return ()
 
     def claim(self, state: RuerupState, ctx: MonthContext) -> float:
-        return self.monthly_contribution if state.month <= self.contribution_months else 0.0
+        if 1 <= state.month <= self.contribution_months:
+            return self.monthly_contribution
+        return 0.0
 
     def absorb(self, state: RuerupState, ctx: MonthContext, amount: float) -> None:
-        if state.month > self.contribution_months:
+        if state.month < 1 or state.month > self._last_month:
             return
         state.value, costs = self._step(state.value, state.month, amount, state.monthly_rate)
         state.year_contributions += amount
