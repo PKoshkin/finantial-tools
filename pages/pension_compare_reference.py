@@ -7,6 +7,10 @@ consultant-page board (05.12.2026): one person, a plan of N own euros a month fo
 everything in today's euros under today's (2026) tax law, no forecast of wages or spending.
 Every rule below is shown on the page as a step a reader can redo by hand.
 
+Besides the columns, the page lists the other incomes in old age: the state pension, what the
+current contract already holds, contributions or top-ups to it, any other income (Pavel,
+06.12.2026: the tax in one place, nothing hidden). Every Rürup pension is taxed together with them.
+
 The plan runs in calendar years from January 2027. In a year the contributions are paid
 monthly; the model books them once a year and lets them grow half a year on average
 (the square root of the year's growth). A Rürup contribution is the own money divided by
@@ -40,6 +44,21 @@ AV_TIERS = ((33, 0.194), (38, 0.064))
 AV_NOW = AV_TIERS[0][1]
 AV_MODES = ("none", "contract", "now")
 
+# The incomes in old age besides the columns ("base"), each taxed together with every Rürup pension:
+# - "kept": the current contract with what it holds, the value on 01.2026 and the contributions of
+#   2026, and no new contributions from 2027;
+# - "regular": regular contributions to the current contract from 2027 to `until`, 4.5 % and the
+#   A+V of the contract's dates, as in a column;
+# - "topup": a Zuzahlung of `yearly` euros a year from 2027 to `until`, 7 %;
+# - "income": any other taxable income a month in today's euros, as entered (rent, say).
+# The Rürup lines carry the contract's costs and the realistic factor. Those fixed numbers move only
+# the tax on the columns, through the scale, and the page prints them in every formula.
+BASE_KINDS = ("kept", "regular", "topup", "income")
+BASE_ENTRY = {"kept": 0.045, "regular": 0.045, "topup": 0.07}
+BASE_YEARLY = 0.007
+BASE_FACTOR = 36.75
+KEPT = {"value": 21_500.0, "monthly": 750.0}   # the contract on 01.2026 and its contribution in 2026
+
 # The page's presets; their names live with the page's texts. The defaults are the first three:
 # the regular contribution under today's terms; under the contract's dates it is a preset.
 PRESETS = [
@@ -57,7 +76,8 @@ PRESETS = [
 DEFAULTS = {
     "plan": {"own": 400.0, "years_pay": 37, "years_total": 37,
              "market": 0.07, "inflation": 0.02, "refund": 0.47},
-    "state": {"points": 1.925, "years_before": 2, "years_from": 38, "other": 485.0},
+    "state": {"points": 1.925, "years_before": 2, "years_from": 38},
+    "base": [{"kind": "kept", **KEPT}],
     "instruments": [dict(p) for p in PRESETS[:3]],
 }
 
@@ -182,15 +202,73 @@ def simulate(plan: dict, inst: dict, base: float, base_tax: dict) -> dict:
     return out
 
 
+def base_line(plan: dict, item: dict) -> dict:
+    """One income besides the columns, as a monthly amount in old age in today's euros.
+
+    The Rürup lines run the columns' arithmetic: yearly sums with half a year of growth, the same
+    growth, deflator and factor. "kept" first books 2026, the year before the plan: the value on
+    01.2026 grows a year, the year's contributions, less 4.5 % and the A+V, half a year.
+    """
+    kind = item["kind"]
+    if kind == "income":
+        return {"kind": kind, "gross": item["monthly"]}
+    g = (1 + plan["market"]) * (1 - BASE_YEARLY)
+    h = math.sqrt(g)
+    entry = BASE_ENTRY[kind]
+    start_contrib = start_cost = start = 0.0
+    if kind == "kept":
+        c = item["monthly"]
+        av = 0.0
+        for m in range(-12, 0):
+            av += av_rate(m, "contract")
+        start_contrib = 12 * c
+        start_cost = start_contrib * entry + c * av
+        start = item["value"] * g + (start_contrib - start_cost) * h
+    capital = start
+    contrib_total = 0.0
+    cost_total = 0.0
+    years = []
+    for k in range(1, plan["years_total"] + 1):
+        year = FIRST_YEAR + k - 1
+        contrib = 0.0
+        cost = 0.0
+        if kind == "regular" and year <= item["until"]:
+            c = item["monthly"]
+            av = 0.0
+            for m in range((k - 1) * 12, k * 12):
+                av += av_rate(m, "contract")
+            contrib = 12 * c
+            cost = contrib * entry + c * av
+        elif kind == "topup" and year <= item["until"]:
+            contrib = item["yearly"]
+            cost = contrib * entry
+        capital = capital * g + (contrib - cost) * h
+        contrib_total += contrib
+        cost_total += cost
+        years.append({"year": year, "contrib": contrib, "cost": cost, "capital": capital})
+    deflator = 1.0
+    for _ in range(plan["years_total"]):
+        deflator *= 1 + plan["inflation"]
+    real = capital / deflator
+    return {"kind": kind, "start_contrib": start_contrib, "start_cost": start_cost, "start": start,
+            "contrib_total": contrib_total, "cost_total": cost_total, "g": g, "h": h,
+            "capital_nominal": capital, "deflator": deflator, "capital": real,
+            "gross": real / 10_000 * BASE_FACTOR, "years": years}
+
+
 def compute(inp: dict) -> dict:
-    """The whole page: the state pension, the tax base in old age, every instrument."""
+    """The whole page: the state pension, the other incomes in old age, every instrument."""
     state = inp["state"]
     points = state["points"] * (state["years_before"] + state["years_from"])
     grv = points * RENTENWERT
-    base = grv + state["other"]
+    lines = [base_line(inp["plan"], item) for item in inp["base"]]
+    base = grv
+    for line in lines:
+        base += line["gross"]
     base_tax = year_tax(base)
     results = [simulate(inp["plan"], inst, base, base_tax) for inst in inp["instruments"]]
-    return {"points": points, "grv": grv, "base": base, "base_tax": base_tax, "results": results}
+    return {"points": points, "grv": grv, "lines": lines, "base": base, "base_tax": base_tax,
+            "results": results}
 
 
 if __name__ == "__main__":
@@ -198,7 +276,8 @@ if __name__ == "__main__":
 
     def show(label: str, inp: dict) -> None:
         r = compute(inp)
-        print(f"--- {label}: state pension {r['grv']:,.2f} + other {inp['state']['other']:,.0f} "
+        lines = " + ".join(f"{b['kind']} {x['gross']:,.2f}" for b, x in zip(inp["base"], r["lines"]))
+        print(f"--- {label}: state pension {r['grv']:,.2f} + {lines} "
               f"= base {r['base']:,.2f}, base tax {r['base_tax']['total']:,.2f}/year")
         for inst, x in zip(inp["instruments"], r["results"]):
             print(f"  {inst['key']:18s} capital {x['capital']:>10,.0f}  gross {x['gross']:>7,.2f}  "

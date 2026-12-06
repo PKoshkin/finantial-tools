@@ -5,8 +5,8 @@ Four layers:
   pinned to the published 2026 examples;
 - the reference reproduces the numbers of the decision board it was built from, within the
   0.2–0.3 % the yearly booking of contributions costs;
-- the formulas the page prints (the year-table recursion, the 0.41 % Vorabpauschale) are the
-  model's own;
+- the formulas the page prints (the year-table recursion, the 0.41 % Vorabpauschale, the
+  incomes in old age besides the columns) are the model's own;
 - the page's JavaScript model gives exactly the same doubles as the reference, on the defaults
   and on 300 random plans (needs node; skipped without it).
 """
@@ -51,8 +51,17 @@ def with_presets(inp: dict, keys: list[str]) -> dict:
     return out
 
 
-# The board's three instruments: its regular contribution followed the contract's A+V dates.
-BOARD = with_presets(ref.DEFAULTS, ["etf", "zuz", "reg_contract"])
+def with_income(inp: dict, monthly: float) -> dict:
+    """The incomes besides the columns as one entered amount, as up to version 1.1."""
+    out = copy.deepcopy(inp)
+    out["base"] = [{"kind": "income", "monthly": monthly}]
+    return out
+
+
+# The board's three instruments: its regular contribution followed the contract's A+V dates. The
+# board taxed them on top of 485 € a month of other pensions (the current contract kept as it is,
+# from the big model).
+BOARD = with_income(with_presets(ref.DEFAULTS, ["etf", "zuz", "reg_contract"]), 485.0)
 
 
 class TestTax:
@@ -132,8 +141,13 @@ class TestTheRegularContributionUnderTodaysTerms:
         assert ref.AV_NOW == 0.194
 
     def test_pinned_results(self):
-        assert [round(x, 2) for x in nets(ref.DEFAULTS)] == [904.85, 1_288.37, 1_067.43]
-        assert [round(x, 2) for x in nets(leave_at_50(ref.DEFAULTS))] == [710.70, 1_121.44, 925.88]
+        # version 1.1: 485 € a month of other pensions entered as a number
+        old = with_income(ref.DEFAULTS, 485.0)
+        assert [round(x, 2) for x in nets(old)] == [904.85, 1_288.37, 1_067.43]
+        assert [round(x, 2) for x in nets(leave_at_50(old))] == [710.70, 1_121.44, 925.88]
+        # version 1.2: the page computes what the contract holds, 497.85 € a month
+        assert [round(x, 2) for x in nets(ref.DEFAULTS)] == [904.85, 1_287.21, 1_066.52]
+        assert [round(x, 2) for x in nets(leave_at_50(ref.DEFAULTS))] == [710.70, 1_120.52, 925.05]
 
     def test_every_year_withholds_todays_share(self):
         reg = ref.compute(ref.DEFAULTS)["results"][2]
@@ -193,7 +207,114 @@ class TestPrintedFormulas:
             assert (r["capital"], r["gross"], r["tax"], r["net"]) == (0.0, 0.0, 0.0, 0.0)
 
 
+class TestTheIncomesInOldAge:
+    """Asked for on 06.12.2026: the tax in one place, nothing hidden, and lines to add — the current
+    regular contribution, a Zuzahlung of X a year, any income a month (rent). The incomes besides
+    the columns are lines; the old single number of «other pensions» mixed in the compared
+    pensions themselves."""
+
+    PLAN = ref.DEFAULTS["plan"]
+
+    def test_the_default_is_what_the_contract_holds(self):
+        assert ref.DEFAULTS["base"] == [{"kind": "kept", "value": 21_500.0, "monthly": 750.0}]
+        r = ref.compute(ref.DEFAULTS)
+        assert round(r["lines"][0]["gross"], 2) == 497.85
+        assert round(r["base"], 2) == 3_771.89
+
+    def test_the_kept_line_as_printed(self):
+        line = ref.base_line(self.PLAN, {"kind": "kept", "value": 21_500.0, "monthly": 750.0})
+        g = 1.07 * 0.993
+        assert line["g"] == g and line["h"] == math.sqrt(g)
+        av = 0.0
+        for _ in range(12):   # every month of 2026 carries the A+V of the first tier
+            av += 0.194
+        assert line["start_contrib"] == 9_000.0
+        assert line["start_cost"] == 9_000.0 * 0.045 + 750.0 * av
+        assert line["start"] == 21_500.0 * g + (9_000.0 - line["start_cost"]) * line["h"]
+        capital = line["start"]
+        for _ in range(37):   # no contributions from 2027: start × g^37
+            capital *= g
+        assert line["capital_nominal"] == capital
+        assert line["capital"] == capital / line["deflator"]
+        assert line["gross"] == line["capital"] / 10_000 * 36.75
+        assert all(y["contrib"] == y["cost"] == 0.0 for y in line["years"])
+
+    def test_a_regular_line_is_the_regular_column(self):
+        inp = with_presets(ref.DEFAULTS, ["reg_contract"])
+        column = ref.compute(inp)["results"][0]
+        line = ref.base_line(inp["plan"], {"kind": "regular", "monthly": column["c_month"], "until": 2063})
+        assert line["capital_nominal"] == column["capital_nominal"]
+        assert line["gross"] == column["gross"]
+        assert line["cost_total"] == pytest.approx(column["cost_total"], rel=1e-12)
+
+    def test_a_topup_line_is_the_zuzahlung_column(self):
+        inp = with_presets(ref.DEFAULTS, ["zuz"])
+        column = ref.compute(inp)["results"][0]
+        line = ref.base_line(inp["plan"], {"kind": "topup", "yearly": 12 * column["c_month"], "until": 2063})
+        assert line["capital_nominal"] == column["capital_nominal"]
+        assert line["gross"] == column["gross"]
+
+    def test_no_payments_after_the_last_year(self):
+        line = ref.base_line(self.PLAN, {"kind": "regular", "monthly": 750.0, "until": 2030})
+        paid = [y for y in line["years"] if y["contrib"] > 0]
+        assert [y["year"] for y in paid] == [2027, 2028, 2029, 2030]
+        assert line["contrib_total"] == 4 * 9_000.0
+        # A+V of the contract's dates: 34 months at 19.4 % and 5 at 6.4 %, then 4.5 % only
+        assert line["cost_total"] == pytest.approx(36_000.0 * 0.045 + 750.0 * (34 * 0.194 + 5 * 0.064))
+        prev = line["years"][3]["capital"]
+        for y in line["years"][4:]:
+            assert y["capital"] == prev * line["g"] + 0.0 * line["h"]
+            prev = y["capital"]
+        topup = ref.base_line(self.PLAN, {"kind": "topup", "yearly": 5_000.0, "until": 2027})
+        assert [y["contrib"] for y in topup["years"][:2]] == [5_000.0, 0.0]
+        assert topup["cost_total"] == 5_000.0 * 0.07
+
+    def test_a_last_year_past_the_plan_pays_to_its_end(self):
+        line = ref.base_line(self.PLAN, {"kind": "regular", "monthly": 750.0, "until": 2100})
+        same = ref.base_line(self.PLAN, {"kind": "regular", "monthly": 750.0, "until": 2063})
+        assert line == same
+
+    def test_an_income_counts_as_entered(self):
+        assert ref.base_line(self.PLAN, {"kind": "income", "monthly": 485.0}) == {"kind": "income", "gross": 485.0}
+
+    def test_the_base_is_the_state_pension_and_every_line(self):
+        inp = copy.deepcopy(ref.DEFAULTS)
+        inp["base"] += [{"kind": "regular", "monthly": 750.0, "until": 2063},
+                        {"kind": "topup", "yearly": 3_000.0, "until": 2040},
+                        {"kind": "income", "monthly": 600.0}]
+        r = ref.compute(inp)
+        total = r["grv"]
+        for line in r["lines"]:
+            total += line["gross"]
+        assert r["base"] == total
+        assert r["base_tax"] == ref.year_tax(total)
+        for x in r["results"]:
+            if x["kind"] == "ruerup":
+                assert x["tax"] == (ref.year_tax(total + x["gross"])["total"] - r["base_tax"]["total"]) / 12
+
+    def test_more_income_besides_raises_only_the_rurup_tax(self):
+        low, high = ref.compute(ref.DEFAULTS), ref.compute(with_income(ref.DEFAULTS, 2_000.0))
+        for a, b in zip(low["results"], high["results"]):
+            assert a["gross"] == b["gross"]
+            if a["kind"] == "etf":
+                assert a["tax"] == b["tax"]
+            else:
+                assert b["tax"] > a["tax"]
+
+
 # ---- the page's JavaScript against the reference ----
+
+def random_line(rng: random.Random, years_total: int) -> dict:
+    kind = rng.choice(ref.BASE_KINDS)
+    until = rng.randint(2025, ref.FIRST_YEAR + years_total + 3)   # also before and past the plan
+    if kind == "kept":
+        return {"kind": kind, "value": round(rng.uniform(0, 100_000), 2), "monthly": rng.choice([0.0, round(rng.uniform(0, 2_000), 2)])}
+    if kind == "regular":
+        return {"kind": kind, "monthly": round(rng.uniform(0, 2_000), 2), "until": until}
+    if kind == "topup":
+        return {"kind": kind, "yearly": round(rng.uniform(0, 20_000), 2), "until": until}
+    return {"kind": kind, "monthly": round(rng.uniform(0, 3_000), 2)}
+
 
 def random_input(rng: random.Random) -> dict:
     years_total = rng.randint(1, 45)
@@ -209,7 +330,8 @@ def random_input(rng: random.Random) -> dict:
                  "market": round(rng.uniform(-0.05, 0.12), 4), "inflation": round(rng.uniform(0, 0.05), 4),
                  "refund": round(rng.uniform(0, 0.6), 4)},
         "state": {"points": round(rng.uniform(0, 2.2), 3), "years_before": rng.randint(0, 20),
-                  "years_from": rng.randint(0, 45), "other": round(rng.uniform(0, 4_000), 2)},
+                  "years_from": rng.randint(0, 45)},
+        "base": [random_line(rng, years_total) for _ in range(rng.randint(0, 4))],
         "instruments": inst,
     }
 
@@ -219,7 +341,9 @@ def run_js(request: dict) -> dict:
     model = re.search(r'<script id="model">(.*?)</script>', html, re.S).group(1)
     harness = """
 const req = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const {BASE_KINDS, BASE_ENTRY, BASE_YEARLY, BASE_FACTOR, KEPT, AV_TIERS, AV_NOW, FIRST_YEAR, DEDUCTIONS, RENTENWERT} = MODEL;
 process.stdout.write(JSON.stringify({defaults: MODEL.DEFAULTS, presets: MODEL.PRESETS,
+  constants: {BASE_KINDS, BASE_ENTRY, BASE_YEARLY, BASE_FACTOR, KEPT, AV_TIERS, AV_NOW, FIRST_YEAR, DEDUCTIONS, RENTENWERT},
   results: req.cases.map(c => MODEL.compute(c))}));
 """
     proc = subprocess.run(["node", "-e", model + harness], input=json.dumps(request),
@@ -246,7 +370,11 @@ needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="node is no
 @pytest.fixture(scope="module")
 def run():
     rng = random.Random(20261205)
-    cases = [ref.DEFAULTS, leave_at_50(ref.DEFAULTS)] + [random_input(rng) for _ in range(300)]
+    every_kind = copy.deepcopy(ref.DEFAULTS)
+    every_kind["base"] += [{"kind": "regular", "monthly": 750.0, "until": 2063},
+                           {"kind": "topup", "yearly": 3_000.0, "until": 2040},
+                           {"kind": "income", "monthly": 600.0}]
+    cases = [ref.DEFAULTS, leave_at_50(ref.DEFAULTS), BOARD, every_kind] + [random_input(rng) for _ in range(300)]
     return cases, run_js({"cases": cases})
 
 
@@ -256,6 +384,10 @@ class TestJavaScriptModel:
         _, js = run
         assert js["defaults"] == ref.DEFAULTS
         assert js["presets"] == ref.PRESETS
+        assert js["constants"] == {
+            "BASE_KINDS": list(ref.BASE_KINDS), "BASE_ENTRY": ref.BASE_ENTRY, "BASE_YEARLY": ref.BASE_YEARLY,
+            "BASE_FACTOR": ref.BASE_FACTOR, "KEPT": ref.KEPT, "AV_TIERS": [list(t) for t in ref.AV_TIERS],
+            "AV_NOW": ref.AV_NOW, "FIRST_YEAR": ref.FIRST_YEAR, "DEDUCTIONS": ref.DEDUCTIONS, "RENTENWERT": ref.RENTENWERT}
 
     def test_every_number_is_the_same_double(self, run):
         cases, js = run
