@@ -14,8 +14,15 @@ are columns only: the lines for them left the page on the same day.
 
 A Rürup pension is a payout rate: so many percent of the capital at the start a year, paid monthly
 for life, like the ETF's withdrawal rate (Pavel, 06.12.2026: the factor as a yearly share of the
-capital). The insurer quotes it as a factor, euros a month per 10,000 € of capital: 4.41 % a year
-is 10,000 × 4.41 % ÷ 12 = 36.75 €.
+capital). The insurer quotes it as a factor, euros a month per 10,000 € of capital: 2.94 % a year
+is 10,000 × 2.94 % ÷ 12 = 24.50 €. The page reads every payout as a pension that keeps its value in
+today's euros, like the ETF's withdrawal. The default is the contract's dynamic form (dynamische
+Überschussrente): the base alone, 2.77 % of the capital in the first year, raised each year by the
+pot's declared rate less 0.25 %. At the average declared rate of 2015–2026, 2.80 %, it rises 2.55 % a
+year, faster than 2 % prices; as one constant of the same value (the model's average life, 3 %
+discount) that is 2.94 %, the average estimate. Pavel, 06.12.2026: «дефолт ... чтобы пенсия примерно
+отыгрывала инфляцию ... в среднем» and «не минимальную оценку ставки вывода, а среднюю». The current
+form, the teildynamische Bonusrente, pays 4.41 % in the first year and then stays almost flat in euros.
 
 The plan runs in calendar years from January 2027. In a year the contributions are paid
 monthly; the model books them once a year and lets them grow half a year on average
@@ -54,15 +61,23 @@ AV_MODES = ("none", "contract", "now")
 # - "kept": the current contract as it stands, its `value` on 31.12.2026, with no new contributions
 #   from 2027;
 # - "income": any other taxable income a month in today's euros, as entered (rent, say).
-# "kept" carries the contract's yearly cost and the realistic payout. Those fixed numbers move only
-# the tax on the columns, through the scale, and the page prints them in its formula.
+# "kept" carries the contract's yearly cost and the payout of the dynamic form: the form is chosen for
+# the whole contract. Those fixed numbers move only the tax on the columns, through the scale, and the
+# page prints them in its formula.
 BASE_KINDS = ("kept", "income")
 # The contract's yearly cost on the capital, for its lines and its presets: 0.40 % the contract's own (a replay of
 # the contract on the funds' prices with it meets the portal's value) and 0.37 % at fund level (the insurer's
 # statement for 2025: the fund-level costs over the year's average fund value). Was 0.70 % with the funds at their
 # catalogue TER of 0.30 % until version 1.6 (Pavel, 06.12.2026: a more realistic default).
 BASE_YEARLY = 0.0077
-BASE_PAYOUT = 0.0441    # the realistic payout: 4.41 % of the capital a year, a factor of 36.75 €
+# The dynamic form, average estimate. Its first year is the base of the realistic estimate, 4.41 % =
+# 2.77 % base + 1.64 % Zusatzrente (a factor of 23.0438 €). It rises by the average declared rate for
+# pensions in payment of 2015–2026 (2.80 %, the window of the realistic estimate) less 0.25 %: 2.55 % a
+# year. As a constant of the same value, src.model.retirement_income at age 67 with the default
+# survival, 3 % discount and 2 % prices: 2.9384 %, rounded; a factor of 24.50 €. At a declared 2.25 %
+# (the rise equals prices) it is 2.77 %, at today's 3.20 % 3.07 %. Version 1.8 paid 2.77 %, versions
+# 1–1.7 the realistic 4.41 % of the current form.
+BASE_PAYOUT = 0.0294
 # The contract on 31.12.2026: about its value in the insurer's portal at the end of 11.2026 and the
 # December contribution, less its 23.9 % of costs (Pavel, 06.12.2026: one value is enough).
 KEPT = {"value": 29_500.0}
@@ -73,13 +88,13 @@ PRESETS = [
     {"key": "etf", "kind": "etf", "entry": 0.0, "av": "none", "yearly": 0.0007,
      "withdrawal": 0.035, "payout": 0.0},
     {"key": "zuz", "kind": "ruerup", "entry": 0.07, "av": "none", "yearly": BASE_YEARLY,
-     "withdrawal": 0.0, "payout": 0.0441},
+     "withdrawal": 0.0, "payout": BASE_PAYOUT},
     {"key": "reg_now", "kind": "ruerup", "entry": 0.045, "av": "now", "yearly": BASE_YEARLY,
-     "withdrawal": 0.0, "payout": 0.0441},
+     "withdrawal": 0.0, "payout": BASE_PAYOUT},
     {"key": "reg_contract", "kind": "ruerup", "entry": 0.045, "av": "contract", "yearly": BASE_YEARLY,
-     "withdrawal": 0.0, "payout": 0.0441},
+     "withdrawal": 0.0, "payout": BASE_PAYOUT},
     {"key": "free", "kind": "ruerup", "entry": 0.0, "av": "none", "yearly": 0.0,
-     "withdrawal": 0.0, "payout": 0.0441},
+     "withdrawal": 0.0, "payout": BASE_PAYOUT},
 ]
 DEFAULTS = {
     "plan": {"own": 1000.0, "years_pay": 37, "years_total": 37,

@@ -25,6 +25,7 @@ from pathlib import Path
 import pytest
 
 from src.model.german_tax import TaxSystem, income_tax, solidarity_surcharge
+from src.model.retirement_income import annuity_factor, gompertz_survival
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = ROOT / "pages" / "pension_compare.html"
@@ -83,10 +84,28 @@ def at_old_yearly(inp: dict) -> dict:
     return out
 
 
+# Versions 1–1.7 paid the realistic 4.41 % of the current form (teildynamische Bonusrente) and read it as
+# rising with prices. Version 1.8 paid 2.77 %, the first year of the dynamic form, which does rise with the
+# pot's surplus (Pavel, 06.12.2026: «дефолт ... чтобы пенсия примерно отыгрывала инфляцию ... в среднем»);
+# version 1.9 pays 2.94 %, the same form at the average declared rate (Pavel: «не минимальную оценку ставки
+# вывода, а среднюю»). The board and the pins of earlier versions run at their payout; the kept line needs
+# BASE_PAYOUT patched as well.
+OLD_PAYOUT = 0.0441
+V18_PAYOUT = 0.0277
+
+
+def at_old_payout(inp: dict, payout: float = OLD_PAYOUT) -> dict:
+    out = copy.deepcopy(inp)
+    for inst in out["instruments"]:
+        if inst["kind"] == "ruerup":
+            inst["payout"] = payout
+    return out
+
+
 # The board's three instruments: its regular contribution followed the contract's A+V dates. The
 # board taxed them on top of 485 € a month of other pensions (the current contract kept as it is,
 # from the big model).
-BOARD = at_old_yearly(with_income(with_presets(AT_400, ["etf", "zuz", "reg_contract"]), 485.0))
+BOARD = at_old_payout(at_old_yearly(with_income(with_presets(AT_400, ["etf", "zuz", "reg_contract"]), 485.0)))
 
 
 class TestTax:
@@ -166,22 +185,39 @@ class TestTheRegularContributionUnderTodaysTerms:
         assert ref.AV_NOW == 0.194
 
     def test_pinned_results(self):
-        # version 1.7: 1,000 € of own money a month, 0.77 % a year on the contract, its kept line included
-        assert [round(x, 2) for x in nets(ref.DEFAULTS)] == [2_262.11, 2_906.49, 2_417.49]
-        assert [round(x, 2) for x in nets(leave_at_50(ref.DEFAULTS))] == [1_776.76, 2_554.58, 2_138.27]
+        # version 1.9: 1,000 € of own money a month, 0.77 % a year on the contract, the dynamic form's
+        # average estimate 2.94 %, its kept line included
+        assert [round(x, 2) for x in nets(ref.DEFAULTS)] == [2_262.11, 2_031.78, 1_705.72]
+        assert [round(x, 2) for x in nets(leave_at_50(ref.DEFAULTS))] == [1_776.76, 1_792.94, 1_488.93]
+
+    def test_pinned_results_of_version_1_8(self, monkeypatch):
+        monkeypatch.setattr(ref, "BASE_PAYOUT", V18_PAYOUT)   # the kept line's payout as well
+        v18 = at_old_payout(ref.DEFAULTS, V18_PAYOUT)
+        assert [round(x, 2) for x in nets(v18)] == [2_262.11, 1_930.66, 1_619.76]
+        assert [round(x, 2) for x in nets(leave_at_50(v18))] == [1_776.76, 1_699.12, 1_409.65]
+
+    def test_pinned_results_of_version_1_7(self, monkeypatch):
+        monkeypatch.setattr(ref, "BASE_PAYOUT", OLD_PAYOUT)   # the kept line's payout as well
+        assert [round(x, 2) for x in nets(at_old_payout(ref.DEFAULTS))] == [2_262.11, 2_906.49, 2_417.49]
+        assert [round(x, 2) for x in nets(leave_at_50(at_old_payout(ref.DEFAULTS)))] == [1_776.76, 2_554.58, 2_138.27]
 
     def test_pinned_results_of_earlier_versions(self, monkeypatch):
         monkeypatch.setattr(ref, "BASE_YEARLY", OLD_YEARLY)   # the kept line's yearly cost as well
+        monkeypatch.setattr(ref, "BASE_PAYOUT", OLD_PAYOUT)   # and its payout
+
+        def old(inp: dict) -> dict:
+            return at_old_payout(at_old_yearly(inp))
+
         # version 1.1: 485 € a month of other pensions entered as a number
-        old = at_old_yearly(with_income(AT_400, 485.0))
-        assert [round(x, 2) for x in nets(old)] == [904.85, 1_288.37, 1_067.43]
-        assert [round(x, 2) for x in nets(leave_at_50(old))] == [710.70, 1_121.44, 925.88]
+        v11 = old(with_income(AT_400, 485.0))
+        assert [round(x, 2) for x in nets(v11)] == [904.85, 1_288.37, 1_067.43]
+        assert [round(x, 2) for x in nets(leave_at_50(v11))] == [710.70, 1_121.44, 925.88]
         # versions 1.4–1.5: the contract kept as it stands, 29,500 € on 31.12.2026, 491.13 € a month
-        assert [round(x, 2) for x in nets(at_old_yearly(AT_400))] == [904.85, 1_287.79, 1_067.02]
-        assert [round(x, 2) for x in nets(leave_at_50(at_old_yearly(AT_400)))] == [710.70, 1_121.02, 925.46]
+        assert [round(x, 2) for x in nets(old(AT_400))] == [904.85, 1_287.79, 1_067.02]
+        assert [round(x, 2) for x in nets(leave_at_50(old(AT_400)))] == [710.70, 1_121.02, 925.46]
         # version 1.6: 1,000 € of own money a month
-        assert [round(x, 2) for x in nets(at_old_yearly(ref.DEFAULTS))] == [2_262.11, 2_952.43, 2_454.76]
-        assert [round(x, 2) for x in nets(leave_at_50(at_old_yearly(ref.DEFAULTS)))] == [1_776.76, 2_595.69, 2_176.03]
+        assert [round(x, 2) for x in nets(old(ref.DEFAULTS))] == [2_262.11, 2_952.43, 2_454.76]
+        assert [round(x, 2) for x in nets(leave_at_50(old(ref.DEFAULTS)))] == [1_776.76, 2_595.69, 2_176.03]
 
     def test_every_year_withholds_todays_share(self):
         reg = ref.compute(ref.DEFAULTS)["results"][2]
@@ -295,7 +331,7 @@ class TestPrintedFormulas:
         r = ref.compute(ref.DEFAULTS)["results"][1]
         assert r["deflator"] == pytest.approx(1.02 ** 37)
         assert r["capital"] == pytest.approx(r["capital_nominal"] / 1.02 ** 37)
-        assert r["gross"] == r["capital"] * 0.0441 / 12
+        assert r["gross"] == r["capital"] * 0.0294 / 12
 
     def test_nothing_paid_gives_nothing(self):
         inp = copy.deepcopy(ref.DEFAULTS)
@@ -317,8 +353,10 @@ class TestTheIncomesInOldAge:
         # one value on 31.12.2026 (asked for on 06.12.2026: no 2026 contributions to enter)
         assert ref.DEFAULTS["base"] == [{"kind": "kept", "value": 29_500.0}]
         r = ref.compute(ref.DEFAULTS)
-        assert round(r["lines"][0]["gross"], 2) == 478.48   # 491.13 at 0.70 % a year (versions 1.4–1.6)
-        assert round(r["base"], 2) == 3_752.52
+        # 300.54 at 2.77 % (version 1.8), 478.48 at 4.41 % (version 1.7), 491.13 at 4.41 % and 0.70 % a year
+        # (versions 1.4–1.6)
+        assert round(r["lines"][0]["gross"], 2) == 318.99
+        assert round(r["base"], 2) == 3_593.03
 
     def test_the_kept_line_as_printed(self):
         line = ref.base_line(self.PLAN, {"kind": "kept", "value": 29_500.0})
@@ -329,7 +367,7 @@ class TestTheIncomesInOldAge:
             capital *= g
         assert line["capital_nominal"] == capital
         assert line["capital"] == capital / line["deflator"]
-        assert line["gross"] == line["capital"] * 0.0441 / 12
+        assert line["gross"] == line["capital"] * 0.0294 / 12
         assert [y["year"] for y in line["years"]] == list(range(2027, 2064))
         assert line["years"][-1]["capital"] == capital
 
@@ -372,28 +410,82 @@ class TestTheIncomesInOldAge:
 
 class TestThePayout:
     """Asked for on 06.12.2026: the Rürup factor as the share of the capital paid out a year, like
-    the ETF's withdrawal rate. The insurer quotes euros a month per 10,000 € of capital."""
+    the ETF's withdrawal rate. The insurer quotes euros a month per 10,000 € of capital. Since version
+    1.8 the buttons are the dynamic form; 4.41 % and 4.78 %, the current form's first year, left them:
+    the page reads every payout as keeping its value in today's euros."""
 
-    FACTORS = {0.0255: 21.25, 0.0441: 36.75, 0.047808: 39.84}   # guaranteed, realistic, declared
+    FACTORS = {0.0277: 23.08, 0.0294: 24.50, 0.0307: 25.58}   # the dynamic form at 2.25 / 2.80 / 3.20 %
 
     def test_a_payout_is_the_insurers_factor_a_year(self):
         for rate, factor in self.FACTORS.items():
-            assert 10_000 * rate / 12 == pytest.approx(factor, abs=1e-9)
+            assert 10_000 * rate / 12 == pytest.approx(factor, abs=0.005)
 
-    def test_the_pages_buttons_are_the_three_factors(self):
+    def test_the_pages_buttons(self):
         html = PAGE.read_text(encoding="utf-8")
         buttons = [float(x) / 100 for x in re.search(r"const PAYOUTS = \[([^\]]+)\]", html).group(1).split(",")]
         assert buttons == pytest.approx(list(self.FACTORS), abs=1e-15)
+        labels = re.search(r"  payoutBtn: \{([^}]+)\}", html).group(1)
+        assert [float(k) / 100 for k in re.findall(r"([\d.]+):", labels)] == pytest.approx(list(self.FACTORS), abs=1e-15)
 
-    def test_every_rurup_preset_and_line_pays_the_realistic_rate(self):
-        assert ref.BASE_PAYOUT == 0.0441
+    def test_every_rurup_preset_and_line_pays_the_average_estimate(self):
+        assert ref.BASE_PAYOUT == 0.0294
         for p in ref.PRESETS:
-            assert p["payout"] == (0.0441 if p["kind"] == "ruerup" else 0.0)
+            assert p["payout"] == (0.0294 if p["kind"] == "ruerup" else 0.0)
 
     def test_the_pension_is_the_capital_times_the_rate(self):
         for r in ref.compute(ref.DEFAULTS)["results"]:
-            rate = 0.035 if r["kind"] == "etf" else 0.0441
+            rate = 0.035 if r["kind"] == "etf" else 0.0294
             assert r["gross"] == r["capital"] * rate / 12
+
+
+class TestTheGrowingForm:
+    """Asked for on 06.12.2026: «дефолтное значение у нюрнбергера было таким чтобы пенсия примерно
+    отыгрывала инфляцию ... в среднем», then «не минимальную оценку ставки вывода, а среднюю». The
+    contract's dynamic form (dynamische Überschussrente, AVB § 3 (5) c) pays the base alone and raises
+    it each year by the pot's declared rate less 0.25 %, for life. Its first year is the base of the
+    realistic estimate of the current form; the page shows it as one constant of the same value at the
+    average declared rate of 2015–2026 (data/pension_compare/decision-log.md, 49–50)."""
+
+    BASE = 23.0438 * 12 / 10_000   # the realistic estimate's base factor, % a year
+    DECLARED = (3.60, 3.10, 2.85, 2.60, 2.60, 2.35, 2.35, 2.35, 2.35, 3.00, 3.20, 3.20)   # 2015–2026
+
+    @staticmethod
+    def constant(start: float, rise: float) -> float:
+        """A pension rising `rise` a year as one constant in today's euros of the same value."""
+        survival = gompertz_survival()
+        level = annuity_factor(67, yearly_discount_rate=0.03, yearly_increase_rate=rise, survival=survival)
+        indexed = annuity_factor(67, yearly_discount_rate=0.03, yearly_increase_rate=0.02, survival=survival)
+        return start * level / indexed
+
+    def test_the_first_year_is_the_realistic_estimates_base(self):
+        assert round(self.BASE, 4) == round(0.0441 - 0.0164, 4) == 0.0277   # 4.41 % = 2.77 % + 1.64 % Zusatzrente
+
+    def test_the_average_declared_rate(self):
+        total = 0.0
+        for rate in self.DECLARED:
+            total += rate
+        assert round(total / len(self.DECLARED), 2) == 2.80
+
+    def test_the_buttons_are_the_form_at_three_declared_rates(self):
+        for declared, button in ((0.0225, 0.0277), (0.0280, 0.0294), (0.0320, 0.0307)):
+            assert round(self.constant(self.BASE, declared - 0.0025), 4) == button
+        assert ref.BASE_PAYOUT == 0.0294
+
+    def test_the_page_says_so_next_to_the_result(self):
+        html = PAGE.read_text(encoding="utf-8")
+        assume = re.search(r"  assume: '(.*?)',\n", html).group(1)
+        for words in ("dynamische Überschussrente", "2,77\u00a0%", "минус 0,25\u00a0%", "{thr}", "{inf}",
+                      "2,80\u00a0%", "2,55\u00a0%", "2,94\u00a0%", "teildynamische Bonusrente", "4,41\u00a0%",
+                      "{p10}", "{p20}"):
+            assert words in assume
+        # the threshold follows the plan's inflation
+        assert "inf: pcf(i), thr: pcf(i + 0.0025)" in html
+
+    def test_the_kept_line_and_the_notes_say_the_same(self):
+        html = PAGE.read_text(encoding="utf-8")
+        assert html.count("растущая форма, средняя оценка 2,94\u00a0% капитала в год") == 2   # incomes' lead, simplifications
+        assert "10\u00a0000 × 2,94\u00a0% ÷ 12 = 24,50\u00a0€" in html
+        assert "реалистичная, 4,41" not in html
 
 # ---- the page's JavaScript against the reference ----
 
