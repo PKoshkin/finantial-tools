@@ -29,19 +29,29 @@ BASISZINS = 0.032         # Vorabpauschale base rate 2026, kept for every year
 VAP_SHARE = 0.7           # the Vorabpauschale is 70 % of the Basiszins return
 SOLI_RATE, SOLI_PHASE, SOLI_FREE = 0.055, 0.119, 20_350.0
 FIRST_YEAR = 2027
-# A+V of the regular contract on top of the 4.5 %, by month of the plan (0 = January 2027):
-# 97.50 + 48.23 € of 750 € to 10.2029, 48.23 € to 03.2030.
+# A+V of the regular contract on top of the 4.5 %, as a share of the contribution of a plan
+# month (0 = January 2027). Three modes:
+# - "contract": the contract's dates, 97.50 + 48.23 € of 750 € to 10.2029, 48.23 € to 03.2030.
+#   The A+V are 2.5 % of all contributions to the pension, collected in the contract's first
+#   60 months; a month not paid carries none (AVB § 35 Abs. 2).
+# - "now": today's 19.4 % on every month paid, as if today's terms never changed.
+# - "none".
 AV_TIERS = ((33, 0.194), (38, 0.064))
+AV_NOW = AV_TIERS[0][1]
+AV_MODES = ("none", "contract", "now")
 
-# The page's presets; their names live with the page's texts. The defaults are the first three.
+# The page's presets; their names live with the page's texts. The defaults are the first three:
+# the regular contribution under today's terms; under the contract's dates it is a preset.
 PRESETS = [
-    {"key": "etf", "kind": "etf", "entry": 0.0, "av": False, "yearly": 0.0007,
+    {"key": "etf", "kind": "etf", "entry": 0.0, "av": "none", "yearly": 0.0007,
      "withdrawal": 0.035, "factor": 0.0},
-    {"key": "zuz", "kind": "ruerup", "entry": 0.07, "av": False, "yearly": 0.007,
+    {"key": "zuz", "kind": "ruerup", "entry": 0.07, "av": "none", "yearly": 0.007,
      "withdrawal": 0.0, "factor": 36.75},
-    {"key": "reg", "kind": "ruerup", "entry": 0.045, "av": True, "yearly": 0.007,
+    {"key": "reg_now", "kind": "ruerup", "entry": 0.045, "av": "now", "yearly": 0.007,
      "withdrawal": 0.0, "factor": 36.75},
-    {"key": "free", "kind": "ruerup", "entry": 0.0, "av": False, "yearly": 0.0,
+    {"key": "reg_contract", "kind": "ruerup", "entry": 0.045, "av": "contract", "yearly": 0.007,
+     "withdrawal": 0.0, "factor": 36.75},
+    {"key": "free", "kind": "ruerup", "entry": 0.0, "av": "none", "yearly": 0.0,
      "withdrawal": 0.0, "factor": 36.75},
 ]
 DEFAULTS = {
@@ -96,10 +106,14 @@ def year_tax(monthly: float) -> dict:
     return {"income": income, "zve": zve, "zone": zone(zve), "est": est, "soli": s, "total": est + s}
 
 
-def av_rate(month: int) -> float:
-    for last, rate in AV_TIERS:
-        if month <= last:
-            return rate
+def av_rate(month: int, mode: str) -> float:
+    """The A+V share of the contribution of plan month `month` (0 = January 2027)."""
+    if mode == "now":
+        return AV_NOW
+    if mode == "contract":
+        for last, rate in AV_TIERS:
+            if month <= last:
+                return rate
     return 0.0
 
 
@@ -126,9 +140,9 @@ def simulate(plan: dict, inst: dict, base: float, base_tax: dict) -> dict:
         if k <= plan["years_pay"]:
             contrib = 12 * c_month
             av = 0.0
-            if inst["av"]:
+            if inst["av"] in ("contract", "now"):
                 for m in range((k - 1) * 12, k * 12):
-                    av += av_rate(m)
+                    av += av_rate(m, inst["av"])
             cost_entry = contrib * inst["entry"]
             cost_av = c_month * av
         cost = cost_entry + cost_av

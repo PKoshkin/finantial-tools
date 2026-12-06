@@ -45,6 +45,16 @@ def nets(inp: dict) -> list[float]:
     return [r["net"] for r in ref.compute(inp)["results"]]
 
 
+def with_presets(inp: dict, keys: list[str]) -> dict:
+    out = copy.deepcopy(inp)
+    out["instruments"] = [dict(next(p for p in ref.PRESETS if p["key"] == k)) for k in keys]
+    return out
+
+
+# The board's three instruments: its regular contribution followed the contract's A+V dates.
+BOARD = with_presets(ref.DEFAULTS, ["etf", "zuz", "reg_contract"])
+
+
 class TestTax:
     def test_the_tariff_is_the_engines_on_every_zone(self):
         rng = random.Random(1)
@@ -78,7 +88,8 @@ class TestTax:
 
 class TestBoardNumbers:
     """Round 2 of the board (calc/round2_numbers.py, monthly booking): ETF 906, Zuzahlung 1,291,
-    regular 1,278 € to 67; 712, 1,124, 1,101 € when leaving work at 50 (P-F1 a)."""
+    regular 1,278 € to 67; 712, 1,124, 1,101 € when leaving work at 50 (P-F1 a). The board's
+    regular contribution carried the A+V of the contract's dates."""
 
     def test_the_state_pension_and_the_contribution(self):
         r = ref.compute(ref.DEFAULTS)
@@ -88,19 +99,19 @@ class TestBoardNumbers:
         assert r["results"][1]["refund_month"] == pytest.approx(354.72, abs=0.005)
 
     @pytest.mark.parametrize("make, board", [
-        (lambda: ref.DEFAULTS, (906, 1_291, 1_278)),
-        (lambda: leave_at_50(ref.DEFAULTS), (712, 1_124, 1_101)),
+        (lambda: BOARD, (906, 1_291, 1_278)),
+        (lambda: leave_at_50(BOARD), (712, 1_124, 1_101)),
     ])
     def test_within_half_a_percent_of_the_board(self, make, board):
         for got, want in zip(nets(make()), board):
             assert got == pytest.approx(want, rel=0.005)
 
     def test_pinned_results(self):
-        assert [round(x, 2) for x in nets(ref.DEFAULTS)] == [904.85, 1_288.37, 1_274.49]
-        assert [round(x, 2) for x in nets(leave_at_50(ref.DEFAULTS))] == [710.70, 1_121.44, 1_097.99]
+        assert [round(x, 2) for x in nets(BOARD)] == [904.85, 1_288.37, 1_274.49]
+        assert [round(x, 2) for x in nets(leave_at_50(BOARD))] == [710.70, 1_121.44, 1_097.99]
 
     def test_the_regular_contribution_pays_the_av_of_the_contract(self):
-        reg = ref.compute(ref.DEFAULTS)["results"][2]
+        reg = ref.compute(BOARD)["results"][2]
         c = reg["c_month"]
         # 2027 and 2028 at 4.5 % + 19.4 %, 2029: ten months at 19.4 % and two at 6.4 %, 2030: three at 6.4 %
         assert reg["years"][0]["cost"] == pytest.approx(12 * c * (0.045 + 0.194))
@@ -108,6 +119,51 @@ class TestBoardNumbers:
         assert reg["years"][3]["cost"] == pytest.approx(12 * c * 0.045 + c * 3 * 0.064)
         assert reg["years"][4]["cost"] == pytest.approx(12 * c * 0.045)
         assert reg["av_total"] == pytest.approx(c * (34 * 0.194 + 5 * 0.064))
+
+
+class TestTheRegularContributionUnderTodaysTerms:
+    """Asked for on 05.12.2026: the regular contribution as if today's terms never changed —
+    today's 19.4 % A+V on every month paid, on top of the 4.5 %. The page's default; the
+    contract's dates stay a preset."""
+
+    def test_it_is_the_default_regular_column(self):
+        assert [i["key"] for i in ref.DEFAULTS["instruments"]] == ["etf", "zuz", "reg_now"]
+        assert ref.DEFAULTS["instruments"][2]["av"] == "now"
+        assert ref.AV_NOW == 0.194
+
+    def test_pinned_results(self):
+        assert [round(x, 2) for x in nets(ref.DEFAULTS)] == [904.85, 1_288.37, 1_067.43]
+        assert [round(x, 2) for x in nets(leave_at_50(ref.DEFAULTS))] == [710.70, 1_121.44, 925.88]
+
+    def test_every_year_withholds_todays_share(self):
+        reg = ref.compute(ref.DEFAULTS)["results"][2]
+        c = reg["c_month"]
+        for y in reg["years"]:
+            assert y["cost"] == pytest.approx(12 * c * (0.045 + 0.194))
+        assert reg["av_total"] == pytest.approx(c * 0.194 * 12 * 37)
+        assert reg["cost_total"] == pytest.approx(reg["contrib_total"] * (0.045 + 0.194))
+
+    def test_it_parts_from_the_contract_once_the_contracts_av_fall(self):
+        now, contract = ref.compute(with_presets(ref.DEFAULTS, ["reg_now", "reg_contract"]))["results"]
+        for k in (0, 1):   # 2027 and 2028: 19.4 % all year in both
+            assert now["years"][k]["cost"] == contract["years"][k]["cost"]
+        assert now["years"][2]["cost"] > contract["years"][2]["cost"]   # 2029: the contract's tier ends in October
+        for k in range(4, 37):   # from 2031 the contract's A+V are over: 4.5 % only
+            assert contract["years"][k]["cost"] == pytest.approx(12 * contract["c_month"] * 0.045)
+            assert now["years"][k]["cost"] > contract["years"][k]["cost"]
+        assert now["net"] < contract["net"]
+
+    def test_no_av_on_months_not_paid(self):
+        reg = ref.compute(leave_at_50(ref.DEFAULTS))["results"][2]
+        assert reg["av_total"] == pytest.approx(reg["c_month"] * 0.194 * 12 * 20)
+        assert all(y["cost"] == 0.0 for y in reg["years"][20:])
+
+    def test_the_modes_rank_by_what_they_withhold(self):
+        inp = copy.deepcopy(ref.DEFAULTS)
+        inp["instruments"] = [dict(ref.DEFAULTS["instruments"][2], av=m) for m in ref.AV_MODES]
+        none, contract, now = ref.compute(inp)["results"]
+        assert none["av_total"] == 0.0 < contract["av_total"] < now["av_total"]
+        assert none["net"] > contract["net"] > now["net"]
 
 
 class TestPrintedFormulas:
@@ -144,7 +200,7 @@ def random_input(rng: random.Random) -> dict:
     inst = []
     for _ in range(rng.randint(1, 5)):
         kind = rng.choice(["etf", "ruerup"])
-        inst.append({"kind": kind, "entry": round(rng.uniform(0, 0.25), 4), "av": rng.random() < 0.5,
+        inst.append({"kind": kind, "entry": round(rng.uniform(0, 0.25), 4), "av": rng.choice(ref.AV_MODES),
                      "yearly": round(rng.uniform(0, 0.02), 5), "withdrawal": round(rng.uniform(0.01, 0.06), 4),
                      "factor": round(rng.uniform(10, 60), 2)})
     return {
