@@ -57,7 +57,11 @@ AV_MODES = ("none", "contract", "now")
 # "kept" carries the contract's yearly cost and the realistic payout. Those fixed numbers move only
 # the tax on the columns, through the scale, and the page prints them in its formula.
 BASE_KINDS = ("kept", "income")
-BASE_YEARLY = 0.007
+# The contract's yearly cost on the capital, for its lines and its presets: 0.40 % the contract's own (a replay of
+# the contract on the funds' prices with it meets the portal's value) and 0.37 % at fund level (the insurer's
+# statement for 2025: the fund-level costs over the year's average fund value). Was 0.70 % with the funds at their
+# catalogue TER of 0.30 % until version 1.6 (Pavel, 06.12.2026: a more realistic default).
+BASE_YEARLY = 0.0077
 BASE_PAYOUT = 0.0441    # the realistic payout: 4.41 % of the capital a year, a factor of 36.75 €
 # The contract on 31.12.2026: about its value in the insurer's portal at the end of 11.2026 and the
 # December contribution, less its 23.9 % of costs (Pavel, 06.12.2026: one value is enough).
@@ -68,11 +72,11 @@ KEPT = {"value": 29_500.0}
 PRESETS = [
     {"key": "etf", "kind": "etf", "entry": 0.0, "av": "none", "yearly": 0.0007,
      "withdrawal": 0.035, "payout": 0.0},
-    {"key": "zuz", "kind": "ruerup", "entry": 0.07, "av": "none", "yearly": 0.007,
+    {"key": "zuz", "kind": "ruerup", "entry": 0.07, "av": "none", "yearly": BASE_YEARLY,
      "withdrawal": 0.0, "payout": 0.0441},
-    {"key": "reg_now", "kind": "ruerup", "entry": 0.045, "av": "now", "yearly": 0.007,
+    {"key": "reg_now", "kind": "ruerup", "entry": 0.045, "av": "now", "yearly": BASE_YEARLY,
      "withdrawal": 0.0, "payout": 0.0441},
-    {"key": "reg_contract", "kind": "ruerup", "entry": 0.045, "av": "contract", "yearly": 0.007,
+    {"key": "reg_contract", "kind": "ruerup", "entry": 0.045, "av": "contract", "yearly": BASE_YEARLY,
      "withdrawal": 0.0, "payout": 0.0441},
     {"key": "free", "kind": "ruerup", "entry": 0.0, "av": "none", "yearly": 0.0,
      "withdrawal": 0.0, "payout": 0.0441},

@@ -68,10 +68,25 @@ def with_income(inp: dict, monthly: float) -> dict:
 # costs after the refund. Version 1.6 makes 1,000 € the default (Pavel, 06.12.2026).
 AT_400 = with_own(ref.DEFAULTS, 400.0)
 
+# Versions 1–1.6 took 0.70 % a year on the contract's capital: 0.40 % the contract's own and 0.30 % for
+# the funds at their catalogue TER. Version 1.7 takes 0.77 %, the funds at the 0.37 % of the insurer's
+# statement for 2025 (Pavel, 06.12.2026: «поменяй ... на более реалистичный»). The board and the pins
+# of earlier versions run at the old rate.
+OLD_YEARLY = 0.007
+
+
+def at_old_yearly(inp: dict) -> dict:
+    out = copy.deepcopy(inp)
+    for inst in out["instruments"]:
+        if inst["kind"] == "ruerup":
+            inst["yearly"] = OLD_YEARLY
+    return out
+
+
 # The board's three instruments: its regular contribution followed the contract's A+V dates. The
 # board taxed them on top of 485 € a month of other pensions (the current contract kept as it is,
 # from the big model).
-BOARD = with_income(with_presets(AT_400, ["etf", "zuz", "reg_contract"]), 485.0)
+BOARD = at_old_yearly(with_income(with_presets(AT_400, ["etf", "zuz", "reg_contract"]), 485.0))
 
 
 class TestTax:
@@ -108,7 +123,7 @@ class TestTax:
 class TestBoardNumbers:
     """Round 2 of the board (calc/round2_numbers.py, monthly booking): ETF 906, Zuzahlung 1,291,
     regular 1,278 € to 67; 712, 1,124, 1,101 € when leaving work at 50 (P-F1 a). The board's
-    regular contribution carried the A+V of the contract's dates."""
+    regular contribution carried the A+V of the contract's dates; its yearly cost was 0.70 %."""
 
     def test_the_state_pension_and_the_contribution(self):
         r = ref.compute(AT_400)
@@ -151,16 +166,22 @@ class TestTheRegularContributionUnderTodaysTerms:
         assert ref.AV_NOW == 0.194
 
     def test_pinned_results(self):
+        # version 1.7: 1,000 € of own money a month, 0.77 % a year on the contract, its kept line included
+        assert [round(x, 2) for x in nets(ref.DEFAULTS)] == [2_262.11, 2_906.49, 2_417.49]
+        assert [round(x, 2) for x in nets(leave_at_50(ref.DEFAULTS))] == [1_776.76, 2_554.58, 2_138.27]
+
+    def test_pinned_results_of_earlier_versions(self, monkeypatch):
+        monkeypatch.setattr(ref, "BASE_YEARLY", OLD_YEARLY)   # the kept line's yearly cost as well
         # version 1.1: 485 € a month of other pensions entered as a number
-        old = with_income(AT_400, 485.0)
+        old = at_old_yearly(with_income(AT_400, 485.0))
         assert [round(x, 2) for x in nets(old)] == [904.85, 1_288.37, 1_067.43]
         assert [round(x, 2) for x in nets(leave_at_50(old))] == [710.70, 1_121.44, 925.88]
         # versions 1.4–1.5: the contract kept as it stands, 29,500 € on 31.12.2026, 491.13 € a month
-        assert [round(x, 2) for x in nets(AT_400)] == [904.85, 1_287.79, 1_067.02]
-        assert [round(x, 2) for x in nets(leave_at_50(AT_400))] == [710.70, 1_121.02, 925.46]
+        assert [round(x, 2) for x in nets(at_old_yearly(AT_400))] == [904.85, 1_287.79, 1_067.02]
+        assert [round(x, 2) for x in nets(leave_at_50(at_old_yearly(AT_400)))] == [710.70, 1_121.02, 925.46]
         # version 1.6: 1,000 € of own money a month
-        assert [round(x, 2) for x in nets(ref.DEFAULTS)] == [2_262.11, 2_952.43, 2_454.76]
-        assert [round(x, 2) for x in nets(leave_at_50(ref.DEFAULTS))] == [1_776.76, 2_595.69, 2_176.03]
+        assert [round(x, 2) for x in nets(at_old_yearly(ref.DEFAULTS))] == [2_262.11, 2_952.43, 2_454.76]
+        assert [round(x, 2) for x in nets(leave_at_50(at_old_yearly(ref.DEFAULTS)))] == [1_776.76, 2_595.69, 2_176.03]
 
     def test_every_year_withholds_todays_share(self):
         reg = ref.compute(ref.DEFAULTS)["results"][2]
@@ -236,6 +257,26 @@ class TestTheEtfProfitShare:
         assert a == pytest.approx(b, rel=1e-12)
 
 
+class TestTheYearlyCost:
+    """Asked for on 06.12.2026: a more realistic default than 0.70 % a year. The contract's own 0.40 % (a
+    replay of the contract on its funds' prices with it meets the portal's value) and 0.37 % at fund
+    level: the insurer's statement for 2025, its fund-level costs over the year's average fund value
+    (data/pension_compare/decision-log.md, 48). The funds' catalogue TER, 0.30 %, leaves part out."""
+
+    def test_the_contract_and_its_funds(self):
+        assert ref.BASE_YEARLY == 0.0077
+        for p in ref.PRESETS:
+            if p["key"] in ("zuz", "reg_now", "reg_contract"):
+                assert p["yearly"] == ref.BASE_YEARLY
+
+    def test_the_page_says_the_same(self):
+        html = PAGE.read_text(encoding="utf-8")
+        assert "0,70\u00a0%" not in html
+        # the instruments' notes, the incomes' lead, the year table's lead, the simplifications
+        assert html.count("0,77\u00a0%") == 4
+        assert "0,77\u00a0% = 0,40\u00a0% за договор + 0,37\u00a0% за фонды" in html
+
+
 class TestPrintedFormulas:
     def test_the_year_table_recursion(self):
         for r in ref.compute(ref.DEFAULTS)["results"]:
@@ -276,12 +317,12 @@ class TestTheIncomesInOldAge:
         # one value on 31.12.2026 (asked for on 06.12.2026: no 2026 contributions to enter)
         assert ref.DEFAULTS["base"] == [{"kind": "kept", "value": 29_500.0}]
         r = ref.compute(ref.DEFAULTS)
-        assert round(r["lines"][0]["gross"], 2) == 491.13
-        assert round(r["base"], 2) == 3_765.17
+        assert round(r["lines"][0]["gross"], 2) == 478.48   # 491.13 at 0.70 % a year (versions 1.4–1.6)
+        assert round(r["base"], 2) == 3_752.52
 
     def test_the_kept_line_as_printed(self):
         line = ref.base_line(self.PLAN, {"kind": "kept", "value": 29_500.0})
-        g = 1.07 * 0.993
+        g = 1.07 * 0.9923   # the market less 0.77 % a year
         assert line["g"] == g and line["start"] == 29_500.0
         capital = 29_500.0
         for _ in range(37):   # no contributions from 2027: value × g^37
