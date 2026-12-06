@@ -38,7 +38,6 @@ legend{font-weight:600;font-size:15px;margin:0 0 8px;padding:0}
 input[type=text],select{width:100%;height:44px;font:16px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:0 10px;font-variant-numeric:tabular-nums}
 .hint{font-size:13px;color:var(--mut);margin:4px 0 0;line-height:1.45}
 .calc{font-size:14px;margin:4px 0 14px;font-variant-numeric:tabular-nums}
-.note{font-size:14px;color:var(--bad);margin:6px 0 0}
 .bad{border-color:var(--bad)!important;box-shadow:0 0 0 1px var(--bad)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .chips.col{flex-direction:column}
@@ -120,7 +119,6 @@ details>summary h2{margin:0}
     <div class="bars" id="bars"></div>
     <p class="assume" id="assume"></p>
     <p class="assume" id="assumeAv" hidden></p>
-    <p class="note" id="baseWarn" hidden></p>
   </section>
   <section>
     <h2 id="instTitle"></h2>
@@ -185,11 +183,9 @@ const MODEL = (() => {
   const AV_NOW = AV_TIERS[0][1];
   const AV_MODES = ['none', 'contract', 'now'];
   // The incomes in old age besides the columns, taxed together with every Rürup pension: 'kept'
-  // (the current contract as it stands, its value on 31.12.2026),
-  // 'regular' (contributions to it from 2027 to `until`, 4.5 % and the A+V of the contract's dates),
-  // 'topup' (a Zuzahlung of `yearly` € a year, 7 %), 'income' (any other, as entered).
-  const BASE_KINDS = ['kept', 'regular', 'topup', 'income'];
-  const BASE_ENTRY = {regular: 0.045, topup: 0.07};
+  // (the current contract as it stands, its value on 31.12.2026, no new contributions: those are
+  // columns) and 'income' (any other, as entered).
+  const BASE_KINDS = ['kept', 'income'];
   const BASE_YEARLY = 0.007;
   const BASE_PAYOUT = 0.0441;   // the realistic payout: 4.41 % of the capital a year, a factor of 36.75 €
   const KEPT = {value: 29500};   // 31.12.2026: the portal's value at the end of 11.2026 and December's contribution
@@ -299,33 +295,17 @@ const MODEL = (() => {
     const kind = item.kind;
     if (kind === 'income') return {kind, gross: item.monthly};
     const g = (1 + plan.market) * (1 - BASE_YEARLY);
-    const h = Math.sqrt(g);
-    const start = kind === 'kept' ? item.value : 0;
-    let capital = start, contribTotal = 0, costTotal = 0;
+    let capital = item.value;
     const years = [];
-    for (let k = 1; k <= plan.years_total; k++) {
-      const year = FIRST_YEAR + k - 1;
-      let contrib = 0, cost = 0;
-      if (kind === 'regular' && year <= item.until) {
-        const c = item.monthly;
-        let av = 0;
-        for (let m = (k - 1) * 12; m < k * 12; m++) av += avRate(m, 'contract');
-        contrib = 12 * c;
-        cost = contrib * BASE_ENTRY[kind] + c * av;
-      } else if (kind === 'topup' && year <= item.until) {
-        contrib = item.yearly;
-        cost = contrib * BASE_ENTRY[kind];
-      }
-      capital = capital * g + (contrib - cost) * h;
-      contribTotal += contrib;
-      costTotal += cost;
-      years.push({year, contrib, cost, capital});
+    for (let k = 1; k <= plan.years_total; k++) {   // 'kept': no contributions, only growth
+      capital *= g;
+      years.push({year: FIRST_YEAR + k - 1, capital});
     }
     let deflator = 1;
     for (let k = 0; k < plan.years_total; k++) deflator *= 1 + plan.inflation;
     const real = capital / deflator;
-    return {kind, start, contrib_total: contribTotal, cost_total: costTotal, g, h,
-      capital_nominal: capital, deflator, capital: real, gross: real * BASE_PAYOUT / 12, years};
+    return {kind, start: item.value, g, capital_nominal: capital, deflator, capital: real,
+      gross: real * BASE_PAYOUT / 12, years};
   }
   function compute(inp) {
     const s = inp.state;
@@ -339,7 +319,7 @@ const MODEL = (() => {
     return {points, grv, lines, base, base_tax: baseTax, results};
   }
   return {RENTENWERT, DEDUCTIONS, FIRST_YEAR, VAP_SHARE, BASISZINS, TAXED_SHARE, FLAT_TAX, AV_TIERS, AV_NOW, AV_MODES,
-          BASE_KINDS, BASE_ENTRY, BASE_YEARLY, BASE_PAYOUT, KEPT,
+          BASE_KINDS, BASE_YEARLY, BASE_PAYOUT, KEPT,
           PRESETS, DEFAULTS, tariff, zone, soli, yearTax, avRate, simulate, baseLine, compute};
 })();
 </script>
@@ -378,22 +358,19 @@ const TEXT = {ru: {
   },
   scenLabel: 'Когда уйти с работы',
   scen: {67: 'До 67', 50: 'Уход в 50'},
-  scenHint: 'До 67: платим 37 лет, работаем с 2026 года 38 лет. Уход в 50: платим 20 лет (2027–2046), работаем с 2026 года 21 год. Пенсии в обоих случаях — с 67. Кнопка ставит тот же последний год и в строках нынешнего контракта в доходах на пенсии.',
+  scenHint: 'До 67: платим 37 лет, работаем с 2026 года 38 лет. Уход в 50: платим 20 лет (2027–2046), работаем с 2026 года 21 год. Пенсии в обоих случаях — с 67.',
   grvLine: 'Гос. пенсия: {points} × ({yb} + {yf}) × 42,52 € = <b>{grv}</b> в месяц. 42,52 € — пенсия за один балл с 01.07.2026.',
   bl: {
     kept: {title: 'Нынешний контракт: уже накоплено', hint: 'Сколько будет в контракте на 31.12.2026. Дальше капитал только растёт: новых взносов здесь нет — они в колонках. Эта пенсия будет при любом выборе. 29 500 € — по кабинету Нюрнбергера в конце ноября 2026 года и взносу декабря после издержек.', value: 'Стоимость на 31.12.2026, €'},
-    regular: {title: 'Нынешний контракт: регулярный взнос', hint: 'Взносы с 2027 года: 4,5 % с каждого и A+V по договору — 19,4 % взноса до 10.2029 и 6,4 % до 03.2030.', monthly: 'Взнос, € в месяц', until: 'Последний год взносов'},
-    topup: {title: 'Нынешний контракт: Zuzahlung', hint: 'Доплата раз в год с 2027 года; удерживается 7 %.', yearly: 'Доплата, € в год', until: 'Последний год доплат'},
     income: {title: 'Другой доход', hint: 'Облагаемый доход на пенсии в месяц, в сегодняшних деньгах: например, аренда после расходов.', name: 'Название', namePh: 'например, аренда', monthly: 'Сумма, € в месяц'},
   },
   blAmount: 'Даёт <b>{x}</b> в месяц на пенсии.',
   blDel: 'убрать',
   blDelAria: 'Убрать строку',
-  blAdd: {kept: '+ Уже накопленное в нынешнем контракте', regular: '+ Регулярный взнос в нынешний контракт', topup: '+ Zuzahlung в нынешний контракт, € в год', income: '+ Другой доход в месяц, например аренда'},
+  blAdd: {kept: '+ Уже накопленное в нынешнем контракте', income: '+ Другой доход в месяц, например аренда'},
   blMax: 'Строк уже шесть — больше не добавить.',
   baseLine: 'Облагается при любом выборе: {sum} = <b>{base}</b> в месяц. Весь расчёт налога — в блоке «Налог на пенсии».',
   baseLine0: 'Облагается при любом выборе: <b>{base}</b> в месяц. Весь расчёт налога — в блоке «Налог на пенсии».',
-  baseDouble: 'Регулярный взнос в нынешний контракт есть и в доходах на пенсии, и в колонке с A+V — там он посчитан второй раз. С такой строкой колонки — это деньги сверх регулярного взноса, и сравнимы только ETF и Zuzahlung.',
   instTitle: 'Инструменты',
   instLead: 'Колонка — один способ вложить те же свои деньги. По умолчанию их три: продолжать регулярный взнос в нынешний контракт Rürup (около 750 € в месяц), вместо него доплачивать в тот же контракт (Zuzahlung) или вкладывать в ETF. Регулярный взнос считается так, будто его сегодняшние условия не меняются: A+V удерживаются все годы взносов. Как в договоре, с A+V только до 03.2030, — заготовка «Регулярный, A+V до 2030» под таблицей. Пенсия из того, что в нынешнем контракте уже накоплено, есть во всех трёх случаях — она в доходах на пенсии, в блоке «Гос. пенсия и другие доходы на пенсии». Название колонки можно изменить, колонку — удалить, новую — добавить под таблицей.',
   instName: 'Название колонки',
@@ -464,15 +441,13 @@ const TEXT = {ru: {
     title: 'Налог на пенсии',
     lead: 'Весь налог считается здесь. Пенсия Rürup облагается вместе с другими доходами на пенсии по одной шкале — 2026 года для одного человека (§ 32a EStG), плюс Soli; её налог — разница налогов за год с ней и без неё. ETF облагается отдельно, своей ставкой. Всё в сегодняшних деньгах: границы шкалы и пенсия за балл растут вместе с ценами. Пенсии, начатые с 2058 года, облагаются целиком (§ 22 EStG).',
     incTitle: '1. Доходы на пенсии помимо колонок',
-    incLead: 'Они есть при любом выборе: гос. пенсия и строки блока «Гос. пенсия и другие доходы на пенсии». Пенсии нынешнего контракта считаются как колонки Rürup, но по условиям договора: 4,5 % с взноса (у Zuzahlung — 7 %), A+V по датам договора, 0,70 % в год и реалистичная выплата 4,41 % капитала в год.',
+    incLead: 'Они есть при любом выборе: гос. пенсия и строки блока «Гос. пенсия и другие доходы на пенсии». Пенсия из уже накопленного в нынешнем контракте считается по его условиям: новых взносов нет, капитал растёт на рынок за вычетом 0,70 % в год, выплата — реалистичная, 4,41 % капитала в год.',
     incHead: ['Доход', 'В месяц', 'Как посчитано'],
     incTotal: 'Всего',
     grv: 'Гос. пенсия',
     fx: {
       grv: '{points} балла в год × ({yb} + {yf}) лет работы × 42,52 € за балл',
       kept: 'на конец {year}: {v} × {g}<sup>{n}</sup> = {nom}<br>в сегодняшних деньгах: {nom} ÷ {d} = {real}<br>пенсия: {real} × {p} ÷ 12 = {gross}',
-      regular: 'взносы {years}: {m} × 12 × {k} = {total}<br>издержки: {total} × {e} + A+V {tiers} = {cost}<br>капитал на конец {year}: {nom}; по годам — в таблице «Взносы и капитал по годам»<br>в сегодняшних деньгах: {nom} ÷ {d} = {real}<br>пенсия: {real} × {p} ÷ 12 = {gross}',
-      topup: 'доплаты {years}: {y} × {k} = {total}<br>издержки: {total} × {e} = {cost}<br>капитал на конец {year}: {nom}; по годам — в таблице «Взносы и капитал по годам»<br>в сегодняшних деньгах: {nom} ÷ {d} = {real}<br>пенсия: {real} × {p} ÷ 12 = {gross}',
       income: 'вписанная сумма',
     },
     ruTitle: '2. Налог на пенсию из колонок Rürup',
@@ -509,7 +484,7 @@ const TEXT = {ru: {
   },
   yr: {
     title: 'Взносы и капитал по годам',
-    lead: 'В евро того года, как в выписке. Капитал на конец года = капитал на начало × рост + (взносы − издержки) × √рост − налог авансом; рост и √рост — в таблице шагов. Справа от колонок — строки нынешнего контракта из доходов на пенсии; их рост — (1 + рынок) × (1 − 0,70 %).',
+    lead: 'В евро того года, как в выписке. Капитал на конец года = капитал на начало × рост + (взносы − издержки) × √рост − налог авансом; рост и √рост — в таблице шагов. Справа от колонок — уже накопленное в нынешнем контракте (строка доходов на пенсии): взносов нет, рост — (1 + рынок) × (1 − 0,70 %).',
     year: 'Год', contrib: 'Взносы', cost: 'Издержки', vap_tax: 'Налог авансом', capital: 'Капитал',
   },
   simplTitle: 'Упрощения и что не учтено',
@@ -523,7 +498,7 @@ const TEXT = {ru: {
     'Налог — по шкале для одного человека; для пары с похожими доходами совместная оценка даёт то же.',
     'Границы шкалы налога и пенсия за балл растут вместе с ценами, поэтому всё считается по сегодняшним. Церковного налога нет.',
     'Выплата Rürup, ставка возврата налога и издержки одни и те же все годы; только A+V «до 03.2030» идут по датам договора.',
-    'Пенсии нынешнего контракта в доходах на пенсии считаются по условиям договора: 4,5 % с взноса (у Zuzahlung — 7 %), A+V по датам договора, 0,70 % в год и реалистичная выплата 4,41 % капитала в год. Рынок и инфляция — из плана.',
+    'Пенсия из уже накопленного в нынешнем контракте считается по условиям договора: 0,70 % в год и реалистичная выплата 4,41 % капитала в год. Рынок и инфляция — из плана.',
   ],
   srcTitle: 'Источники',
   src: [
@@ -538,7 +513,7 @@ const TEXT = {ru: {
     ['Vorabpauschale и частичное освобождение 30 % — § 18 и § 20 InvStG', 'https://www.gesetze-im-internet.de/invstg_2018/__18.html'],
     ['Издержки, A+V и выплаты (факторы) Rürup — условия, выписки и расчёты нынешнего контракта Нюрнбергера', ''],
   ],
-  foot: 'Версия 1.4 от 06.12.2026. Всё считается в браузере, без интернета. Это арифметика по допущениям выше, а не инвестиционный совет.',
+  foot: 'Версия 1.5 от 06.12.2026. Всё считается в браузере, без интернета. Это арифметика по допущениям выше, а не инвестиционный совет.',
 }};
 </script>
 
@@ -583,14 +558,10 @@ const MAXI = 6;
 // The incomes in old age besides the columns: the fields of each kind of line, in order.
 const BL = {
   kept: [['value', {min: 0, max: 10000000}]],
-  regular: [['monthly', {min: 0, max: 100000}], ['until', {year: true}]],
-  topup: [['yearly', {min: 0, max: 1000000}], ['until', {year: true}]],
   income: [['name', {text: true}], ['monthly', {min: 0, max: 1000000}]],
 };
-const FOCUS = {kept: 'value', regular: 'monthly', topup: 'yearly', income: 'monthly'};
-const YEAR_MAX = M.FIRST_YEAR + 59;
+const FOCUS = {kept: 'value', income: 'monthly'};
 const MAXB = 6;
-const REGULAR = 750;   // today's regular contribution to the current contract, € a month: a new line's default
 const g6 = x => fmt(x, 4, 6);
 
 let gen = {}, cols = [], seq = 0, lines = [], bseq = 0, last = null;
@@ -604,14 +575,8 @@ function lineFrom(item) {
   for (const [k, f] of BL[item.kind]) ln[k] = f.text ? String(item[k] || '') : inStr(item[k]);
   return ln;
 }
-function payUntil() {   // the plan's last year of payments: where a new line's payments end
-  const y = parse(gen.years_pay);
-  return Number.isInteger(y) && y >= 1 ? Math.min(YEAR_MAX, M.FIRST_YEAR + y - 1) : M.FIRST_YEAR;
-}
 function newLine(kind) {
   if (kind === 'kept') return lineFrom(Object.assign({kind}, M.KEPT));
-  if (kind === 'regular') return lineFrom({kind, monthly: REGULAR, until: payUntil()});
-  if (kind === 'topup') return lineFrom({kind, yearly: 0, until: payUntil()});
   return lineFrom({kind, name: '', monthly: 0});
 }
 function lineName(ln) {
@@ -634,7 +599,7 @@ function field(k) {
 }
 function lineField(ln, k, f) {
   const t = T.bl[ln.kind], id = `b_${ln.id}_${k}`;
-  const how = f.text ? `maxlength="40" placeholder="${esc(t.namePh)}"` : `inputmode="${f.year ? 'numeric' : 'decimal'}"`;
+  const how = f.text ? `maxlength="40" placeholder="${esc(t.namePh)}"` : 'inputmode="decimal"';
   return `<div class="f"><label for="${id}">${t[k]}</label><input id="${id}" data-b="${ln.id}" data-k="${k}" type="text" ${how} autocomplete="off" value="${esc(ln[k])}"></div>`;
 }
 function renderBase() {
@@ -652,7 +617,7 @@ function renderCtl() {
     <fieldset><legend>${T.stateTitle}</legend><p class="hint" style="margin:0 0 10px">${T.stateLead}</p>
       ${field('points')}${field('years_before')}${field('years_from')}<p class="calc" id="grvLine"></p>
       <div id="baseList"></div><div class="chips col" id="baseAdd"></div>
-      <p class="note" id="baseNote" hidden>${T.baseDouble}</p><p class="calc" id="baseLine"></p></fieldset>`;
+      <p class="calc" id="baseLine"></p></fieldset>`;
   renderBase();
 }
 
@@ -690,8 +655,7 @@ function readInput() {
     for (const [k, f] of BL[ln.kind]) {
       if (f.text) continue;
       const v = parse(ln[k]);
-      const ok = f.year ? Number.isInteger(v) && v >= M.FIRST_YEAR && v <= YEAR_MAX : v >= f.min && v <= f.max;
-      if (ok) item[k] = v; else bad.add(`b:${ln.id}:${k}`);
+      if (v >= f.min && v <= f.max) item[k] = v; else bad.add(`b:${ln.id}:${k}`);
     }
     inp.base.push(item);
   }
@@ -717,10 +681,6 @@ function update() {
     el.setAttribute('aria-invalid', String(b));
   });
   $('#warn').hidden = bad.size === 0;
-  // the regular contribution counted twice: as a line of the incomes and as a column with A+V
-  const twice = lines.some(ln => ln.kind === 'regular') && cols.some(c => c.kind === 'ruerup' && c.av !== 'none');
-  $('#baseNote').hidden = !twice;
-  $('#baseWarn').hidden = !twice;
   markChips();
   if (bad.size) return;
   last = {inp, out: M.compute(inp), names: cols.map(c => (c.name.trim() || T.unnamed)), lnames: lines.map(lineName), ids: lines.map(ln => ln.id), cids: cols.map(c => c.id)};
@@ -836,15 +796,8 @@ function zoneFx(zve) {
 // How one income besides the columns is computed, with the numbers of the model.
 function lineFx(item, l, plan) {
   if (l.kind === 'income') return T.tx.fx.income;
-  const lastYear = M.FIRST_YEAR + plan.years_total - 1;
-  const v = {g: g6(l.g), d: n4(l.deflator), nom: n0(l.capital_nominal), real: n0(l.capital), gross: n2(l.gross),
-             p: pc4(M.BASE_PAYOUT), year: lastYear, n: plan.years_total};
-  if (l.kind === 'kept') return fill(T.tx.fx.kept, Object.assign(v, {v: flex(item.value)}));
-  v.e = pcf(M.BASE_ENTRY[l.kind]);
-  const y1 = Math.min(item.until, lastYear), k = y1 - M.FIRST_YEAR + 1;
-  Object.assign(v, {years: k === 1 ? String(M.FIRST_YEAR) : `${M.FIRST_YEAR}–${y1}`, k, total: n0(l.contrib_total), cost: n0(l.cost_total)});
-  if (l.kind === 'topup') return fill(T.tx.fx.topup, Object.assign(v, {y: flex(item.yearly)}));
-  return fill(T.tx.fx.regular, Object.assign(v, {m: flex(item.monthly), tiers: avTiers(flex(item.monthly), 12 * k)}));
+  return fill(T.tx.fx.kept, {v: flex(item.value), g: g6(l.g), n: plan.years_total, year: M.FIRST_YEAR + plan.years_total - 1,
+    nom: n0(l.capital_nominal), d: n4(l.deflator), real: n0(l.capital), p: pc4(M.BASE_PAYOUT), gross: n2(l.gross)});
 }
 function renderTax(inp, out, names, lnames) {
   const s = inp.state;
@@ -882,7 +835,7 @@ function renderTax(inp, out, names, lnames) {
 
 function renderYears(out, names, lnames) {
   const groups = out.results.map((r, j) => ({name: names[j], years: r.years, keys: r.kind === 'etf' ? ['contrib', 'cost', 'vap_tax', 'capital'] : ['contrib', 'cost', 'capital']}));
-  out.lines.forEach((l, j) => { if (l.kind !== 'income') groups.push({name: lnames[j], years: l.years, keys: l.kind === 'kept' ? ['capital'] : ['contrib', 'cost', 'capital']}); });
+  out.lines.forEach((l, j) => { if (l.kind === 'kept') groups.push({name: lnames[j], years: l.years, keys: ['capital']}); });
   const head = `<tr><th rowspan="2" scope="col">${T.yr.year}</th>${groups.map(g => `<th colspan="${g.keys.length}" scope="colgroup" class="grp">${esc(g.name)}</th>`).join('')}</tr>
     <tr>${groups.map(g => g.keys.map((k, q) => `<th scope="col"${q === 0 ? ' class="g0"' : ''}>${T.yr[k]}</th>`).join('')).join('')}</tr>`;
   const body = groups[0].years.map((y, j) => `<tr><th scope="row">${y.year}</th>${groups.map(g => g.keys.map((k, z) => {
@@ -939,13 +892,6 @@ document.addEventListener('click', e => {
   if (b.dataset.scen) {
     const s = SCEN.find(x => String(x.key) === b.dataset.scen);
     for (const k of ['years_from', 'years_pay', 'years_total']) setGen(k, s[k]);
-    // leaving work ends the payments into the current contract too
-    for (const ln of lines) {
-      if (!('until' in ln)) continue;
-      ln.until = inStr(M.FIRST_YEAR + s.years_pay - 1);
-      const el = document.getElementById(`b_${ln.id}_until`);
-      if (el) el.value = ln.until;
-    }
     update(); return;
   }
   if (b.dataset.addb) {
@@ -980,7 +926,6 @@ document.documentElement.lang = L.slice(0, 2);
 for (const id of ['h1', 'resTitle', 'instTitle', 'stepsTitle', 'simplTitle', 'srcTitle']) $('#' + id).textContent = T[id];
 $('#lede').innerHTML = T.lede;
 $('#warn').textContent = T.warn;
-$('#baseWarn').innerHTML = T.baseDouble;
 $('#instLead').innerHTML = T.instLead;
 $('#instNotes').innerHTML = T.instNotes.map(x => `<li>${x}</li>`).join('');
 $('#stepsLead').innerHTML = T.stepsLead;

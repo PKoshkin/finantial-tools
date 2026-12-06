@@ -208,10 +208,11 @@ class TestPrintedFormulas:
 
 
 class TestTheIncomesInOldAge:
-    """Asked for on 06.12.2026: the tax in one place, nothing hidden, and lines to add — the current
-    regular contribution, a Zuzahlung of X a year, any income a month (rent). The incomes besides
-    the columns are lines; the old single number of «other pensions» mixed in the compared
-    pensions themselves."""
+    """Asked for on 06.12.2026: the tax in one place, nothing hidden, and lines to add for any income
+    a month (rent). The incomes besides the columns are lines; the old single number of «other
+    pensions» mixed in the compared pensions themselves. Lines for a regular contribution or a
+    Zuzahlung to the current contract came the same day and went again at Pavel's request: such money
+    is a column."""
 
     PLAN = ref.DEFAULTS["plan"]
 
@@ -232,51 +233,25 @@ class TestTheIncomesInOldAge:
         assert line["capital_nominal"] == capital
         assert line["capital"] == capital / line["deflator"]
         assert line["gross"] == line["capital"] * 0.0441 / 12
-        assert all(y["contrib"] == y["cost"] == 0.0 for y in line["years"])
+        assert [y["year"] for y in line["years"]] == list(range(2027, 2064))
+        assert line["years"][-1]["capital"] == capital
 
-    def test_a_regular_line_is_the_regular_column(self):
-        inp = with_presets(ref.DEFAULTS, ["reg_contract"])
-        column = ref.compute(inp)["results"][0]
-        line = ref.base_line(inp["plan"], {"kind": "regular", "monthly": column["c_month"], "until": 2063})
-        assert line["capital_nominal"] == column["capital_nominal"]
-        assert line["gross"] == column["gross"]
-        assert line["cost_total"] == pytest.approx(column["cost_total"], rel=1e-12)
-
-    def test_a_topup_line_is_the_zuzahlung_column(self):
-        inp = with_presets(ref.DEFAULTS, ["zuz"])
-        column = ref.compute(inp)["results"][0]
-        line = ref.base_line(inp["plan"], {"kind": "topup", "yearly": 12 * column["c_month"], "until": 2063})
-        assert line["capital_nominal"] == column["capital_nominal"]
-        assert line["gross"] == column["gross"]
-
-    def test_no_payments_after_the_last_year(self):
-        line = ref.base_line(self.PLAN, {"kind": "regular", "monthly": 750.0, "until": 2030})
-        paid = [y for y in line["years"] if y["contrib"] > 0]
-        assert [y["year"] for y in paid] == [2027, 2028, 2029, 2030]
-        assert line["contrib_total"] == 4 * 9_000.0
-        # A+V of the contract's dates: 34 months at 19.4 % and 5 at 6.4 %, then 4.5 % only
-        assert line["cost_total"] == pytest.approx(36_000.0 * 0.045 + 750.0 * (34 * 0.194 + 5 * 0.064))
-        prev = line["years"][3]["capital"]
-        for y in line["years"][4:]:
-            assert y["capital"] == prev * line["g"] + 0.0 * line["h"]
-            prev = y["capital"]
-        topup = ref.base_line(self.PLAN, {"kind": "topup", "yearly": 5_000.0, "until": 2027})
-        assert [y["contrib"] for y in topup["years"][:2]] == [5_000.0, 0.0]
-        assert topup["cost_total"] == 5_000.0 * 0.07
-
-    def test_a_last_year_past_the_plan_pays_to_its_end(self):
-        line = ref.base_line(self.PLAN, {"kind": "regular", "monthly": 750.0, "until": 2100})
-        same = ref.base_line(self.PLAN, {"kind": "regular", "monthly": 750.0, "until": 2063})
-        assert line == same
+    def test_only_what_the_contract_holds_and_other_incomes(self):
+        # 06.12.2026: no lines for new contributions to the current contract, so nothing on the page
+        # counts a compared contribution twice
+        assert ref.BASE_KINDS == ("kept", "income")
+        html = PAGE.read_text(encoding="utf-8")
+        fields = re.search(r"const BL = \{(.*?)\n\};", html, re.S).group(1)
+        assert re.findall(r"^  (\w+):", fields, re.M) == list(ref.BASE_KINDS)
+        buttons = re.search(r"  blAdd: \{(.*?)\},\n", html).group(1)
+        assert re.findall(r"(\w+): '", buttons) == list(ref.BASE_KINDS)
 
     def test_an_income_counts_as_entered(self):
         assert ref.base_line(self.PLAN, {"kind": "income", "monthly": 485.0}) == {"kind": "income", "gross": 485.0}
 
     def test_the_base_is_the_state_pension_and_every_line(self):
         inp = copy.deepcopy(ref.DEFAULTS)
-        inp["base"] += [{"kind": "regular", "monthly": 750.0, "until": 2063},
-                        {"kind": "topup", "yearly": 3_000.0, "until": 2040},
-                        {"kind": "income", "monthly": 600.0}]
+        inp["base"] += [{"kind": "income", "monthly": 600.0}, {"kind": "income", "monthly": 250.5}]
         r = ref.compute(inp)
         total = r["grv"]
         for line in r["lines"]:
@@ -327,13 +302,8 @@ class TestThePayout:
 
 def random_line(rng: random.Random, years_total: int) -> dict:
     kind = rng.choice(ref.BASE_KINDS)
-    until = rng.randint(2025, ref.FIRST_YEAR + years_total + 3)   # also before and past the plan
     if kind == "kept":
         return {"kind": kind, "value": round(rng.uniform(0, 100_000), 2)}
-    if kind == "regular":
-        return {"kind": kind, "monthly": round(rng.uniform(0, 2_000), 2), "until": until}
-    if kind == "topup":
-        return {"kind": kind, "yearly": round(rng.uniform(0, 20_000), 2), "until": until}
     return {"kind": kind, "monthly": round(rng.uniform(0, 3_000), 2)}
 
 
@@ -362,9 +332,9 @@ def run_js(request: dict) -> dict:
     model = re.search(r'<script id="model">(.*?)</script>', html, re.S).group(1)
     harness = """
 const req = JSON.parse(require('fs').readFileSync(0, 'utf8'));
-const {BASE_KINDS, BASE_ENTRY, BASE_YEARLY, BASE_PAYOUT, KEPT, AV_TIERS, AV_NOW, FIRST_YEAR, DEDUCTIONS, RENTENWERT} = MODEL;
+const {BASE_KINDS, BASE_YEARLY, BASE_PAYOUT, KEPT, AV_TIERS, AV_NOW, FIRST_YEAR, DEDUCTIONS, RENTENWERT} = MODEL;
 process.stdout.write(JSON.stringify({defaults: MODEL.DEFAULTS, presets: MODEL.PRESETS,
-  constants: {BASE_KINDS, BASE_ENTRY, BASE_YEARLY, BASE_PAYOUT, KEPT, AV_TIERS, AV_NOW, FIRST_YEAR, DEDUCTIONS, RENTENWERT},
+  constants: {BASE_KINDS, BASE_YEARLY, BASE_PAYOUT, KEPT, AV_TIERS, AV_NOW, FIRST_YEAR, DEDUCTIONS, RENTENWERT},
   results: req.cases.map(c => MODEL.compute(c))}));
 """
     proc = subprocess.run(["node", "-e", model + harness], input=json.dumps(request),
@@ -392,9 +362,7 @@ needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="node is no
 def run():
     rng = random.Random(20261205)
     every_kind = copy.deepcopy(ref.DEFAULTS)
-    every_kind["base"] += [{"kind": "regular", "monthly": 750.0, "until": 2063},
-                           {"kind": "topup", "yearly": 3_000.0, "until": 2040},
-                           {"kind": "income", "monthly": 600.0}]
+    every_kind["base"] += [{"kind": "income", "monthly": 600.0}]
     cases = [ref.DEFAULTS, leave_at_50(ref.DEFAULTS), BOARD, every_kind] + [random_input(rng) for _ in range(300)]
     return cases, run_js({"cases": cases})
 
@@ -406,7 +374,7 @@ class TestJavaScriptModel:
         assert js["defaults"] == ref.DEFAULTS
         assert js["presets"] == ref.PRESETS
         assert js["constants"] == {
-            "BASE_KINDS": list(ref.BASE_KINDS), "BASE_ENTRY": ref.BASE_ENTRY, "BASE_YEARLY": ref.BASE_YEARLY,
+            "BASE_KINDS": list(ref.BASE_KINDS), "BASE_YEARLY": ref.BASE_YEARLY,
             "BASE_PAYOUT": ref.BASE_PAYOUT, "KEPT": ref.KEPT, "AV_TIERS": [list(t) for t in ref.AV_TIERS],
             "AV_NOW": ref.AV_NOW, "FIRST_YEAR": ref.FIRST_YEAR, "DEDUCTIONS": ref.DEDUCTIONS, "RENTENWERT": ref.RENTENWERT}
 

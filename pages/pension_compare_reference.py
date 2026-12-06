@@ -8,8 +8,9 @@ everything in today's euros under today's (2026) tax law, no forecast of wages o
 Every rule below is shown on the page as a step a reader can redo by hand.
 
 Besides the columns, the page lists the other incomes in old age: the state pension, what the
-current contract already holds, contributions or top-ups to it, any other income (Pavel,
-06.12.2026: the tax in one place, nothing hidden). Every Rürup pension is taxed together with them.
+current contract already holds, any other income (Pavel, 06.12.2026: the tax in one place, nothing
+hidden). Every Rürup pension is taxed together with them. New contributions to the current contract
+are columns only: the lines for them left the page on the same day.
 
 A Rürup pension is a payout rate: so many percent of the capital at the start a year, paid monthly
 for life, like the ETF's withdrawal rate (Pavel, 06.12.2026: the factor as a yearly share of the
@@ -52,14 +53,10 @@ AV_MODES = ("none", "contract", "now")
 # The incomes in old age besides the columns ("base"), each taxed together with every Rürup pension:
 # - "kept": the current contract as it stands, its `value` on 31.12.2026, with no new contributions
 #   from 2027;
-# - "regular": regular contributions to the current contract from 2027 to `until`, 4.5 % and the
-#   A+V of the contract's dates, as in a column;
-# - "topup": a Zuzahlung of `yearly` euros a year from 2027 to `until`, 7 %;
 # - "income": any other taxable income a month in today's euros, as entered (rent, say).
-# The Rürup lines carry the contract's costs and the realistic payout. Those fixed numbers move only
-# the tax on the columns, through the scale, and the page prints them in every formula.
-BASE_KINDS = ("kept", "regular", "topup", "income")
-BASE_ENTRY = {"regular": 0.045, "topup": 0.07}
+# "kept" carries the contract's yearly cost and the realistic payout. Those fixed numbers move only
+# the tax on the columns, through the scale, and the page prints them in its formula.
+BASE_KINDS = ("kept", "income")
 BASE_YEARLY = 0.007
 BASE_PAYOUT = 0.0441    # the realistic payout: 4.41 % of the capital a year, a factor of 36.75 €
 # The contract on 31.12.2026: about its value in the insurer's portal at the end of 11.2026 and the
@@ -212,44 +209,24 @@ def simulate(plan: dict, inst: dict, base: float, base_tax: dict) -> dict:
 def base_line(plan: dict, item: dict) -> dict:
     """One income besides the columns, as a monthly amount in old age in today's euros.
 
-    The Rürup lines run the columns' arithmetic: yearly sums with half a year of growth, the same
-    growth, deflator and payout. "kept" starts from its value on 31.12.2026 and only grows.
+    "kept" starts from its value on 31.12.2026 and only grows, by the columns' market less the
+    contract's yearly cost; then the columns' deflator and the realistic payout.
     """
     kind = item["kind"]
     if kind == "income":
         return {"kind": kind, "gross": item["monthly"]}
     g = (1 + plan["market"]) * (1 - BASE_YEARLY)
-    h = math.sqrt(g)
-    start = item["value"] if kind == "kept" else 0.0
-    capital = start
-    contrib_total = 0.0
-    cost_total = 0.0
+    capital = item["value"]
     years = []
     for k in range(1, plan["years_total"] + 1):
-        year = FIRST_YEAR + k - 1
-        contrib = 0.0
-        cost = 0.0
-        if kind == "regular" and year <= item["until"]:
-            c = item["monthly"]
-            av = 0.0
-            for m in range((k - 1) * 12, k * 12):
-                av += av_rate(m, "contract")
-            contrib = 12 * c
-            cost = contrib * BASE_ENTRY[kind] + c * av
-        elif kind == "topup" and year <= item["until"]:
-            contrib = item["yearly"]
-            cost = contrib * BASE_ENTRY[kind]
-        capital = capital * g + (contrib - cost) * h
-        contrib_total += contrib
-        cost_total += cost
-        years.append({"year": year, "contrib": contrib, "cost": cost, "capital": capital})
+        capital *= g
+        years.append({"year": FIRST_YEAR + k - 1, "capital": capital})
     deflator = 1.0
     for _ in range(plan["years_total"]):
         deflator *= 1 + plan["inflation"]
     real = capital / deflator
-    return {"kind": kind, "start": start, "contrib_total": contrib_total, "cost_total": cost_total, "g": g, "h": h,
-            "capital_nominal": capital, "deflator": deflator, "capital": real,
-            "gross": real * BASE_PAYOUT / 12, "years": years}
+    return {"kind": kind, "start": item["value"], "g": g, "capital_nominal": capital, "deflator": deflator,
+            "capital": real, "gross": real * BASE_PAYOUT / 12, "years": years}
 
 
 def compute(inp: dict) -> dict:
