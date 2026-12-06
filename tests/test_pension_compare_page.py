@@ -145,9 +145,9 @@ class TestTheRegularContributionUnderTodaysTerms:
         old = with_income(ref.DEFAULTS, 485.0)
         assert [round(x, 2) for x in nets(old)] == [904.85, 1_288.37, 1_067.43]
         assert [round(x, 2) for x in nets(leave_at_50(old))] == [710.70, 1_121.44, 925.88]
-        # version 1.2: the page computes what the contract holds, 497.85 € a month
-        assert [round(x, 2) for x in nets(ref.DEFAULTS)] == [904.85, 1_287.21, 1_066.52]
-        assert [round(x, 2) for x in nets(leave_at_50(ref.DEFAULTS))] == [710.70, 1_120.52, 925.05]
+        # version 1.4: the contract kept as it stands, 29,500 € on 31.12.2026, 491.13 € a month
+        assert [round(x, 2) for x in nets(ref.DEFAULTS)] == [904.85, 1_287.79, 1_067.02]
+        assert [round(x, 2) for x in nets(leave_at_50(ref.DEFAULTS))] == [710.70, 1_121.02, 925.46]
 
     def test_every_year_withholds_todays_share(self):
         reg = ref.compute(ref.DEFAULTS)["results"][2]
@@ -216,23 +216,18 @@ class TestTheIncomesInOldAge:
     PLAN = ref.DEFAULTS["plan"]
 
     def test_the_default_is_what_the_contract_holds(self):
-        assert ref.DEFAULTS["base"] == [{"kind": "kept", "value": 21_500.0, "monthly": 750.0}]
+        # one value on 31.12.2026 (asked for on 06.12.2026: no 2026 contributions to enter)
+        assert ref.DEFAULTS["base"] == [{"kind": "kept", "value": 29_500.0}]
         r = ref.compute(ref.DEFAULTS)
-        assert round(r["lines"][0]["gross"], 2) == 497.85
-        assert round(r["base"], 2) == 3_771.89
+        assert round(r["lines"][0]["gross"], 2) == 491.13
+        assert round(r["base"], 2) == 3_765.17
 
     def test_the_kept_line_as_printed(self):
-        line = ref.base_line(self.PLAN, {"kind": "kept", "value": 21_500.0, "monthly": 750.0})
+        line = ref.base_line(self.PLAN, {"kind": "kept", "value": 29_500.0})
         g = 1.07 * 0.993
-        assert line["g"] == g and line["h"] == math.sqrt(g)
-        av = 0.0
-        for _ in range(12):   # every month of 2026 carries the A+V of the first tier
-            av += 0.194
-        assert line["start_contrib"] == 9_000.0
-        assert line["start_cost"] == 9_000.0 * 0.045 + 750.0 * av
-        assert line["start"] == 21_500.0 * g + (9_000.0 - line["start_cost"]) * line["h"]
-        capital = line["start"]
-        for _ in range(37):   # no contributions from 2027: start × g^37
+        assert line["g"] == g and line["start"] == 29_500.0
+        capital = 29_500.0
+        for _ in range(37):   # no contributions from 2027: value × g^37
             capital *= g
         assert line["capital_nominal"] == capital
         assert line["capital"] == capital / line["deflator"]
@@ -334,7 +329,7 @@ def random_line(rng: random.Random, years_total: int) -> dict:
     kind = rng.choice(ref.BASE_KINDS)
     until = rng.randint(2025, ref.FIRST_YEAR + years_total + 3)   # also before and past the plan
     if kind == "kept":
-        return {"kind": kind, "value": round(rng.uniform(0, 100_000), 2), "monthly": rng.choice([0.0, round(rng.uniform(0, 2_000), 2)])}
+        return {"kind": kind, "value": round(rng.uniform(0, 100_000), 2)}
     if kind == "regular":
         return {"kind": kind, "monthly": round(rng.uniform(0, 2_000), 2), "until": until}
     if kind == "topup":

@@ -50,8 +50,8 @@ AV_NOW = AV_TIERS[0][1]
 AV_MODES = ("none", "contract", "now")
 
 # The incomes in old age besides the columns ("base"), each taxed together with every Rürup pension:
-# - "kept": the current contract with what it holds, the value on 01.2026 and the contributions of
-#   2026, and no new contributions from 2027;
+# - "kept": the current contract as it stands, its `value` on 31.12.2026, with no new contributions
+#   from 2027;
 # - "regular": regular contributions to the current contract from 2027 to `until`, 4.5 % and the
 #   A+V of the contract's dates, as in a column;
 # - "topup": a Zuzahlung of `yearly` euros a year from 2027 to `until`, 7 %;
@@ -59,10 +59,12 @@ AV_MODES = ("none", "contract", "now")
 # The Rürup lines carry the contract's costs and the realistic payout. Those fixed numbers move only
 # the tax on the columns, through the scale, and the page prints them in every formula.
 BASE_KINDS = ("kept", "regular", "topup", "income")
-BASE_ENTRY = {"kept": 0.045, "regular": 0.045, "topup": 0.07}
+BASE_ENTRY = {"regular": 0.045, "topup": 0.07}
 BASE_YEARLY = 0.007
 BASE_PAYOUT = 0.0441    # the realistic payout: 4.41 % of the capital a year, a factor of 36.75 €
-KEPT = {"value": 21_500.0, "monthly": 750.0}   # the contract on 01.2026 and its contribution in 2026
+# The contract on 31.12.2026: about its value in the insurer's portal at the end of 11.2026 and the
+# December contribution, less its 23.9 % of costs (Pavel, 06.12.2026: one value is enough).
+KEPT = {"value": 29_500.0}
 
 # The page's presets; their names live with the page's texts. The defaults are the first three:
 # the regular contribution under today's terms; under the contract's dates it is a preset.
@@ -211,24 +213,14 @@ def base_line(plan: dict, item: dict) -> dict:
     """One income besides the columns, as a monthly amount in old age in today's euros.
 
     The Rürup lines run the columns' arithmetic: yearly sums with half a year of growth, the same
-    growth, deflator and payout. "kept" first books 2026, the year before the plan: the value on
-    01.2026 grows a year, the year's contributions, less 4.5 % and the A+V, half a year.
+    growth, deflator and payout. "kept" starts from its value on 31.12.2026 and only grows.
     """
     kind = item["kind"]
     if kind == "income":
         return {"kind": kind, "gross": item["monthly"]}
     g = (1 + plan["market"]) * (1 - BASE_YEARLY)
     h = math.sqrt(g)
-    entry = BASE_ENTRY[kind]
-    start_contrib = start_cost = start = 0.0
-    if kind == "kept":
-        c = item["monthly"]
-        av = 0.0
-        for m in range(-12, 0):
-            av += av_rate(m, "contract")
-        start_contrib = 12 * c
-        start_cost = start_contrib * entry + c * av
-        start = item["value"] * g + (start_contrib - start_cost) * h
+    start = item["value"] if kind == "kept" else 0.0
     capital = start
     contrib_total = 0.0
     cost_total = 0.0
@@ -243,10 +235,10 @@ def base_line(plan: dict, item: dict) -> dict:
             for m in range((k - 1) * 12, k * 12):
                 av += av_rate(m, "contract")
             contrib = 12 * c
-            cost = contrib * entry + c * av
+            cost = contrib * BASE_ENTRY[kind] + c * av
         elif kind == "topup" and year <= item["until"]:
             contrib = item["yearly"]
-            cost = contrib * entry
+            cost = contrib * BASE_ENTRY[kind]
         capital = capital * g + (contrib - cost) * h
         contrib_total += contrib
         cost_total += cost
@@ -255,8 +247,7 @@ def base_line(plan: dict, item: dict) -> dict:
     for _ in range(plan["years_total"]):
         deflator *= 1 + plan["inflation"]
     real = capital / deflator
-    return {"kind": kind, "start_contrib": start_contrib, "start_cost": start_cost, "start": start,
-            "contrib_total": contrib_total, "cost_total": cost_total, "g": g, "h": h,
+    return {"kind": kind, "start": start, "contrib_total": contrib_total, "cost_total": cost_total, "g": g, "h": h,
             "capital_nominal": capital, "deflator": deflator, "capital": real,
             "gross": real * BASE_PAYOUT / 12, "years": years}
 
