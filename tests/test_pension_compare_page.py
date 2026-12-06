@@ -51,6 +51,12 @@ def with_presets(inp: dict, keys: list[str]) -> dict:
     return out
 
 
+def with_own(inp: dict, own: float) -> dict:
+    out = copy.deepcopy(inp)
+    out["plan"]["own"] = own
+    return out
+
+
 def with_income(inp: dict, monthly: float) -> dict:
     """The incomes besides the columns as one entered amount, as up to version 1.1."""
     out = copy.deepcopy(inp)
@@ -58,10 +64,14 @@ def with_income(inp: dict, monthly: float) -> dict:
     return out
 
 
+# The plan of versions 1–1.5: 400 € of own money a month, what today's 750 € regular contribution
+# costs after the refund. Version 1.6 makes 1,000 € the default (Pavel, 06.12.2026).
+AT_400 = with_own(ref.DEFAULTS, 400.0)
+
 # The board's three instruments: its regular contribution followed the contract's A+V dates. The
 # board taxed them on top of 485 € a month of other pensions (the current contract kept as it is,
 # from the big model).
-BOARD = with_income(with_presets(ref.DEFAULTS, ["etf", "zuz", "reg_contract"]), 485.0)
+BOARD = with_income(with_presets(AT_400, ["etf", "zuz", "reg_contract"]), 485.0)
 
 
 class TestTax:
@@ -101,7 +111,7 @@ class TestBoardNumbers:
     regular contribution carried the A+V of the contract's dates."""
 
     def test_the_state_pension_and_the_contribution(self):
-        r = ref.compute(ref.DEFAULTS)
+        r = ref.compute(AT_400)
         assert r["points"] == pytest.approx(77.0)
         assert r["grv"] == pytest.approx(3_274.04)
         assert r["results"][1]["c_month"] == pytest.approx(754.72, abs=0.005)
@@ -142,12 +152,15 @@ class TestTheRegularContributionUnderTodaysTerms:
 
     def test_pinned_results(self):
         # version 1.1: 485 € a month of other pensions entered as a number
-        old = with_income(ref.DEFAULTS, 485.0)
+        old = with_income(AT_400, 485.0)
         assert [round(x, 2) for x in nets(old)] == [904.85, 1_288.37, 1_067.43]
         assert [round(x, 2) for x in nets(leave_at_50(old))] == [710.70, 1_121.44, 925.88]
-        # version 1.4: the contract kept as it stands, 29,500 € on 31.12.2026, 491.13 € a month
-        assert [round(x, 2) for x in nets(ref.DEFAULTS)] == [904.85, 1_287.79, 1_067.02]
-        assert [round(x, 2) for x in nets(leave_at_50(ref.DEFAULTS))] == [710.70, 1_121.02, 925.46]
+        # versions 1.4–1.5: the contract kept as it stands, 29,500 € on 31.12.2026, 491.13 € a month
+        assert [round(x, 2) for x in nets(AT_400)] == [904.85, 1_287.79, 1_067.02]
+        assert [round(x, 2) for x in nets(leave_at_50(AT_400))] == [710.70, 1_121.02, 925.46]
+        # version 1.6: 1,000 € of own money a month
+        assert [round(x, 2) for x in nets(ref.DEFAULTS)] == [2_262.11, 2_952.43, 2_454.76]
+        assert [round(x, 2) for x in nets(leave_at_50(ref.DEFAULTS))] == [1_776.76, 2_595.69, 2_176.03]
 
     def test_every_year_withholds_todays_share(self):
         reg = ref.compute(ref.DEFAULTS)["results"][2]
@@ -178,6 +191,49 @@ class TestTheRegularContributionUnderTodaysTerms:
         none, contract, now = ref.compute(inp)["results"]
         assert none["av_total"] == 0.0 < contract["av_total"] < now["av_total"]
         assert none["net"] > contract["net"] > now["net"]
+
+
+class TestTheDefaultPlan:
+    def test_a_thousand_euros_of_own_money(self):
+        # Pavel, 06.12.2026: «дефолтный взнос в месяц был 1000 евро на не 400»
+        assert ref.DEFAULTS["plan"]["own"] == 1_000.0
+        etf, zuz, _ = ref.compute(ref.DEFAULTS)["results"]
+        assert etf["c_month"] == 1_000.0
+        assert zuz["c_month"] == pytest.approx(1_886.79, abs=0.005)   # 1,000 ÷ (1 − 47 %), as the field's hint says
+        assert zuz["refund_month"] == pytest.approx(886.79, abs=0.005)
+
+
+class TestTheEtfProfitShare:
+    """Asked for on 06.12.2026: where the ETF's profit share comes from, on the page. Only the profit in
+    what is sold is taxed; the rest is the contributions and the Vorabpauschale already taxed (§ 19 Abs. 1
+    Satz 3 InvStG)."""
+
+    def test_the_rows_as_printed(self):
+        etf = ref.compute(ref.DEFAULTS)["results"][0]
+        vap = etf["basis"] - etf["contrib_total"]   # the page's «Vorabpauschale за N лет»
+        assert vap == pytest.approx(etf["vap_total"] / (0.7 * 0.26375), rel=1e-12)
+        gain = etf["capital_nominal"] - etf["contrib_total"] - vap
+        assert etf["gain_share"] == pytest.approx(gain / etf["capital_nominal"], rel=1e-12)
+        assert etf["tax"] == pytest.approx(etf["gross"] * etf["gain_share"] * 0.7 * 0.26375, rel=1e-12)
+
+    def test_pinned(self):
+        etf = ref.compute(ref.DEFAULTS)["results"][0]
+        assert round(etf["capital_nominal"], 2) == 1_776_028.02
+        assert etf["contrib_total"] == 444_000.0
+        assert round(etf["basis"] - etf["contrib_total"], 2) == 453_023.71
+        assert round(etf["gain_share"] * 100, 3) == 49.493
+        assert (round(etf["gross"], 2), round(etf["tax"], 2)) == (2_489.60, 227.49)
+
+    def test_the_printed_tax_recomputes_to_the_cent(self):
+        # the page prints the share with three decimals in the tax formula
+        etf = ref.compute(ref.DEFAULTS)["results"][0]
+        share = round(etf["gain_share"] * 100, 3) / 100
+        assert round(round(etf["gross"], 2) * share * 0.7 * 0.26375, 2) == round(etf["tax"], 2)
+
+    def test_the_share_does_not_depend_on_the_amount(self):
+        a = ref.compute(ref.DEFAULTS)["results"][0]["gain_share"]
+        b = ref.compute(AT_400)["results"][0]["gain_share"]
+        assert a == pytest.approx(b, rel=1e-12)
 
 
 class TestPrintedFormulas:

@@ -143,7 +143,8 @@ details>summary h2{margin:0}
     <p class="lead" id="taxRuLead"></p>
     <div class="scroll"><table class="sheet" id="taxTable"></table></div>
     <h3 id="etfTitle"></h3>
-    <ul class="list" id="etfRows"></ul>
+    <p class="lead" id="etfLead"></p>
+    <div class="scroll"><table class="sheet" id="etfTable"></table></div>
     <p class="lead" id="etfTax"></p>
   </section>
   <section>
@@ -197,7 +198,7 @@ const MODEL = (() => {
     {key: 'free', kind: 'ruerup', entry: 0, av: 'none', yearly: 0, withdrawal: 0, payout: 0.0441},
   ];
   const DEFAULTS = {
-    plan: {own: 400, years_pay: 37, years_total: 37, market: 0.07, inflation: 0.02, refund: 0.47},
+    plan: {own: 1000, years_pay: 37, years_total: 37, market: 0.07, inflation: 0.02, refund: 0.47},
     state: {points: 1.925, years_before: 2, years_from: 38},
     base: [Object.assign({kind: 'kept'}, KEPT)],
     instruments: PRESETS.slice(0, 3).map(p => Object.assign({}, p)),
@@ -346,7 +347,7 @@ const TEXT = {ru: {
   stateTitle: 'Гос. пенсия и другие доходы на пенсии',
   stateLead: 'Сюда — всё, что будет на пенсии помимо колонок. Пенсия Rürup облагается вместе с этими доходами, по одной шкале: чем они больше, тем выше налог на Rürup. На налог ETF они не влияют.',
   fields: {
-    own: {label: 'Своих денег в месяц, €', hint: 'Столько стоит нынешний регулярный взнос 750 € в Rürup после возврата налога: 750 × (1 − 47 %) ≈ 400 €. Сумма одна и та же все годы.'},
+    own: {label: 'Своих денег в месяц, €', hint: 'Одна и та же сумма все годы. В ETF идёт она сама, в Rürup — вместе с возвратом налога: при 1 000 € это 1 000 ÷ (1 − 47 %) = 1 886,79 € взноса в месяц. Нынешний регулярный взнос 750 € стоит около 400 € своих денег: 750 × (1 − 47 %).'},
     years_pay: {label: 'Сколько лет платим', hint: 'С января 2027 года.'},
     years_total: {label: 'Лет до пенсии', hint: 'С января 2027 года; 37 лет — пенсия с 67.'},
     market: {label: 'Рынок, % в год до инфляции', hint: 'Средняя доходность мирового рынка акций за долгий срок; та же — для фондов внутри Rürup.'},
@@ -372,7 +373,7 @@ const TEXT = {ru: {
   baseLine: 'Облагается при любом выборе: {sum} = <b>{base}</b> в месяц. Весь расчёт налога — в блоке «Налог на пенсии».',
   baseLine0: 'Облагается при любом выборе: <b>{base}</b> в месяц. Весь расчёт налога — в блоке «Налог на пенсии».',
   instTitle: 'Инструменты',
-  instLead: 'Колонка — один способ вложить те же свои деньги. По умолчанию их три: продолжать регулярный взнос в нынешний контракт Rürup (около 750 € в месяц), вместо него доплачивать в тот же контракт (Zuzahlung) или вкладывать в ETF. Регулярный взнос считается так, будто его сегодняшние условия не меняются: A+V удерживаются все годы взносов. Как в договоре, с A+V только до 03.2030, — заготовка «Регулярный, A+V до 2030» под таблицей. Пенсия из того, что в нынешнем контракте уже накоплено, есть во всех трёх случаях — она в доходах на пенсии, в блоке «Гос. пенсия и другие доходы на пенсии». Название колонки можно изменить, колонку — удалить, новую — добавить под таблицей.',
+  instLead: 'Колонка — один способ вложить те же свои деньги. По умолчанию их три: регулярный взнос в нынешний контракт Rürup, доплаты в тот же контракт (Zuzahlung) или ETF. Регулярный взнос считается так, будто его сегодняшние условия не меняются: A+V удерживаются все годы взносов. Как в договоре, с A+V только до 03.2030, — заготовка «Регулярный, A+V до 2030» под таблицей. Пенсия из того, что в нынешнем контракте уже накоплено, есть во всех трёх случаях — она в доходах на пенсии, в блоке «Гос. пенсия и другие доходы на пенсии». Название колонки можно изменить, колонку — удалить, новую — добавить под таблицей.',
   instName: 'Название колонки',
   instDel: 'Удалить колонку',
   instDelShort: 'удалить',
@@ -478,9 +479,28 @@ const TEXT = {ru: {
     soliFx: 'min(5,5 % × {est}; 11,9 % × ({est} − 20 350))',
     noRuerup: 'Колонок Rürup сейчас нет: здесь только налог на доходы шага 1.',
     etfTitle: '3. Налог на ETF',
-    etfRow: '«{name}»: {gross} × {share} прибыли × 70 % × 26,375 % = <b>{tax}</b> в месяц — {rate} изъятия',
+    etfLead: 'Налог на ETF не зависит от других доходов. Облагается только прибыль в том, что снимается: остальное — ваши же взносы и Vorabpauschale, с которой налог уже взят авансом. Доля прибыли — отношение, поэтому её можно считать в евро последнего года накоплений и применять к пенсии в сегодняшних деньгах.',
+    etfRows: {
+      cap: ['Капитал на конец {year}', 'в евро {year} года, как в таблице шагов'],
+      contrib: ['Взносы за {n} лет', 'свои деньги: налог с них не берут'],
+      vap: ['Vorabpauschale за {N} лет', 'условный доход: налог с него уже взят авансом'],
+      gain: ['Прибыль, ещё не обложенная', ''],
+      share: ['Доля прибыли', 'столько облагается в каждом снятом евро'],
+      gross: ['Снимается в месяц', 'в сегодняшних деньгах, из таблицы шагов'],
+      tax: ['Налог в месяц', ''],
+      rate: ['Налог в процентах снятого', ''],
+    },
+    etfFx: {
+      contrib: '{c} × 12 × {n}',
+      vap: 'налог авансом {tax} ÷ (70 % × 26,375 %)',
+      gain: '{cap} − {contrib} − {vap}',
+      share: '{gain} ÷ {cap} = {s}',
+      noGain: 'прибыли нет — налога нет',
+      tax: '{gross} × {s} × 70 % × 26,375 %',
+      rate: '{s} × 70 % × 26,375 %',
+    },
     etfNone: 'Колонок ETF сейчас нет.',
-    etf: 'Налог на ETF не зависит от других доходов. Каждый год — налог авансом (Vorabpauschale): 0,7 × 3,20 % стоимости фонда на начало года, но не больше прироста за год. Облагаются 70 % этой суммы (30 % дохода фондов акций не облагается), ставка 26,375 % (25 % и Soli). При продаже так же облагаются 70 % прибыли, из которой вычтено уже обложенное авансом. Доля прибыли в каждой продаже — как в капитале в первый год пенсии.',
+    etf: 'Vorabpauschale: каждый год 0,7 × 3,20 % стоимости фонда на начало года, но не больше прироста за год. С неё сразу берут налог: облагаются 70 % (30 % дохода фондов акций не облагается), ставка 26,375 % (25 % и Soli). При продаже облагаются те же 70 % прибыли, а Vorabpauschale из прибыли вычитается, чтобы не платить дважды (§ 19 InvStG). Доля прибыли здесь одна для всех лет пенсии — как в капитале в первый год. По закону первыми продаются самые старые доли, а прибыли в них больше, так что в жизни налог немного выше.',
   },
   yr: {
     title: 'Взносы и капитал по годам',
@@ -491,7 +511,7 @@ const TEXT = {ru: {
   simpl: [
     'Взносы года считаются одной суммой: в свой год они растут в среднем полгода (× √рост).',
     'Vorabpauschale — со стоимости ETF на начало года; взносы года покупки в неё не входят.',
-    'Доля прибыли в каждой продаже ETF — как в капитале в первый год пенсии.',
+    'Доля прибыли в каждой продаже ETF — как в капитале в первый год пенсии. По закону первыми продаются самые старые доли, прибыли в них больше, так что в жизни налог на ETF немного выше.',
     'Необлагаемые 1 000 € дохода с капитала в год не учтены: их обычно занимают другие вложения.',
     'Предел вычета взносов в Rürup не проверяется: возврат налога считается со всего взноса.',
     'Медстраховка не учтена: взнос частной страховки не зависит от дохода.',
@@ -511,9 +531,11 @@ const TEXT = {ru: {
     ['Предел вычета взносов 2026 — Deutsche Rentenversicherung', 'https://www.deutsche-rentenversicherung.de/DRV/DE/Ueber-uns-und-Presse/Presse/Meldungen/2026/260420-vorsorgen-und-steuern-sparen.html'],
     ['Basiszins 2026 — 3,20 % (BMF, 13.01.2026)', 'https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Investmentsteuer/2026-01-13-basiszins-berechnung-vorabpauschale.pdf'],
     ['Vorabpauschale и частичное освобождение 30 % — § 18 и § 20 InvStG', 'https://www.gesetze-im-internet.de/invstg_2018/__18.html'],
+    ['Vorabpauschale вычитается из прибыли при продаже — § 19 InvStG', 'https://www.gesetze-im-internet.de/invstg_2018/__19.html'],
+    ['Первыми продаются самые старые доли — § 20 Abs. 4 EStG', 'https://www.gesetze-im-internet.de/estg/__20.html'],
     ['Издержки, A+V и выплаты (факторы) Rürup — условия, выписки и расчёты нынешнего контракта Нюрнбергера', ''],
   ],
-  foot: 'Версия 1.5 от 06.12.2026. Всё считается в браузере, без интернета. Это арифметика по допущениям выше, а не инвестиционный совет.',
+  foot: 'Версия 1.6 от 06.12.2026. Всё считается в браузере, без интернета. Это арифметика по допущениям выше, а не инвестиционный совет.',
 }};
 </script>
 
@@ -536,6 +558,7 @@ const flex = x => fmt(x, 0, 4);
 const pcf = x => fmt(x * 100, 0, 2) + NB + '%';
 const pc1 = x => fmt(x * 100, 1) + NB + '%';
 const pc4 = x => fmt(x * 100, 0, 4) + NB + '%';
+const pc3 = x => fmt(x * 100, 3) + NB + '%';   // a profit share in a formula: the tax recomputes to the cent
 const inStr = x => x.toLocaleString(L, {useGrouping: false, maximumFractionDigits: 4});
 function parse(s) {
   s = String(s).replace(/[\s  ]/g, '').replace(',', '.');
@@ -828,9 +851,29 @@ function renderTax(inp, out, names, lnames) {
   const body = Object.keys(rows).map(k => `<tr${k === 'month' ? ' class="tot"' : ''}><th scope="row">${T.tx.rows[k][0]}${T.tx.rows[k][1] ? `<small>${T.tx.rows[k][1]}</small>` : ''}</th>${cs.map(rows[k]).join('')}</tr>`).join('');
   $('#taxTable').innerHTML = `<thead>${head}</thead><tbody>${body}</tbody>`;
   $('#taxRuLead').innerHTML = T.tx.ruLead + (cs.length === 1 ? ' ' + T.tx.noRuerup : '');
-  // 3. the ETF columns: their own rate, whatever the other incomes
-  const etf = out.results.map((r, j) => r.kind !== 'etf' ? '' : `<li>${fill(T.tx.etfRow, {name: esc(names[j]), gross: n2(r.gross), share: pc1(r.gain_share), tax: eur2(r.tax), rate: r.gross > 0 ? pc1(r.tax / r.gross) : '—'})}</li>`).join('');
-  $('#etfRows').innerHTML = etf || `<li>${T.tx.etfNone}</li>`;
+  // 3. the ETF columns: their own rate, whatever the other incomes; the profit share from the model's numbers
+  const p = inp.plan, ex = T.tx.etfFx;
+  const etfs = [];
+  out.results.forEach((r, j) => { if (r.kind === 'etf') etfs.push({name: names[j], r}); });
+  // the profit as printed: the difference of the three rounded amounts, so the row adds up by hand
+  const vapOf = r => r.basis - r.contrib_total;
+  const gainOf = r => Math.round(r.capital_nominal) - Math.round(r.contrib_total) - Math.round(vapOf(r));
+  const er = {
+    cap: r => cell(eur0(r.capital_nominal)),
+    contrib: r => cell(eur0(r.contrib_total), fill(ex.contrib, {c: n2(r.c_month), n: p.years_pay})),
+    vap: r => cell(eur0(vapOf(r)), fill(ex.vap, {tax: n2(r.vap_total)})),
+    gain: r => cell(eur0(gainOf(r)), fill(ex.gain, {cap: n0(r.capital_nominal), contrib: n0(r.contrib_total), vap: n0(vapOf(r))})),
+    share: r => cell(pc1(r.gain_share), r.gain_share > 0 ? fill(ex.share, {gain: n0(gainOf(r)), cap: n0(r.capital_nominal), s: pc3(r.gain_share)}) : ex.noGain),
+    gross: r => cell(eur2(r.gross)),
+    tax: r => cell(eur2(r.tax), fill(ex.tax, {gross: n2(r.gross), s: pc3(r.gain_share)})),
+    rate: r => cell(r.gross > 0 ? pc1(r.tax / r.gross) : '—', fill(ex.rate, {s: pc3(r.gain_share)})),
+  };
+  const year = M.FIRST_YEAR + p.years_total - 1;
+  const lab = k => fill(T.tx.etfRows[k][0], {year, n: p.years_pay, N: p.years_total}) + (T.tx.etfRows[k][1] ? `<small>${fill(T.tx.etfRows[k][1], {year})}</small>` : '');
+  $('#etfTable').innerHTML = etfs.length ? `<thead><tr><th scope="col"></th>${etfs.map(x => `<th scope="col">${esc(x.name)}</th>`).join('')}</tr></thead><tbody>
+    ${Object.keys(er).map(k => `<tr${k === 'tax' ? ' class="tot"' : ''}><th scope="row">${lab(k)}</th>${etfs.map(x => er[k](x.r)).join('')}</tr>`).join('')}</tbody>` : '';
+  $('#etfTable').parentElement.hidden = !etfs.length;
+  $('#etfLead').innerHTML = T.tx.etfLead + (etfs.length ? '' : ' ' + T.tx.etfNone);
 }
 
 function renderYears(out, names, lnames) {

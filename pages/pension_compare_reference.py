@@ -78,7 +78,7 @@ PRESETS = [
      "withdrawal": 0.0, "payout": 0.0441},
 ]
 DEFAULTS = {
-    "plan": {"own": 400.0, "years_pay": 37, "years_total": 37,
+    "plan": {"own": 1000.0, "years_pay": 37, "years_total": 37,
              "market": 0.07, "inflation": 0.02, "refund": 0.47},
     "state": {"points": 1.925, "years_before": 2, "years_from": 38},
     "base": [{"kind": "kept", **KEPT}],
