@@ -198,7 +198,7 @@ class TestPrintedFormulas:
         r = ref.compute(ref.DEFAULTS)["results"][1]
         assert r["deflator"] == pytest.approx(1.02 ** 37)
         assert r["capital"] == pytest.approx(r["capital_nominal"] / 1.02 ** 37)
-        assert r["gross"] == pytest.approx(r["capital"] / 10_000 * 36.75)
+        assert r["gross"] == r["capital"] * 0.0441 / 12
 
     def test_nothing_paid_gives_nothing(self):
         inp = copy.deepcopy(ref.DEFAULTS)
@@ -236,7 +236,7 @@ class TestTheIncomesInOldAge:
             capital *= g
         assert line["capital_nominal"] == capital
         assert line["capital"] == capital / line["deflator"]
-        assert line["gross"] == line["capital"] / 10_000 * 36.75
+        assert line["gross"] == line["capital"] * 0.0441 / 12
         assert all(y["contrib"] == y["cost"] == 0.0 for y in line["years"])
 
     def test_a_regular_line_is_the_regular_column(self):
@@ -302,6 +302,32 @@ class TestTheIncomesInOldAge:
                 assert b["tax"] > a["tax"]
 
 
+
+class TestThePayout:
+    """Asked for on 06.12.2026: the Rürup factor as the share of the capital paid out a year, like
+    the ETF's withdrawal rate. The insurer quotes euros a month per 10,000 € of capital."""
+
+    FACTORS = {0.0255: 21.25, 0.0441: 36.75, 0.047808: 39.84}   # guaranteed, realistic, declared
+
+    def test_a_payout_is_the_insurers_factor_a_year(self):
+        for rate, factor in self.FACTORS.items():
+            assert 10_000 * rate / 12 == pytest.approx(factor, abs=1e-9)
+
+    def test_the_pages_buttons_are_the_three_factors(self):
+        html = PAGE.read_text(encoding="utf-8")
+        buttons = [float(x) / 100 for x in re.search(r"const PAYOUTS = \[([^\]]+)\]", html).group(1).split(",")]
+        assert buttons == pytest.approx(list(self.FACTORS), abs=1e-15)
+
+    def test_every_rurup_preset_and_line_pays_the_realistic_rate(self):
+        assert ref.BASE_PAYOUT == 0.0441
+        for p in ref.PRESETS:
+            assert p["payout"] == (0.0441 if p["kind"] == "ruerup" else 0.0)
+
+    def test_the_pension_is_the_capital_times_the_rate(self):
+        for r in ref.compute(ref.DEFAULTS)["results"]:
+            rate = 0.035 if r["kind"] == "etf" else 0.0441
+            assert r["gross"] == r["capital"] * rate / 12
+
 # ---- the page's JavaScript against the reference ----
 
 def random_line(rng: random.Random, years_total: int) -> dict:
@@ -323,7 +349,7 @@ def random_input(rng: random.Random) -> dict:
         kind = rng.choice(["etf", "ruerup"])
         inst.append({"kind": kind, "entry": round(rng.uniform(0, 0.25), 4), "av": rng.choice(ref.AV_MODES),
                      "yearly": round(rng.uniform(0, 0.02), 5), "withdrawal": round(rng.uniform(0.01, 0.06), 4),
-                     "factor": round(rng.uniform(10, 60), 2)})
+                     "payout": round(rng.uniform(0.01, 0.07), 5)})
     return {
         "plan": {"own": rng.choice([0.0, 50.0, round(rng.uniform(1, 3_000), 2)]),
                  "years_pay": rng.randint(0, years_total), "years_total": years_total,
@@ -341,9 +367,9 @@ def run_js(request: dict) -> dict:
     model = re.search(r'<script id="model">(.*?)</script>', html, re.S).group(1)
     harness = """
 const req = JSON.parse(require('fs').readFileSync(0, 'utf8'));
-const {BASE_KINDS, BASE_ENTRY, BASE_YEARLY, BASE_FACTOR, KEPT, AV_TIERS, AV_NOW, FIRST_YEAR, DEDUCTIONS, RENTENWERT} = MODEL;
+const {BASE_KINDS, BASE_ENTRY, BASE_YEARLY, BASE_PAYOUT, KEPT, AV_TIERS, AV_NOW, FIRST_YEAR, DEDUCTIONS, RENTENWERT} = MODEL;
 process.stdout.write(JSON.stringify({defaults: MODEL.DEFAULTS, presets: MODEL.PRESETS,
-  constants: {BASE_KINDS, BASE_ENTRY, BASE_YEARLY, BASE_FACTOR, KEPT, AV_TIERS, AV_NOW, FIRST_YEAR, DEDUCTIONS, RENTENWERT},
+  constants: {BASE_KINDS, BASE_ENTRY, BASE_YEARLY, BASE_PAYOUT, KEPT, AV_TIERS, AV_NOW, FIRST_YEAR, DEDUCTIONS, RENTENWERT},
   results: req.cases.map(c => MODEL.compute(c))}));
 """
     proc = subprocess.run(["node", "-e", model + harness], input=json.dumps(request),
@@ -386,7 +412,7 @@ class TestJavaScriptModel:
         assert js["presets"] == ref.PRESETS
         assert js["constants"] == {
             "BASE_KINDS": list(ref.BASE_KINDS), "BASE_ENTRY": ref.BASE_ENTRY, "BASE_YEARLY": ref.BASE_YEARLY,
-            "BASE_FACTOR": ref.BASE_FACTOR, "KEPT": ref.KEPT, "AV_TIERS": [list(t) for t in ref.AV_TIERS],
+            "BASE_PAYOUT": ref.BASE_PAYOUT, "KEPT": ref.KEPT, "AV_TIERS": [list(t) for t in ref.AV_TIERS],
             "AV_NOW": ref.AV_NOW, "FIRST_YEAR": ref.FIRST_YEAR, "DEDUCTIONS": ref.DEDUCTIONS, "RENTENWERT": ref.RENTENWERT}
 
     def test_every_number_is_the_same_double(self, run):

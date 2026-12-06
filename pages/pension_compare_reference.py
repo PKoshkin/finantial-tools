@@ -11,6 +11,11 @@ Besides the columns, the page lists the other incomes in old age: the state pens
 current contract already holds, contributions or top-ups to it, any other income (Pavel,
 06.12.2026: the tax in one place, nothing hidden). Every Rürup pension is taxed together with them.
 
+A Rürup pension is a payout rate: so many percent of the capital at the start a year, paid monthly
+for life, like the ETF's withdrawal rate (Pavel, 06.12.2026: the factor as a yearly share of the
+capital). The insurer quotes it as a factor, euros a month per 10,000 € of capital: 4.41 % a year
+is 10,000 × 4.41 % ÷ 12 = 36.75 €.
+
 The plan runs in calendar years from January 2027. In a year the contributions are paid
 monthly; the model books them once a year and lets them grow half a year on average
 (the square root of the year's growth). A Rürup contribution is the own money divided by
@@ -51,27 +56,27 @@ AV_MODES = ("none", "contract", "now")
 #   A+V of the contract's dates, as in a column;
 # - "topup": a Zuzahlung of `yearly` euros a year from 2027 to `until`, 7 %;
 # - "income": any other taxable income a month in today's euros, as entered (rent, say).
-# The Rürup lines carry the contract's costs and the realistic factor. Those fixed numbers move only
+# The Rürup lines carry the contract's costs and the realistic payout. Those fixed numbers move only
 # the tax on the columns, through the scale, and the page prints them in every formula.
 BASE_KINDS = ("kept", "regular", "topup", "income")
 BASE_ENTRY = {"kept": 0.045, "regular": 0.045, "topup": 0.07}
 BASE_YEARLY = 0.007
-BASE_FACTOR = 36.75
+BASE_PAYOUT = 0.0441    # the realistic payout: 4.41 % of the capital a year, a factor of 36.75 €
 KEPT = {"value": 21_500.0, "monthly": 750.0}   # the contract on 01.2026 and its contribution in 2026
 
 # The page's presets; their names live with the page's texts. The defaults are the first three:
 # the regular contribution under today's terms; under the contract's dates it is a preset.
 PRESETS = [
     {"key": "etf", "kind": "etf", "entry": 0.0, "av": "none", "yearly": 0.0007,
-     "withdrawal": 0.035, "factor": 0.0},
+     "withdrawal": 0.035, "payout": 0.0},
     {"key": "zuz", "kind": "ruerup", "entry": 0.07, "av": "none", "yearly": 0.007,
-     "withdrawal": 0.0, "factor": 36.75},
+     "withdrawal": 0.0, "payout": 0.0441},
     {"key": "reg_now", "kind": "ruerup", "entry": 0.045, "av": "now", "yearly": 0.007,
-     "withdrawal": 0.0, "factor": 36.75},
+     "withdrawal": 0.0, "payout": 0.0441},
     {"key": "reg_contract", "kind": "ruerup", "entry": 0.045, "av": "contract", "yearly": 0.007,
-     "withdrawal": 0.0, "factor": 36.75},
+     "withdrawal": 0.0, "payout": 0.0441},
     {"key": "free", "kind": "ruerup", "entry": 0.0, "av": "none", "yearly": 0.0,
-     "withdrawal": 0.0, "factor": 36.75},
+     "withdrawal": 0.0, "payout": 0.0441},
 ]
 DEFAULTS = {
     "plan": {"own": 400.0, "years_pay": 37, "years_total": 37,
@@ -194,7 +199,7 @@ def simulate(plan: dict, inst: dict, base: float, base_tax: dict) -> dict:
         tax = gross * gain_share * TAXED_SHARE * FLAT_TAX
         out.update(basis=basis, gain_share=gain_share)
     else:
-        gross = real / 10_000 * inst["factor"]
+        gross = real * inst["payout"] / 12
         with_tax = year_tax(base + gross)
         tax = (with_tax["total"] - base_tax["total"]) / 12
         out["tax_with"] = with_tax
@@ -206,7 +211,7 @@ def base_line(plan: dict, item: dict) -> dict:
     """One income besides the columns, as a monthly amount in old age in today's euros.
 
     The Rürup lines run the columns' arithmetic: yearly sums with half a year of growth, the same
-    growth, deflator and factor. "kept" first books 2026, the year before the plan: the value on
+    growth, deflator and payout. "kept" first books 2026, the year before the plan: the value on
     01.2026 grows a year, the year's contributions, less 4.5 % and the A+V, half a year.
     """
     kind = item["kind"]
@@ -253,7 +258,7 @@ def base_line(plan: dict, item: dict) -> dict:
     return {"kind": kind, "start_contrib": start_contrib, "start_cost": start_cost, "start": start,
             "contrib_total": contrib_total, "cost_total": cost_total, "g": g, "h": h,
             "capital_nominal": capital, "deflator": deflator, "capital": real,
-            "gross": real / 10_000 * BASE_FACTOR, "years": years}
+            "gross": real * BASE_PAYOUT / 12, "years": years}
 
 
 def compute(inp: dict) -> dict:

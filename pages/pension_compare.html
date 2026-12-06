@@ -191,14 +191,14 @@ const MODEL = (() => {
   const BASE_KINDS = ['kept', 'regular', 'topup', 'income'];
   const BASE_ENTRY = {kept: 0.045, regular: 0.045, topup: 0.07};
   const BASE_YEARLY = 0.007;
-  const BASE_FACTOR = 36.75;
+  const BASE_PAYOUT = 0.0441;   // the realistic payout: 4.41 % of the capital a year, a factor of 36.75 €
   const KEPT = {value: 21500, monthly: 750};
   const PRESETS = [
-    {key: 'etf', kind: 'etf', entry: 0, av: 'none', yearly: 0.0007, withdrawal: 0.035, factor: 0},
-    {key: 'zuz', kind: 'ruerup', entry: 0.07, av: 'none', yearly: 0.007, withdrawal: 0, factor: 36.75},
-    {key: 'reg_now', kind: 'ruerup', entry: 0.045, av: 'now', yearly: 0.007, withdrawal: 0, factor: 36.75},
-    {key: 'reg_contract', kind: 'ruerup', entry: 0.045, av: 'contract', yearly: 0.007, withdrawal: 0, factor: 36.75},
-    {key: 'free', kind: 'ruerup', entry: 0, av: 'none', yearly: 0, withdrawal: 0, factor: 36.75},
+    {key: 'etf', kind: 'etf', entry: 0, av: 'none', yearly: 0.0007, withdrawal: 0.035, payout: 0},
+    {key: 'zuz', kind: 'ruerup', entry: 0.07, av: 'none', yearly: 0.007, withdrawal: 0, payout: 0.0441},
+    {key: 'reg_now', kind: 'ruerup', entry: 0.045, av: 'now', yearly: 0.007, withdrawal: 0, payout: 0.0441},
+    {key: 'reg_contract', kind: 'ruerup', entry: 0.045, av: 'contract', yearly: 0.007, withdrawal: 0, payout: 0.0441},
+    {key: 'free', kind: 'ruerup', entry: 0, av: 'none', yearly: 0, withdrawal: 0, payout: 0.0441},
   ];
   const DEFAULTS = {
     plan: {own: 400, years_pay: 37, years_total: 37, market: 0.07, inflation: 0.02, refund: 0.47},
@@ -285,7 +285,7 @@ const MODEL = (() => {
       out.basis = basis;
       out.gain_share = gainShare;
     } else {
-      gross = real / 10000 * inst.factor;
+      gross = real * inst.payout / 12;
       const withTax = yearTax(base + gross);
       tax = (withTax.total - baseTax.total) / 12;
       out.tax_with = withTax;
@@ -335,7 +335,7 @@ const MODEL = (() => {
     const real = capital / deflator;
     return {kind, start_contrib: startContrib, start_cost: startCost, start,
       contrib_total: contribTotal, cost_total: costTotal, g, h,
-      capital_nominal: capital, deflator, capital: real, gross: real / 10000 * BASE_FACTOR, years};
+      capital_nominal: capital, deflator, capital: real, gross: real * BASE_PAYOUT / 12, years};
   }
   function compute(inp) {
     const s = inp.state;
@@ -349,7 +349,7 @@ const MODEL = (() => {
     return {points, grv, lines, base, base_tax: baseTax, results};
   }
   return {RENTENWERT, DEDUCTIONS, FIRST_YEAR, VAP_SHARE, BASISZINS, TAXED_SHARE, FLAT_TAX, AV_TIERS, AV_NOW, AV_MODES,
-          BASE_KINDS, BASE_ENTRY, BASE_YEARLY, BASE_FACTOR, KEPT,
+          BASE_KINDS, BASE_ENTRY, BASE_YEARLY, BASE_PAYOUT, KEPT,
           PRESETS, DEFAULTS, tariff, zone, soli, yearTax, avRate, simulate, baseLine, compute};
 })();
 </script>
@@ -418,16 +418,17 @@ const TEXT = {ru: {
     av: ['A+V регулярного взноса', 'затраты на заключение договора: сейчас 19,4 % взноса, по договору — до 03.2030'],
     yearly: ['Издержки в год', '% капитала'],
     withdrawal: ['Изъятие из ETF', '% капитала в год'],
-    factor: ['Фактор Rürup', '€ пенсии в месяц с 10 000 € капитала'],
+    payout: ['Выплата Rürup', '% капитала в год, пожизненно'],
   },
   avOpt: {none: 'нет', contract: 'до 03.2030', now: 'все годы'},
   avTag: {contract: 'A+V до 03.2030', now: 'A+V все годы'},
-  factorBtn: {21.25: 'гарантированный', 36.75: 'реалистичный', 39.84: 'объявленный'},
+  payoutBtn: {2.55: 'гарантированная', 4.41: 'реалистичная', 4.7808: 'объявленная'},
+  payoutEq: '= {f} € в месяц с 10 000 € (фактор)',
   instNotes: [
     'Издержки Zuzahlung: 7 % = 2,5 % A+V (Abschluss- und Vertriebskosten — затраты на заключение договора и продавца) + 4,5 % с каждого взноса.',
     'Регулярный взнос: 4,5 % с каждого взноса и A+V нынешнего контракта — ещё 19,4 % взноса (97,50 € и 48,23 € из 750 €) до 10.2029 и 6,4 % до 03.2030. A+V — это 2,5 % суммы всех взносов до пенсии, собранные в первые 5 лет; с договора без взносов их не берут (AVB § 35). В строке A+V: «все годы» — 19,4 % с каждого взноса все годы взносов, как сейчас; «до 03.2030» — по датам договора, дальше только 4,5 %.',
     'Издержки в год: ETF — 0,07 % (TER мирового ETF); Rürup — 0,70 % = 0,40 % за договор + 0,30 % за фонды.',
-    'Фактор — сколько евро пенсии в месяц Нюрнбергер платит с 10 000 € капитала. Гарантированный 21,25 € (2,55 % капитала в год) — единственное, что обещано договором. Реалистичный 36,75 € (4,41 %) — оценка по доходности выплат Нюрнбергера 2015–2026. Объявленный 39,84 € (4,78 %) — цифра страховщика с 12.2024, не обещана.',
+    'Выплата Rürup — пенсия за год в процентах капитала на начало пенсии, платится пожизненно. Нюрнбергер пишет её фактором — евро пенсии в месяц с 10 000 € капитала: 10 000 × 4,41 % ÷ 12 = 36,75 €. Гарантированная 2,55 % (фактор 21,25 €) — единственное, что обещано договором. Реалистичная 4,41 % (36,75 €) — оценка по доходности выплат Нюрнбергера 2015–2026. Объявленная 4,78 % (точнее 4,7808 %, фактор 39,84 €) — цифра страховщика с 12.2024, не обещана.',
     'Изъятие из ETF: в первый год пенсии — 3,5 % капитала, дальше та же сумма плюс инфляция; в сегодняшних деньгах она постоянна.',
   ],
   stepsTitle: 'Как считается — шаг за шагом',
@@ -443,7 +444,7 @@ const TEXT = {ru: {
     vap: ['Налог авансом, всего', 'Только ETF (Vorabpauschale): каждый год 0,7 × 3,20 % × 70 % × 26,375 % = 0,41 % капитала на начало года.'],
     capNom: ['Капитал на конец {year} года', 'в евро того года; по годам — в таблице «Взносы и капитал по годам»'],
     cap: ['Он же в сегодняшних деньгах', '÷ (1 + инфляция) за каждый год'],
-    gross: ['Пенсия в месяц до налога', 'ETF: капитал × изъятие ÷ 12. Rürup: капитал ÷ 10 000 × фактор.'],
+    gross: ['Пенсия в месяц до налога', 'капитал × процент в год ÷ 12: у ETF — изъятие, у Rürup — выплата'],
     tax: ['Налог в месяц', 'Весь расчёт — в блоке «Налог на пенсии» ниже: Rürup — шаг 2, ETF — шаг 3.'],
     net: ['На руки в месяц', 'пенсия − налог'],
   },
@@ -461,8 +462,7 @@ const TEXT = {ru: {
     growth: '(1 + {m}) × (1 − {y}); взносы года — × {h}',
     vap: 'сумма за {n} лет, в евро каждого года',
     cap: '{nom} ÷ {d} ({i}<sup>{n}</sup>)',
-    grossEtf: '{cap} × {w} ÷ 12',
-    grossRu: '{cap} ÷ 10 000 × {f}',
+    gross: '{cap} × {p} ÷ 12',
     taxRef: '{rate} пенсии',
     net: '{gross} − {tax}',
   },
@@ -474,15 +474,15 @@ const TEXT = {ru: {
     title: 'Налог на пенсии',
     lead: 'Весь налог считается здесь. Пенсия Rürup облагается вместе с другими доходами на пенсии по одной шкале — 2026 года для одного человека (§ 32a EStG), плюс Soli; её налог — разница налогов за год с ней и без неё. ETF облагается отдельно, своей ставкой. Всё в сегодняшних деньгах: границы шкалы и пенсия за балл растут вместе с ценами. Пенсии, начатые с 2058 года, облагаются целиком (§ 22 EStG).',
     incTitle: '1. Доходы на пенсии помимо колонок',
-    incLead: 'Они есть при любом выборе: гос. пенсия и строки блока «Гос. пенсия и другие доходы на пенсии». Пенсии нынешнего контракта считаются как колонки Rürup, но по условиям договора: 4,5 % с взноса (у Zuzahlung — 7 %), A+V по датам договора, 0,70 % в год и реалистичный фактор 36,75 €.',
+    incLead: 'Они есть при любом выборе: гос. пенсия и строки блока «Гос. пенсия и другие доходы на пенсии». Пенсии нынешнего контракта считаются как колонки Rürup, но по условиям договора: 4,5 % с взноса (у Zuzahlung — 7 %), A+V по датам договора, 0,70 % в год и реалистичная выплата 4,41 % капитала в год.',
     incHead: ['Доход', 'В месяц', 'Как посчитано'],
     incTotal: 'Всего',
     grv: 'Гос. пенсия',
     fx: {
       grv: '{points} балла в год × ({yb} + {yf}) лет работы × 42,52 € за балл',
-      kept: 'на конец 2026: {v} × {g} + ({c} − {cost}) × {h} = {start}<br>взносы 2026 года: {m} × 12 = {c}; издержки: {c} × {e} + {m} × 12 × {av} A+V = {cost}<br>на конец {year}: {start} × {g}<sup>{n}</sup> = {nom}<br>в сегодняшних деньгах: {nom} ÷ {d} = {real}<br>пенсия: {real} ÷ 10 000 × {f} = {gross}',
-      regular: 'взносы {years}: {m} × 12 × {k} = {total}<br>издержки: {total} × {e} + A+V {tiers} = {cost}<br>капитал на конец {year}: {nom}; по годам — в таблице «Взносы и капитал по годам»<br>в сегодняшних деньгах: {nom} ÷ {d} = {real}<br>пенсия: {real} ÷ 10 000 × {f} = {gross}',
-      topup: 'доплаты {years}: {y} × {k} = {total}<br>издержки: {total} × {e} = {cost}<br>капитал на конец {year}: {nom}; по годам — в таблице «Взносы и капитал по годам»<br>в сегодняшних деньгах: {nom} ÷ {d} = {real}<br>пенсия: {real} ÷ 10 000 × {f} = {gross}',
+      kept: 'на конец 2026: {v} × {g} + ({c} − {cost}) × {h} = {start}<br>взносы 2026 года: {m} × 12 = {c}; издержки: {c} × {e} + {m} × 12 × {av} A+V = {cost}<br>на конец {year}: {start} × {g}<sup>{n}</sup> = {nom}<br>в сегодняшних деньгах: {nom} ÷ {d} = {real}<br>пенсия: {real} × {p} ÷ 12 = {gross}',
+      regular: 'взносы {years}: {m} × 12 × {k} = {total}<br>издержки: {total} × {e} + A+V {tiers} = {cost}<br>капитал на конец {year}: {nom}; по годам — в таблице «Взносы и капитал по годам»<br>в сегодняшних деньгах: {nom} ÷ {d} = {real}<br>пенсия: {real} × {p} ÷ 12 = {gross}',
+      topup: 'доплаты {years}: {y} × {k} = {total}<br>издержки: {total} × {e} = {cost}<br>капитал на конец {year}: {nom}; по годам — в таблице «Взносы и капитал по годам»<br>в сегодняшних деньгах: {nom} ÷ {d} = {real}<br>пенсия: {real} × {p} ÷ 12 = {gross}',
       income: 'вписанная сумма',
     },
     ruTitle: '2. Налог на пенсию из колонок Rürup',
@@ -532,8 +532,8 @@ const TEXT = {ru: {
     'Медстраховка не учтена: взнос частной страховки не зависит от дохода.',
     'Налог — по шкале для одного человека; для пары с похожими доходами совместная оценка даёт то же.',
     'Границы шкалы налога и пенсия за балл растут вместе с ценами, поэтому всё считается по сегодняшним. Церковного налога нет.',
-    'Фактор Rürup, ставка возврата налога и издержки одни и те же все годы; только A+V «до 03.2030» идут по датам договора.',
-    'Пенсии нынешнего контракта в доходах на пенсии считаются по условиям договора: 4,5 % с взноса (у Zuzahlung — 7 %), A+V по датам договора, 0,70 % в год и реалистичный фактор 36,75 €. Рынок и инфляция — из плана.',
+    'Выплата Rürup, ставка возврата налога и издержки одни и те же все годы; только A+V «до 03.2030» идут по датам договора.',
+    'Пенсии нынешнего контракта в доходах на пенсии считаются по условиям договора: 4,5 % с взноса (у Zuzahlung — 7 %), A+V по датам договора, 0,70 % в год и реалистичная выплата 4,41 % капитала в год. Рынок и инфляция — из плана.',
   ],
   srcTitle: 'Источники',
   src: [
@@ -546,9 +546,9 @@ const TEXT = {ru: {
     ['Предел вычета взносов 2026 — Deutsche Rentenversicherung', 'https://www.deutsche-rentenversicherung.de/DRV/DE/Ueber-uns-und-Presse/Presse/Meldungen/2026/260420-vorsorgen-und-steuern-sparen.html'],
     ['Basiszins 2026 — 3,20 % (BMF, 13.01.2026)', 'https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Investmentsteuer/2026-01-13-basiszins-berechnung-vorabpauschale.pdf'],
     ['Vorabpauschale и частичное освобождение 30 % — § 18 и § 20 InvStG', 'https://www.gesetze-im-internet.de/invstg_2018/__18.html'],
-    ['Издержки, A+V и факторы Rürup — условия, выписки и расчёты нынешнего контракта Нюрнбергера', ''],
+    ['Издержки, A+V и выплаты (факторы) Rürup — условия, выписки и расчёты нынешнего контракта Нюрнбергера', ''],
   ],
-  foot: 'Версия 1.2 от 06.12.2026. Всё считается в браузере, без интернета. Это арифметика по допущениям выше, а не инвестиционный совет.',
+  foot: 'Версия 1.3 от 06.12.2026. Всё считается в браузере, без интернета. Это арифметика по допущениям выше, а не инвестиционный совет.',
 }};
 </script>
 
@@ -570,6 +570,7 @@ const n0 = x => fmt(x, 0), n2 = x => fmt(x, 2), n4 = x => fmt(x, 4);
 const flex = x => fmt(x, 0, 4);
 const pcf = x => fmt(x * 100, 0, 2) + NB + '%';
 const pc1 = x => fmt(x * 100, 1) + NB + '%';
+const pc4 = x => fmt(x * 100, 0, 4) + NB + '%';
 const inStr = x => x.toLocaleString(L, {useGrouping: false, maximumFractionDigits: 4});
 function parse(s) {
   s = String(s).replace(/[\s  ]/g, '').replace(',', '.');
@@ -584,10 +585,10 @@ const GEN = {
   market: {pct: true, min: -50, max: 50}, inflation: {pct: true, min: -10, max: 20}, refund: {pct: true, min: 0, max: 90},
   points: {min: 0, max: 3}, years_before: {int: true, min: 0, max: 60}, years_from: {int: true, min: 0, max: 60},
 };
-const IR = {entry: {pct: true, min: 0, max: 99}, yearly: {pct: true, min: 0, max: 20}, withdrawal: {pct: true, min: 0.1, max: 20}, factor: {min: 0, max: 500}};
+const IR = {entry: {pct: true, min: 0, max: 99}, yearly: {pct: true, min: 0, max: 20}, withdrawal: {pct: true, min: 0.1, max: 20}, payout: {pct: true, min: 0, max: 20}};
 const SCEN = [{key: 67, years_from: 38, years_pay: 37, years_total: 37}, {key: 50, years_from: 21, years_pay: 20, years_total: 37}];
 const WITHDRAW = [3, 3.5, 4];
-const FACTORS = [21.25, 36.75, 39.84];
+const PAYOUTS = [2.55, 4.41, 4.7808];   // % a year: the factors 21.25, 36.75 and 39.84 € a month per 10,000 €
 const MAXI = 6;
 // The incomes in old age besides the columns: the fields of each kind of line, in order.
 const BL = {
@@ -605,7 +606,7 @@ let gen = {}, cols = [], seq = 0, lines = [], bseq = 0, last = null;
 
 function colFrom(p) {
   return {id: ++seq, key: p.key, kind: p.kind, name: T.preset[p.key], entry: inStr(p.entry * 100), av: p.av,
-          yearly: inStr(p.yearly * 100), withdrawal: inStr(p.withdrawal * 100), factor: inStr(p.factor)};
+          yearly: inStr(p.yearly * 100), withdrawal: inStr(p.withdrawal * 100), payout: inStr(p.payout * 100)};
 }
 function lineFrom(item) {
   const ln = {id: ++bseq, kind: item.kind};
@@ -678,8 +679,8 @@ function renderInst() {
     ${row('yearly', c => numCell(c, 'yearly', '%'))}
     ${row('withdrawal', c => c.kind !== 'etf' ? '—'
       : numCell(c, 'withdrawal', '%') + `<div class="chips">${WITHDRAW.map(v => chip(c, 'withdrawal', v, pcf(v / 100))).join('')}</div>`)}
-    ${row('factor', c => c.kind === 'etf' ? '—'
-      : numCell(c, 'factor', '€') + `<div class="chips col">${FACTORS.map(v => chip(c, 'factor', v, `${n2(v)} — ${T.factorBtn[v]}`)).join('')}</div>`)}
+    ${row('payout', c => c.kind === 'etf' ? '—'
+      : numCell(c, 'payout', '%') + `<p class="hint" id="eq_${c.id}"></p><div class="chips col">${PAYOUTS.map(v => chip(c, 'payout', v, `${pcf(v / 100)} — ${T.payoutBtn[v]}`)).join('')}</div>`)}
   </tbody>`;
 }
 
@@ -704,8 +705,8 @@ function readInput() {
     inp.base.push(item);
   }
   for (const c of cols) {
-    const ins = {kind: c.kind, entry: 0, av: c.kind === 'ruerup' ? c.av : 'none', yearly: 0, withdrawal: 0, factor: 0};
-    for (const k of ['entry', 'yearly', c.kind === 'etf' ? 'withdrawal' : 'factor']) {
+    const ins = {kind: c.kind, entry: 0, av: c.kind === 'ruerup' ? c.av : 'none', yearly: 0, withdrawal: 0, payout: 0};
+    for (const k of ['entry', 'yearly', c.kind === 'etf' ? 'withdrawal' : 'payout']) {
       const f = IR[k], v = parse(c[k]);
       if (!(v >= f.min && v <= f.max)) { bad.add(`i:${c.id}:${k}`); continue; }
       ins[k] = f.pct ? v / 100 : v;
@@ -731,7 +732,7 @@ function update() {
   $('#baseWarn').hidden = !twice;
   markChips();
   if (bad.size) return;
-  last = {inp, out: M.compute(inp), names: cols.map(c => (c.name.trim() || T.unnamed)), lnames: lines.map(lineName), ids: lines.map(ln => ln.id)};
+  last = {inp, out: M.compute(inp), names: cols.map(c => (c.name.trim() || T.unnamed)), lnames: lines.map(lineName), ids: lines.map(ln => ln.id), cids: cols.map(c => c.id)};
   render(last);
 }
 
@@ -750,7 +751,7 @@ function markChips() {
 function baseSum(out) {   // the incomes besides the columns, added up as the model adds them
   return [out.grv].concat(out.lines.map(l => l.gross)).map(n2).join(' + ');
 }
-function render({inp, out, names, lnames, ids}) {
+function render({inp, out, names, lnames, ids, cids}) {
   const p = inp.plan, s = inp.state, i = p.inflation;
   $('#resCap').innerHTML = fill(T.resCap, {own: eur0(p.own), pay: p.years_pay, total: p.years_total, market: pcf(p.market), inflation: pcf(i), refund: pcf(p.refund)});
   const max = Math.max(1, ...out.results.map(r => r.net));
@@ -764,6 +765,10 @@ function render({inp, out, names, lnames, ids}) {
   $('#assume').innerHTML = fill(T.assume, {p10: pcf(Math.round((1 - 1 / Math.pow(1 + i, 10)) * 100) / 100), p20: pcf(Math.round((1 - 1 / Math.pow(1 + i, 20)) * 100) / 100)});
   $('#assumeAv').innerHTML = T.assumeAv;
   $('#assumeAv').hidden = !inp.instruments.some(x => x.kind === 'ruerup' && x.av in T.avTag);
+  inp.instruments.forEach((ins, j) => {   // a Rürup payout as the insurer's factor
+    const el = ins.kind === 'ruerup' && document.getElementById(`eq_${cids[j]}`);
+    if (el) el.textContent = fill(T.payoutEq, {f: n2(10000 * ins.payout / 12)});
+  });
   $('#grvLine').innerHTML = fill(T.grvLine, {points: flex(s.points), yb: s.years_before, yf: s.years_from, grv: eur2(out.grv)});
   out.lines.forEach((l, j) => {
     const el = document.getElementById(`b_${ids[j]}_amt`);
@@ -795,7 +800,7 @@ function stepCell(key, ins, r, inp, out) {
     case 'vap': return etf ? [eur0(r.vap_total), fill(T.f.vap, {n: p.years_total})] : ['—', ''];
     case 'capNom': return [eur0(r.capital_nominal), ''];
     case 'cap': return [eur0(r.capital), fill(T.f.cap, {nom: n0(r.capital_nominal), d: n4(r.deflator), i: flex(1 + p.inflation), n: p.years_total})];
-    case 'gross': return [eur2(r.gross), etf ? fill(T.f.grossEtf, {cap: n0(r.capital), w: pcf(ins.withdrawal)}) : fill(T.f.grossRu, {cap: n0(r.capital), f: flex(ins.factor)})];
+    case 'gross': return [eur2(r.gross), fill(T.f.gross, {cap: n0(r.capital), p: pc4(etf ? ins.withdrawal : ins.payout)})];
     case 'tax': return [eur2(r.tax), fill(T.f.taxRef, {rate: r.gross > 0 ? pc1(r.tax / r.gross) : '—'})];
     case 'net': return [eur2(r.net), fill(T.f.net, {gross: n2(r.gross), tax: n2(r.tax)})];
   }
@@ -842,7 +847,7 @@ function lineFx(item, l, plan) {
   if (l.kind === 'income') return T.tx.fx.income;
   const lastYear = M.FIRST_YEAR + plan.years_total - 1;
   const v = {g: g6(l.g), h: g6(l.h), d: n4(l.deflator), nom: n0(l.capital_nominal), real: n0(l.capital), gross: n2(l.gross),
-             f: flex(M.BASE_FACTOR), year: lastYear, n: plan.years_total, e: pcf(M.BASE_ENTRY[l.kind])};
+             p: pc4(M.BASE_PAYOUT), year: lastYear, n: plan.years_total, e: pcf(M.BASE_ENTRY[l.kind])};
   if (l.kind === 'kept') {
     return fill(T.tx.fx.kept, Object.assign(v, {v: flex(item.value), m: flex(item.monthly), c: n0(l.start_contrib),
       cost: n0(l.start_cost), start: n0(l.start), av: pcf(M.avRate(-1, 'contract'))}));
