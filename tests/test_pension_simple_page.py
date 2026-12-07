@@ -560,17 +560,23 @@ class TestTheText:
         # The insurer's statement to the tax office for 2026 (also in test_real_payslips.py): 638 € health, 349 € of it
         # basic, 57 € care. Sick pay and the 10 % surcharge were 15.7 % of the health premium in the 2024 tariffs
         # (the offer of 21.08.2024 in the documents repository); the basic part carries the surcharge in full.
+        # These are the full premiums: the 182.95 € a month of Pauschalerstattung, taken as a Beitragsstundung while no
+        # outpatient or dental bills are claimed (debit 512.05 €), is left out, since claims are likely in retirement.
         premium, basis, care, gone = 638, 349, 57, 15.7
         assert round(premium * (100 - gone) / 100) == SHARED["premium"]
         assert round(basis / 1.1) == SHARED["basis"] and care == SHARED["care"]
+        assert premium + care == 695 and round(695 - 182.95, 2) == 512.05
         text = section("hd")
         for want in ["638&nbsp;€", "349&nbsp;€", "57&nbsp;€", "15,7&nbsp;%", "638 × 84,3&nbsp;% ≈ 538&nbsp;€",
-                     "349 ÷ 1,1 ≈ 317&nbsp;€"]:
+                     "349 ÷ 1,1 ≈ 317&nbsp;€", "Это полные взносы, вместе 695&nbsp;€ в месяц",
+                     "возврат за год без счетов (Pauschalerstattung) из них не вычтен"]:
             assert want in text, want
+        hint = re.search(r'<div id="s-pkv">.*?<p class="hint">(.*?)</p>', HTML, re.S).group(1)
+        assert "Возврат за год без счетов (Pauschalerstattung) не вычитайте" in hint
 
     def test_the_page_stands_alone(self):
         assert "<script src" not in HTML and "<link" not in HTML and "http" not in HTML
-        assert "Версия 2.0 от 07.12.2026" in HTML
+        assert "Версия 2.1 от 07.12.2026" in HTML
         assert "Налог в год" not in HTML                        # one yearly field since version 1.1
 
     def test_the_page_mentions_no_other_page(self):
