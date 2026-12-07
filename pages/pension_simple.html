@@ -216,7 +216,7 @@ figcaption{font-size:13px;color:var(--mut);margin-top:8px;max-width:80ch}
     </ul>
   </section>
 </main>
-<footer class="foot">Версия 2.1 от 07.12.2026. Всё считается в браузере, числа запоминаются в этом браузере. Это арифметика по заданным числам, а не инвестиционный совет.</footer>
+<footer class="foot">Версия 2.2 от 07.12.2026. Всё считается в браузере, числа запоминаются в этом браузере. Это арифметика по заданным числам, а не инвестиционный совет.</footer>
 <script id="model">
 const MODEL = (() => {
   // What every instrument shares: the plan, the state pension and health insurance in retirement. All in today's money:
@@ -523,26 +523,45 @@ const sharedHow = (s, b) => [
     + (b.stateYear > 0 ? ` Всего ${eur2(b.alone.total)} в год: ${n2(b.alone.total)} ÷ ${n2(b.stateYear)} = ${pc2(b.aloneRate)} гос. пенсии.` : ''),
   `Пенсия сверху ложится поверх: следующий евро облагаемого дохода облагается по ставке ${pc1(b.next)}. Шкала и солидарный сбор — внизу, в «Как считаем».`,
 ].map(x => `<p>${x}</p>`).join('');
-const growthHow = (s, inst, r) => {
-  const p = [];
+// Each numbered step of an instrument's «Как посчитано» takes the next number from `st`.
+const growthHow = (s, inst, r, st) => {
+  const p = [], out = () => p.map(x => `<p>${x}</p>`).join('');
+  const g1 = r.growth < 0 ? `(1 − ${pcg(-r.growth)})` : `(1 + ${pcg(r.growth)})`;   // 1 + g, a loss with a real minus
+  const q = `(1${NB}+${NB}i)`;                                                    // a line breaks between the terms, not inside one
   p.push(inst.refund > 0
-    ? `<b>1.</b> ${eur2(inst.own)} ÷ (1 − ${pc(inst.refund)}) = ${eur2(r.paid)} в месяц идёт в контракт: разницу покрывает возврат налога.`
-    : `<b>1.</b> В контракт идут свои ${eur2(inst.own)} в месяц.`);
+    ? `${st()} ${eur2(inst.own)} ÷ (1 − ${pc(inst.refund)}) = ${eur2(r.paid)} в месяц идёт в контракт: разницу покрывает возврат налога.`
+    : `${st()} В контракт идут свои ${eur2(inst.own)} в месяц.`);
   p.push(inst.fee > 0
     ? `Комиссия со взноса: ${n2(r.paid)} × (1 − ${pc(inst.fee)}) = ${eur2(r.invested)} в месяц остаётся в капитале.`
     : 'Комиссии со взноса нет: в капитал идёт всё.');
   const minus = inst.yearlyFee !== 0 ? ' − ' + pc(inst.yearlyFee) : '';
-  p.push(`<b>2.</b> Рост капитала за год: ${pc(s.market)}${minus ? minus + ' = ' + pcg(r.growth) : ''}. За месяц: (1 + ${pcg(r.growth)})^(1/12) − 1 = ${pc4(r.monthly)}.`);
-  const n = r.payYears, months = 12 * n, count = `${months}${NB}${plural(months, 'взнос', 'взноса', 'взносов')}`;
-  if (n === 0) p.push(`<b>3.</b> Взносов нет, капитал 0${NB}€.`);
+  p.push(`${st()} Рост капитала за год: ${pc(s.market)}${minus ? minus + ' = ' + pcg(r.growth) : ''}. За месяц: ${g1}^(1/12) − 1 = ${pc4(r.monthly)}.`);
+  const n = r.payYears, months = 12 * n, last = months - 1;
+  if (n === 0) { p.push(`${st()} Взносов нет, капитал 0${NB}€.`); return out(); }
+  // What a euro a month becomes: one euro over the whole term, then the 12n contributions as a geometric series.
+  const count = `${months}${NB}${plural(months, 'взнос', 'взноса', 'взносов')}`, gained = r.perEuro - months;
+  if (r.monthly === 0) p.push(`${st()} Рост нулевой, поэтому 1${NB}€ в месяц за ${yrs(n)} (${count}) — это просто ${eur2(r.perEuro)}.`);
   else {
-    const per = r.monthly === 0
-      ? `Рост нулевой, поэтому каждый евро в месяц за ${yrs(n)} (${count}) — это ${eur2(r.perEuro)}.`
-      : `Каждый евро в месяц за ${yrs(n)} (${count}) вырастает в ((1 + ${pcg(r.growth)})^${n} − 1) ÷ ${pc4(r.monthly)} = ${eur2(r.perEuro)}.`;
-    p.push(`<b>3.</b> ${per} Капитал: ${n2(r.invested)} × ${n2(r.perEuro)} = ${eur0(r.atStop)}. Своих денег за это время ${eur0(r.ownTotal)}.`);
+    p.push(`${st()} Евро, вложенный на ${yrs(n)}, превращается в ${g1}^${n} = ${n4(r.grown)}${NB}€.`);
+    p.push(`${st()} Но взносы приходят в конце каждого месяца и лежат в капитале разное время: последний — ни одного месяца, он так и остаётся 1${NB}€, `
+      + `а первый — ${last}${NB}${plural(last, 'месяц', 'месяца', 'месяцев')} и превращается в ${eur2(r.grown / (1 + r.monthly))}. `
+      + `Все ${count} по 1${NB}€ вместе — это 1 + ${q} + ${q}^2 + … + ${q}^${last}, где i = ${pc4(r.monthly)} — рост за месяц. `
+      + `Если умножить эту сумму на ${q} и вычесть её саму, останутся только крайние члены: сумма × i = ${q}^${months} − 1. `
+      + `Двенадцать месяцев по i дают ровно год, поэтому ${q}^${months} = ${g1}^${n} = ${n4(r.grown)}, `
+      + `и сумма равна (${n4(r.grown)} − 1) ÷ ${pc4(r.monthly)} = ${eur2(r.perEuro)}: `
+      + (gained >= 0 ? `${eur0(months)} самих взносов и ${eur2(gained)} роста.` : `меньше самих взносов, ${eur0(months)}: рост отрицательный.`));
   }
-  if (r.wait > 0) p.push(`Ещё ${yrs(r.wait)} без взносов: × (1 + ${pcg(r.growth)})^${r.wait} = × ${n4(r.later)}, капитал ${eur0(r.capital)}.`);
-  return p.map(x => `<p>${x}</p>`).join('');
+  p.push(`${st()} Капитал: в него идёт ${eur2(r.invested)} в месяц, ${n2(r.invested)} × ${n2(r.perEuro)} = ${eur0(r.atStop)}.`
+    + (r.wait > 0 ? ` Ещё ${yrs(r.wait)} без взносов: × ${g1}^${r.wait} = × ${n4(r.later)}, капитал ${eur0(r.capital)}.` : ''));
+  // Where the capital comes from: own money, the refund, the fee on contributions, the growth.
+  const contract = r.paid * months, invested = r.invested * months, growth = r.capital - invested;
+  p.push(`${st()} Откуда капитал: `
+    + (inst.refund > 0 ? `в контракт пришло ${n2(r.paid)} × ${months} = ${eur0(contract)} — свои ${eur0(r.ownTotal)} и возврат налога ${eur0(contract - r.ownTotal)}. `
+      : `своих денег ${n2(inst.own)} × ${months} = ${eur0(r.ownTotal)}. `)
+    + (inst.fee > 0 ? `Комиссия со взноса забрала ${eur0(contract - invested)}, в капитал попало ${eur0(invested)}. ` : '')
+    + (Math.abs(growth) < 0.5 ? 'Роста нет: капитал — ровно то, что в него попало.'
+      : growth > 0 ? `Остальные ${eur0(growth)} капитала — рост.` : `Рост отрицательный: капитал на ${eur0(-growth)} меньше, чем в него попало.`));
+  return out();
 };
 const figure = caption => '<figure class="tfig"><ul class="tleg"></ul><svg class="tsvg" tabindex="0" role="img" aria-label="График ставки налога"></svg>'
   + `<div class="ttip" hidden></div><figcaption>${caption} Шкала по горизонтали у всех инструментов одна. `
@@ -551,9 +570,9 @@ const INCOME_FIG = figure('Линия — ставка налога на каж�
   + 'Эта пенсия ложится поверх гос. пенсии, на верхние ставки; пунктир — её средняя ставка.');
 const GAIN_FIG = figure('Линия — ставка налога на каждый следующий евро облагаемого дохода. Облагаемая часть прибыли ложится поверх гос. пенсии: '
   + `по шкале налог на неё — площадь под линией, по ставке ${pcs(T.GAIN.rate)} — площадь под этой ставкой. Налоговая берёт меньшее.`);
-const incomeHow = (s, b, r) => {
+const incomeHow = (s, b, r, st) => {
   const a = b.alone, c = r.both, fixed = T.ALLOWANCE + T.SPECIAL;
-  if (!(r.yearly > 0)) return '<h3>Налог: по шкале вместе с гос. пенсией</h3><p><b>5.</b> Пенсии нет — нет и налога на неё.</p>';
+  if (!(r.yearly > 0)) return `<h3>Налог: по шкале вместе с гос. пенсией</h3><p>${st()} Пенсии нет — нет и налога на неё.</p>`;
   const table = head(['Только гос. пенсия', 'С этой пенсией'])
     + row('Гос. пенсия', `${eur0(b.state)} × 12`, [eur0(b.stateYear), eur0(b.stateYear)])
     + row('Эта пенсия', `${eur0(r.gross)} × 12`, ['—', eur0(r.yearly)])
@@ -566,17 +585,17 @@ const incomeHow = (s, b, r) => {
     + row('Налог за год', '', [eur0(a.total), eur0(c.total)], 'tot')
     + '</tbody></table>';
   return '<h3>Налог: по шкале вместе с гос. пенсией</h3>'
-    + '<p><b>5.</b> Эта пенсия облагается вместе с гос. пенсией по шкале. Налог на неё — разница: налог с обеими пенсиями минус налог с одной гос. пенсией. '
+    + `<p>${st()} Эта пенсия облагается вместе с гос. пенсией по шкале. Налог на неё — разница: налог с обеими пенсиями минус налог с одной гос. пенсией. `
     + 'Гос. пенсия, медстраховка и вычеты — общие для всех инструментов, как они посчитаны — в «Общем для всех инструментов».</p>'
     + `<div class="tx"><div>${table}<p class="tdiff">Налог на эту пенсию — разница: ${eur0(c.total)} − ${eur0(a.total)} = <b>${eur0(r.taxYear)}</b> в год, `
     + `${eur0(r.taxYear)} ÷ ${eur0(r.yearly)} = <b>${pc1(r.rate)}</b>.</p></div>${INCOME_FIG}</div>`
     + `<p>Только с гос. пенсией — налог с ${zoneHow(a.zve)}. ${soliHow(a.est)}</p>`
     + `<p>С этой пенсией облагаемый доход ${n2(b.aloneIncome)} + ${n2(r.yearly)} = ${eur2(r.bothIncome)}, то есть ${eur0(c.zve)}. Налог с ${zoneHow(c.zve)}. ${soliHow(c.est)}</p>`
-    + `<p><b>6.</b> Налог на эту пенсию: ${n2(c.total)} − ${n2(a.total)} = ${eur2(r.taxYear)} в год; ${n2(r.taxYear)} ÷ ${n2(r.yearly)} = ${pc2(r.rate)}. В месяц ${eur2(r.tax)}.</p>`;
+    + `<p>${st()} Налог на эту пенсию: ${n2(c.total)} − ${n2(a.total)} = ${eur2(r.taxYear)} в год; ${n2(r.taxYear)} ÷ ${n2(r.yearly)} = ${pc2(r.rate)}. В месяц ${eur2(r.tax)}.</p>`;
 };
-const gainHow = (b, inst, r) => {
+const gainHow = (b, inst, r, st) => {
   const G = T.GAIN, free = r.partial - r.taxable;
-  if (!(r.yearly > 0)) return '<h3>Налог: с прибыли</h3><p><b>5.</b> Изъятия нет — нет и налога.</p>';
+  if (!(r.yearly > 0)) return `<h3>Налог: с прибыли</h3><p>${st()} Изъятия нет — нет и налога.</p>`;
   const table = head(['В год'])
     + row('Изъятие', `${eur0(r.gross)} × 12`, [eur0(r.yearly)])
     + row('Вложенные деньги', 'налога нет', [neg(r.yearly - r.gain)])
@@ -588,7 +607,7 @@ const gainHow = (b, inst, r) => {
     + (r.byTariff ? row('Налог по шкале', 'меньше — его и платим', [eur0(r.tariffTax)], 'tot') : '')
     + '</tbody></table>';
   return '<h3>Налог: с прибыли</h3>'
-    + `<p><b>5.</b> Из изъятия ${eur2(r.yearly)} в год прибыль — ${pc(inst.profit)}: ${eur2(r.gain)}. Остальное — вложенные деньги, с них налога нет. `
+    + `<p>${st()} Из изъятия ${eur2(r.yearly)} в год прибыль — ${pc(inst.profit)}: ${eur2(r.gain)}. Остальное — вложенные деньги, с них налога нет. `
     + `У фонда акций ${pcs(G.exempt)} прибыли без налога: облагается ${n2(r.gain)} × ${pcs(1 - G.exempt)} = ${eur2(r.partial)}. `
     + `Ещё до ${eur0(G.allowance)} прибыли в год не облагаются: остаётся ${eur2(r.taxable)}. `
     + `Налог — 25${NB}% и солидарный сбор 5,5${NB}% от них, всего ${pcs(G.rate)}: ${n2(r.taxable)} × ${pcs(G.rate)} = ${eur2(r.flat)} в год.</p>`
@@ -599,15 +618,19 @@ const gainHow = (b, inst, r) => {
       + (r.byTariff ? 'меньше, поэтому платим по шкале.' : `больше, поэтому остаётся ${pcs(G.rate)}.`)
       : 'Облагаемой прибыли не остаётся — нет и налога.')
     + `</p></div>${r.taxable > 0 ? GAIN_FIG : ''}</div>`
-    + `<p><b>6.</b> Налог: ${eur2(r.taxYear)} в год; ${n2(r.taxYear)} ÷ ${n2(r.yearly)} = ${pc2(r.rate)}. В месяц ${eur2(r.tax)}.</p>`;
+    + `<p>${st()} Налог: ${eur2(r.taxYear)} в год; ${n2(r.taxYear)} ÷ ${n2(r.yearly)} = ${pc2(r.rate)}. В месяц ${eur2(r.tax)}.</p>`;
 };
-const manualHow = (inst, r) => '<h3>Налог: своя ставка</h3>'
-  + `<p><b>5.</b> Налог — заданные ${pc(inst.tax)} пенсии до налога: ${n2(r.gross)} × ${pc(inst.tax)} = ${eur2(r.tax)} в месяц.</p>`;
-const instHow = (s, b, inst, r) => '<h3>Капитал</h3>' + growthHow(s, inst, r)
-  + `<h3>Пенсия до налога</h3><p><b>4.</b> ${eur0(r.capital)} × ${pc(inst.withdrawal)} ÷ 12 = ${eur2(r.gross)} в месяц, ${eur2(r.yearly)} в год.</p>`
-  + (inst.taxMode === 'income' ? incomeHow(s, b, r) : inst.taxMode === 'gain' ? gainHow(b, inst, r) : manualHow(inst, r))
+const manualHow = (inst, r, st) => '<h3>Налог: своя ставка</h3>'
+  + `<p>${st()} Налог — заданные ${pc(inst.tax)} пенсии до налога: ${n2(r.gross)} × ${pc(inst.tax)} = ${eur2(r.tax)} в месяц.</p>`;
+const instHow = (s, b, inst, r) => {
+  let k = 0;
+  const st = () => `<b>${++k}.</b>`;   // the steps are numbered in the order they are written
+  return '<h3>Капитал</h3>' + growthHow(s, inst, r, st)
+  + `<h3>Пенсия до налога</h3><p>${st()} ${eur0(r.capital)} × ${pc(inst.withdrawal)} ÷ 12 = ${eur2(r.gross)} в месяц, ${eur2(r.yearly)} в год.</p>`
+  + (inst.taxMode === 'income' ? incomeHow(s, b, r, st) : inst.taxMode === 'gain' ? gainHow(b, inst, r, st) : manualHow(inst, r, st))
   + `<h3>На руки</h3><p>${n2(r.gross)} − ${n2(r.tax)} = <b>${eur2(r.net)}</b> в месяц.</p>`
   + '<p class="n">Промежуточные числа показаны округлёнными, итог считается без округлений.</p>';
+};
 const rateOf = (inst, r) => (inst.taxMode === 'manual' ? pc(inst.tax) : pc1(r.rate));
 const modeNote = (inst, r) => (!(r.yearly > 0) ? 'выплаты нет — нет и налога'
   : inst.taxMode === 'income' ? `налог ${rateOf(inst, r)} — по шкале вместе с гос. пенсией`
