@@ -199,8 +199,14 @@ class TestTheText:
 
     def test_the_page_stands_alone(self):
         assert "<script src" not in HTML and "<link" not in HTML and "http" not in HTML
-        assert "Версия 1.4 от 07.12.2026" in HTML
+        assert "Версия 1.5 от 07.12.2026" in HTML
         assert "Налог в год" not in HTML                        # one yearly field since version 1.1
+
+    def test_each_card_shows_the_pension_before_tax_and_sends_it_to_the_calculator(self):
+        assert "Пенсия до налога: <b>${eur0(r.gross)}</b>" in HTML and "Пенсия чистыми: <b>${eur0(r.net)}</b>" in HTML
+        assert '<button type="button" data-act="tax">Вставить в калькулятор налога</button>' in HTML
+        assert "S.tax.extra = inStr(Math.round(x * 100) / 100)" in HTML     # the pension on top, to the cent
+        assert "b.dataset.act === 'del' && S.list.length > 1" in HTML      # only its own button removes a card
 
     def test_the_page_mentions_no_other_page(self):
         assert not re.search(r"больш\w* страниц|странице сравнения|big (page|comparison)", HTML)
