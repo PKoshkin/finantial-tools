@@ -286,20 +286,23 @@ class TestTheGrowth:
         assert math.isclose(later["capital"], later["atStop"] * (1 + later["growth"]) ** 17, rel_tol=1e-15)
 
     def test_the_steps_the_page_writes_out(self):
-        # «Как посчитано» splits the capital into: one euro over the whole term; 444 contributions of 1 €, the last not
-        # grown at all and the first grown 443 months, summed as a geometric series; the capital; where it comes from.
+        # «Как посчитано» writes the capital as contribution × Σ_{k=0}^{N−1} (1 + i)^k, k being the months a contribution
+        # has lain, and finds the sum by the geometric series' formula ((1 + i)^N − 1) ÷ i, (1 + i)^N being the growth
+        # over the whole term; then the capital and where it comes from.
         def steps(inst):
             r = grow(SHARED, inst)
             i, months = r["monthly"], 12 * r["payYears"]
             series = sum((1 + i) ** k for k in range(months))
-            assert math.isclose(series, r["perEuro"], rel_tol=1e-12)                  # the sum the text writes out
+            assert math.isclose(series, r["perEuro"], rel_tol=1e-12)                  # the Σ the text writes
+            assert math.isclose(((1 + i) ** months - 1) / i, series, rel_tol=1e-12)   # the series' formula
             assert math.isclose((1 + i) ** months, r["grown"], rel_tol=1e-12)        # 12 months of i make the year
+            assert math.isclose(r["invested"] * series, r["atStop"], rel_tol=1e-12)  # capital = contribution × Σ
             contract, invested = r["paid"] * months, r["invested"] * months
-            return (round(r["grown"], 4), round(r["grown"] / (1 + i), 2), round(r["perEuro"] - months, 2),
+            return (round(r["grown"], 4), round(r["perEuro"], 2), round(r["perEuro"] - months, 2),
                     round(contract), round(contract - r["ownTotal"]), round(contract - invested), round(invested),
                     round(r["capital"] - invested))
-        assert steps(ETF) == (5.1331, 5.11, 675.83, 444_000, 0, 0, 444_000, 675_828)
-        assert steps(PRESETS[2]) == (4.6316, 4.62, 606.07, 837_736, 393_736, 37_698, 800_038, 1_092_063)
+        assert steps(ETF) == (5.1331, 1_119.83, 675.83, 444_000, 0, 0, 444_000, 675_828)
+        assert steps(PRESETS[2]) == (4.6316, 1_050.07, 606.07, 837_736, 393_736, 37_698, 800_038, 1_092_063)
 
 
 # --- The tax ----------------------------------------------------------------------------------------------
@@ -592,7 +595,7 @@ class TestTheText:
 
     def test_the_page_stands_alone(self):
         assert "<script src" not in HTML and "<link" not in HTML and "http" not in HTML
-        assert "Версия 2.2 от 07.12.2026" in HTML
+        assert "Версия 2.3 от 07.12.2026" in HTML
         assert "Налог в год" not in HTML                        # one yearly field since version 1.1
 
     def test_the_page_mentions_no_other_page(self):
@@ -636,13 +639,22 @@ class TestTheLayout:
     def test_the_capital_is_explained_step_by_step(self):
         code = ui()
         growth = code.split("const growthHow")[1].split("const figure")[0]
-        for want in ["Евро, вложенный на ${yrs(n)}, превращается в ${g1}^${n}",
-                     "последний — ни одного месяца", "1 + ${q} + ${q}^2 + … + ${q}^${last}",
-                     "останутся только крайние члены: сумма × i = ${q}^${months} − 1",
-                     "самих взносов и ${eur2(gained)} роста", "Откуда капитал: ", "и возврат налога",
-                     "Комиссия со взноса забрала", "капитала — рост."]:
+        for want in ["Капитал к концу взносов — это все взносы вместе с ростом", "p.push(CAPITAL_FM);",
+                     "— сколько месяцев взнос пролежал в капитале: последний — 0, первый — ${last}",
+                     "${q}${up(k)} — во что за ${k} месяцев превращается 1${NB}€",
+                     "Это геометрическая прогрессия, её считают по готовой формуле:", "p.push(SERIES_FM);",
+                     "${q}${up(N)} — рост за ${months}", "самих взносов и ${eur2(gained)} роста",
+                     "Откуда капитал: ", "и возврат налога", "Комиссия со взноса забрала", "капитала — рост."]:
             assert want in growth, want
-        assert "Каждый евро в месяц" not in code               # the one-line step of 2.0–2.1 read ambiguously
+        # 2.0–2.1 packed it into one line, 2.2 wrote out the algebra (times 1 + i, minus itself): both hid what is summed.
+        for gone in ["Каждый евро в месяц", "крайние члены", "вычесть её саму", "Евро, вложенный на", "^"]:
+            assert gone not in growth, gone
+        # The formulas are MathML: the Σ from k = 0 to N − 1 of (1 + i)^k, and the series' formula as a fraction.
+        assert ("const SUM = `<munderover>${mo('∑')}${mrow(mi('k'), mo('='), mn(0))}${mrow(mi('N'), mo('−'), mn(1))}</munderover>"
+                "${mpow(ONE_I, mi('k'))}`;") in code
+        assert "const CAPITAL_FM = formula('<mtext>капитал</mtext>', mo('='), '<mtext>взнос</mtext>', '<mo lspace=\"0.3em\" rspace=\"0.3em\">×</mo>', SUM);" in code
+        assert ("const SERIES_FM = formula(SUM, mo('='), `<mfrac>${mrow(mpow(ONE_I, mi('N')), mo('−'), mn(1))}${mi('i')}</mfrac>`);"
+                in code)
         # Every step of an instrument's explanation takes its number from one counter, so none is skipped or repeated.
         steps = code.split("const growthHow")[1].split("// ---- The chart")[0]
         assert "const st = () => `<b>${++k}.</b>`;" in steps and not re.search(r"<b>\d+\.</b>", steps)

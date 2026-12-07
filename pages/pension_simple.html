@@ -88,6 +88,12 @@ summary{cursor:pointer;color:var(--id);min-height:40px;display:flex;align-items:
 .hw p{margin:6px 0}
 .hw .n{color:var(--mut);font-size:13px}
 .hw h3{margin:18px 0 6px}
+.hw sup{line-height:0}
+.fm{margin:10px 0 10px 20px;font-size:18px;overflow-x:auto;overflow-y:hidden}
+.fm math{font-family:"STIX Two Math","Latin Modern Math","Cambria Math",math}
+.fm mtext{font-family:Georgia,"Times New Roman",serif}
+.hw .lg{margin:4px 0 8px}
+.hw .lg li{margin-bottom:2px}
 .tx{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:16px 32px;align-items:start;margin:10px 0}
 ol,ul{margin:0;padding-left:20px;max-width:76ch}
 li{margin-bottom:8px}
@@ -133,6 +139,7 @@ figcaption{font-size:13px;color:var(--mut);margin-top:8px;max-width:80ch}
 @media(max-width:980px){.tx{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.ibody{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.bars{grid-template-columns:minmax(0,1fr) max-content}.bn{grid-column:1/-1;max-width:none;margin-top:8px}.bs{grid-column:1/-1}.bv{font-size:22px}h2{font-size:21px}.sv{font-size:30px}.calc>.hw{padding:2px 12px 12px}}
+@media(max-width:400px){.fm{margin-left:0;font-size:15px}}
 @media(prefers-reduced-motion:reduce){.bt i{transition:none}}
 </style>
 </head>
@@ -216,7 +223,7 @@ figcaption{font-size:13px;color:var(--mut);margin-top:8px;max-width:80ch}
     </ul>
   </section>
 </main>
-<footer class="foot">Версия 2.2 от 07.12.2026. Всё считается в браузере, числа запоминаются в этом браузере. Это арифметика по заданным числам, а не инвестиционный совет.</footer>
+<footer class="foot">Версия 2.3 от 07.12.2026. Всё считается в браузере, числа запоминаются в этом браузере. Это арифметика по заданным числам, а не инвестиционный совет.</footer>
 <script id="model">
 const MODEL = (() => {
   // What every instrument shares: the plan, the state pension and health insurance in retirement. All in today's money:
@@ -523,11 +530,19 @@ const sharedHow = (s, b) => [
     + (b.stateYear > 0 ? ` Всего ${eur2(b.alone.total)} в год: ${n2(b.alone.total)} ÷ ${n2(b.stateYear)} = ${pc2(b.aloneRate)} гос. пенсии.` : ''),
   `Пенсия сверху ложится поверх: следующий евро облагаемого дохода облагается по ставке ${pc1(b.next)}. Шкала и солидарный сбор — внизу, в «Как считаем».`,
 ].map(x => `<p>${x}</p>`).join('');
+// The capital's two formulas, in MathML: the browser sets the Σ with its limits, the powers and the fraction.
+const mrow = (...x) => `<mrow>${x.join('')}</mrow>`, mi = x => `<mi>${x}</mi>`, mn = x => `<mn>${x}</mn>`, mo = x => `<mo>${x}</mo>`;
+const mpow = (base, exp) => `<msup>${base}${exp}</msup>`, ONE_I = mrow(mo('('), mn(1), mo('+'), mi('i'), mo(')'));
+const SUM = `<munderover>${mo('∑')}${mrow(mi('k'), mo('='), mn(0))}${mrow(mi('N'), mo('−'), mn(1))}</munderover>${mpow(ONE_I, mi('k'))}`;
+const formula = (...x) => `<div class="fm"><math displaystyle="true">${x.join('')}</math></div>`;
+const CAPITAL_FM = formula('<mtext>капитал</mtext>', mo('='), '<mtext>взнос</mtext>', '<mo lspace="0.3em" rspace="0.3em">×</mo>', SUM);   // a word needs more room than a letter
+const SERIES_FM = formula(SUM, mo('='), `<mfrac>${mrow(mpow(ONE_I, mi('N')), mo('−'), mn(1))}${mi('i')}</mfrac>`);
 // Each numbered step of an instrument's «Как посчитано» takes the next number from `st`.
 const growthHow = (s, inst, r, st) => {
-  const p = [], out = () => p.map(x => `<p>${x}</p>`).join('');
+  const p = [], out = () => p.map(x => x.startsWith('<div') || x.startsWith('<ul') ? x : `<p>${x}</p>`).join('');   // formulas and lists stand alone
   const g1 = r.growth < 0 ? `(1 − ${pcg(-r.growth)})` : `(1 + ${pcg(r.growth)})`;   // 1 + g, a loss with a real minus
-  const q = `(1${NB}+${NB}i)`;                                                    // a line breaks between the terms, not inside one
+  const i = '<i>i</i>', k = '<i>k</i>', N = '<i>N</i>', up = x => `<sup>${x}</sup>`;
+  const q = `(1${NB}+${NB}${i})`;                                                  // a line breaks between the terms, not inside one
   p.push(inst.refund > 0
     ? `${st()} ${eur2(inst.own)} ÷ (1 − ${pc(inst.refund)}) = ${eur2(r.paid)} в месяц идёт в контракт: разницу покрывает возврат налога.`
     : `${st()} В контракт идут свои ${eur2(inst.own)} в месяц.`);
@@ -535,24 +550,31 @@ const growthHow = (s, inst, r, st) => {
     ? `Комиссия со взноса: ${n2(r.paid)} × (1 − ${pc(inst.fee)}) = ${eur2(r.invested)} в месяц остаётся в капитале.`
     : 'Комиссии со взноса нет: в капитал идёт всё.');
   const minus = inst.yearlyFee !== 0 ? ' − ' + pc(inst.yearlyFee) : '';
-  p.push(`${st()} Рост капитала за год: ${pc(s.market)}${minus ? minus + ' = ' + pcg(r.growth) : ''}. За месяц: ${g1}^(1/12) − 1 = ${pc4(r.monthly)}.`);
+  p.push(`${st()} Рост капитала за год: ${pc(s.market)}${minus ? minus + ' = ' + pcg(r.growth) : ''}. `
+    + `За месяц: ${i} = ${g1}${up('1/12')} − 1 = ${pc4(r.monthly)} — двенадцать таких месяцев подряд дают ровно ${pcg(r.growth)} за год.`);
   const n = r.payYears, months = 12 * n, last = months - 1;
   if (n === 0) { p.push(`${st()} Взносов нет, капитал 0${NB}€.`); return out(); }
-  // What a euro a month becomes: one euro over the whole term, then the 12n contributions as a geometric series.
+  // What the capital is: every contribution with the growth of the months it has lain, summed.
   const count = `${months}${NB}${plural(months, 'взнос', 'взноса', 'взносов')}`, gained = r.perEuro - months;
-  if (r.monthly === 0) p.push(`${st()} Рост нулевой, поэтому 1${NB}€ в месяц за ${yrs(n)} (${count}) — это просто ${eur2(r.perEuro)}.`);
+  p.push(`${st()} Капитал к концу взносов — это все взносы вместе с ростом: каждый растёт с того месяца, когда пришёл, до последнего взноса.`);
+  p.push(CAPITAL_FM);
+  p.push('<ul class="lg">'
+    + `<li>взнос — сколько в месяц попадает в капитал: ${eur2(r.invested)};</li>`
+    + `<li>${N}${NB}=${NB}${months} — число взносов, ${yrs(n)} по 12;</li>`
+    + `<li>${k} — сколько месяцев взнос пролежал в капитале: последний — 0, первый — ${last};</li>`
+    + `<li>${q}${up(k)} — во что за ${k} месяцев превращается 1${NB}€; ${i}${NB}=${NB}${pc4(r.monthly)} — рост за месяц.</li></ul>`);
+  // How the sum is found: it is a geometric series, and the series has a formula.
+  if (r.monthly === 0) p.push(`${st()} Рост нулевой: каждое слагаемое ${q}${up(k)} равно 1, и ${count} по 1${NB}€ — это просто ${eur2(r.perEuro)}.`);
   else {
-    p.push(`${st()} Евро, вложенный на ${yrs(n)}, превращается в ${g1}^${n} = ${n4(r.grown)}${NB}€.`);
-    p.push(`${st()} Но взносы приходят в конце каждого месяца и лежат в капитале разное время: последний — ни одного месяца, он так и остаётся 1${NB}€, `
-      + `а первый — ${last}${NB}${plural(last, 'месяц', 'месяца', 'месяцев')} и превращается в ${eur2(r.grown / (1 + r.monthly))}. `
-      + `Все ${count} по 1${NB}€ вместе — это 1 + ${q} + ${q}^2 + … + ${q}^${last}, где i = ${pc4(r.monthly)} — рост за месяц. `
-      + `Если умножить эту сумму на ${q} и вычесть её саму, останутся только крайние члены: сумма × i = ${q}^${months} − 1. `
-      + `Двенадцать месяцев по i дают ровно год, поэтому ${q}^${months} = ${g1}^${n} = ${n4(r.grown)}, `
-      + `и сумма равна (${n4(r.grown)} − 1) ÷ ${pc4(r.monthly)} = ${eur2(r.perEuro)}: `
-      + (gained >= 0 ? `${eur0(months)} самих взносов и ${eur2(gained)} роста.` : `меньше самих взносов, ${eur0(months)}: рост отрицательный.`));
+    const iNum = r.monthly < 0 ? `(${pc4(r.monthly)})` : pc4(r.monthly);
+    p.push(`${st()} Сумма — во что превращаются ${count} по 1${NB}€. Это геометрическая прогрессия, её считают по готовой формуле:`);
+    p.push(SERIES_FM);
+    p.push(`${q}${up(N)} — рост за ${months}${NB}${plural(months, 'месяц', 'месяца', 'месяцев')}, то есть за ${yrs(n)}: ${g1}${up(n)} = ${n4(r.grown)}. `
+      + `Сумма — (${n4(r.grown)} − 1) ÷ ${iNum} = ${eur2(r.perEuro)}`
+      + (gained >= 0 ? `: ${eur0(months)} самих взносов и ${eur2(gained)} роста.` : `, меньше самих взносов (${eur0(months)}): рост отрицательный.`));
   }
-  p.push(`${st()} Капитал: в него идёт ${eur2(r.invested)} в месяц, ${n2(r.invested)} × ${n2(r.perEuro)} = ${eur0(r.atStop)}.`
-    + (r.wait > 0 ? ` Ещё ${yrs(r.wait)} без взносов: × ${g1}^${r.wait} = × ${n4(r.later)}, капитал ${eur0(r.capital)}.` : ''));
+  p.push(`${st()} Капитал: ${n2(r.invested)} × ${n2(r.perEuro)} = ${eur0(r.atStop)}.`
+    + (r.wait > 0 ? ` Ещё ${yrs(r.wait)} без взносов: × ${g1}${up(r.wait)} = × ${n4(r.later)}, капитал ${eur0(r.capital)}.` : ''));
   // Where the capital comes from: own money, the refund, the fee on contributions, the growth.
   const contract = r.paid * months, invested = r.invested * months, growth = r.capital - invested;
   p.push(`${st()} Откуда капитал: `
