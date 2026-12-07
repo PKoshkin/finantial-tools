@@ -70,6 +70,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .bs{grid-column:2/4;font-size:13px;color:var(--mut);margin:0 0 12px;font-variant-numeric:tabular-nums}
 .lnk{min-height:0;padding:2px 0;border:0;background:none;font:inherit;color:inherit;text-align:left;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:3px}
 .lnk:hover{color:var(--id);text-decoration-color:var(--id)}
+#ml .lnk{color:var(--id);text-decoration-color:currentColor}   /* a link in running text looks like one */
 .sechead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 16px;margin-bottom:10px}
 .sechead h2{margin:0}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
@@ -102,6 +103,9 @@ summary{cursor:pointer;color:var(--id);min-height:40px;display:flex;align-items:
 .fm mtext{font-family:Georgia,"Times New Roman",serif}
 .hw .lg{margin:4px 0 8px}
 .hw .lg li{margin-bottom:2px}
+.hw .steps{list-style:none;padding-left:0;margin:6px 0 10px}
+.hw .steps li{margin-bottom:8px}
+.hw h3.sh{scroll-margin-top:12px}
 .tx{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:16px 32px;align-items:start;margin:10px 0}
 ol,ul{margin:0;padding-left:20px;max-width:76ch}
 li{margin-bottom:8px}
@@ -203,7 +207,7 @@ figcaption{font-size:13px;color:var(--mut);margin-top:8px;max-width:80ch}
   </section>
   <section aria-labelledby="hm">
     <h2 id="hm" data-t="hMethod"></h2>
-    <ol data-t="method"></ol>
+    <ol id="ml" data-t="method"></ol>
     <div class="hw" id="scale"></div>
   </section>
   <section aria-labelledby="hd">
@@ -472,7 +476,7 @@ const TEXT = (() => {
       '<b>Сложный процент.</b> Каждый месяц капитал растёт на i, потом приходит взнос V. Через n лет капитал равен <code>V × ((1 + g)^n − 1) ÷ i</code>. Если изъятия начинаются позже, чем кончаются взносы, капитал растёт дальше без взносов: <code>× (1 + g)^(годы ожидания)</code>.',
       '<b>Пенсия.</b> В год снимается (у Нюрнбергера — выплачивается) заданный процент капитала на начало выплат, в месяц — двенадцатая часть: <code>капитал × изъятие ÷ 12</code>. Сумма одна и та же каждый год в сегодняшних деньгах. Из неё вычитается налог.',
       '<b>Налог как с пенсии</b> — Rürup (Basisrente). Пенсия облагается вместе с гос. пенсией по шкале, налог на неё — разница: <code>налог(гос. пенсия + эта пенсия) − налог(гос. пенсия)</code>. Из дохода вычитаются медстраховка и уход, 102&nbsp;€ расходов на получение пенсии и 36&nbsp;€ особых расходов. Обе пенсии облагаются целиком — так будет с пенсиями, которые начнутся с 2058 года.',
-      '<b>Налог с прибыли</b> — ETF. С изъятия облагается только прибыль, у фонда акций — 70&nbsp;% её, и первые 1&nbsp;000&nbsp;€ прибыли в год без налога: <code>(изъятие × доля прибыли × 70&nbsp;% − 1&nbsp;000&nbsp;€) × 26,375&nbsp;%</code>. Доля прибыли одна на все годы — средняя за 30&nbsp;лет выплат: <code>доля = (1 − v ÷ r) × (1 − 1 ÷ (1 + r)^T)</code>, где r — рост фонда вместе с инфляцией, v — авансовая сумма (Vorabpauschale) за год, 70&nbsp;% базовой ставки, T — годы до выплат + 10; подробно — в «Как посчитано» у ETF. Если по шкале вместе с гос. пенсией выходит меньше, налоговая по заявлению в декларации берёт по шкале (Günstigerprüfung).',
+      '<b>Налог с прибыли</b> — ETF. С изъятия облагается только прибыль, у фонда акций — 70&nbsp;% её, и первые 1&nbsp;000&nbsp;€ прибыли в год без налога: <code>(изъятие × доля прибыли × 70&nbsp;% − 1&nbsp;000&nbsp;€) × 26,375&nbsp;%</code>. Доля прибыли одна на все годы — средняя за 30&nbsp;лет выплат: <code>доля = (1 − v ÷ r) × (1 − 1 ÷ (1 + r)^T)</code>, где r — рост фонда вместе с инфляцией, v — авансовая сумма (Vorabpauschale) за год, 70&nbsp;% базовой ставки, T — годы до выплат + 10. Вторая скобка — какая часть цены пая приходится на рост, первая — какая часть роста ещё не обложена авансом.<span data-share-ref> <button type="button" class="lnk" data-share>Откуда эта формула — по шагам</button>.</span> Если по шкале вместе с гос. пенсией выходит меньше, налоговая по заявлению в декларации берёт по шкале (Günstigerprüfung).',
       '<b>Своя ставка.</b> Налог — заданная доля пенсии: <code>налог = пенсия × ставка</code>.',
     ]),
     hDefaults: 'Откуда числа по умолчанию',
@@ -486,7 +490,7 @@ const TEXT = (() => {
       '<b>Выплата Нюрнбергера — 3&nbsp;%.</b> Взята растущая (динамическая) форма выплаты. Она начинается с 2,77&nbsp;% капитала в год — это нынешняя базовая пенсия договора с нашим запасом 5&nbsp;% на то, что к началу выплат тариф пересчитают ниже, — и каждый год прибавляет объявленную ставку минус 0,25&nbsp;%. Объявленная ставка для выплачиваемых пенсий: 2015 — 3,6&nbsp;%, 2016 — 3,1&nbsp;%, 2017 — 2,85&nbsp;%, 2018–2019 — 2,6&nbsp;%, 2020–2023 — 2,35&nbsp;%, 2024 — 3&nbsp;%, 2025–2026 — 3,2&nbsp;%; в среднем 2,8&nbsp;%. Сами вложения страховщика приносили в 2015–2025 годах в среднем 3&nbsp;% в год (Nettoverzinsung). При ставке 2,8&nbsp;% выплата растёт на 2,55&nbsp;% в год — на 0,55&nbsp;% быстрее цен. С 67&nbsp;лет пенсию получают в среднем около 21&nbsp;года; в середине этого срока, через 10&nbsp;лет, выплата в сегодняшних деньгах — 2,77&nbsp;% × 1,0055<sup>10</sup> ≈ 2,93&nbsp;% капитала, а при ставке 3&nbsp;% — 2,77&nbsp;% × 1,0075<sup>10</sup> ≈ 2,98&nbsp;%. Округляем до 3&nbsp;%.',
       '<b>Комиссия со взноса у Нюрнбергера.</b> Регулярный взнос — 4,5&nbsp;%, а пока по договору списываются расходы на заключение и сбыт (A+V, до 03.2030) — ещё 19,4&nbsp;%, итого 23,9&nbsp;%. С 2031 года, первого полного года без A+V, остаются 4,5&nbsp;%. Дополнительный взнос (Zuzahlung) — 7&nbsp;%.',
     ]),
-    foot: 'Версия 3.3 от 07.12.2026. Всё считается в браузере, числа запоминаются в этом браузере. Это арифметика по заданным числам, а не инвестиционный совет.',
+    foot: 'Версия 3.4 от 07.12.2026. Всё считается в браузере, числа запоминаются в этом браузере. Это арифметика по заданным числам, а не инвестиционный совет.',
     // An instrument's card, the status lines
     fields: {own: 'Свои деньги в месяц, €', refund: 'Возврат налога со взноса, %', fee: 'Комиссия со взноса, %',
              yearlyFee: 'Комиссия в год, % капитала', withdrawal: 'Изъятие в год, % капитала', tax: 'Ставка налога, %'},
@@ -589,18 +593,25 @@ const TEXT = (() => {
     bothTax: a => `С этой пенсией облагаемый доход ${a.calc} = ${a.income}, с округлением вниз — ${a.zve}. Налог с ${a.zone}. ${a.soli}`,
     incomeTotal: a => `${a.st} Налог на эту пенсию: ${a.calc} = ${a.year} в год; ${a.share} = ${a.rate}. В месяц ${a.month}.`,
     hShare: 'Какая часть изъятия — прибыль', shareWord: 'доля',
-    shareWhat: a => `${a.st} В среднем за 30${NB}лет выплат прибыль — <b>${a.share}</b> изъятия, и налог берут только с неё.`,
-    shareRule: n => `По закону первыми продаются самые старые паи (§${NB}20 Abs.${NB}4 Satz${NB}7 EStG), то есть купленные на первые взносы; к началу выплат они лежат ${ruYrs(n)}. `
-      + `Прибыль пая — цена продажи минус цена покупки и минус авансовые суммы (Vorabpauschale), налог с которых уже заплачен по ходу (§${NB}19 InvStG). `
-      + 'Поэтому доля прибыли зависит только от того, сколько лет пай лежит:',
-    shareLegend: a => [`${a.T} — сколько лет лежат продаваемые паи: ${a.held}; почему «+${a.later}» — ниже;`,
-      `${a.r} — рост фонда в год вместе с инфляцией (налог берут с прибыли в евро года продажи): ${a.growth};`,
-      `${a.v} — авансовая сумма за год как доля цены на начало года, 70${NB}% базовой ставки: ${a.deemed}.`],
-    shareHeld: a => 'Потом продаются паи, которые лежат ещё дольше: старые паи выросли сильнее всех, и на изъятие их уходит немного. '
-      + `Доля растёт, но не выше ${a.limit}: часть роста каждый год уже обложена авансом. `
-      + `На все годы берём одну долю — среднюю за 30${NB}лет; её даёт пай, который лежит на ${ruYrs(a.later)} дольше самых старых к началу выплат. `
-      + `Это «+${a.later}» — итог расчёта по каждому месячному взносу отдельно: при росте рынка 3–6${NB}% сверх инфляции, 5–37 годах взносов, `
-      + `начале выплат через 20–37${NB}лет и изъятии 3–4${NB}% в год формула отличается от него не больше чем на 2,5 пункта.`,
+    shareWhat: a => `${a.st} В среднем за 30${NB}лет выплат прибыль${NB}— <b>${a.share}</b> изъятия, и налог берут только с неё. `
+      + `Откуда это число${NB}— по шагам, на примере одного пая фонда, купленного за 1${NB}€.`,
+    shareSteps: a => [
+      `<b>Какие паи продаются.</b> По закону первыми продаются самые старые паи (§${NB}20 Abs.${NB}4 Satz${NB}7 EStG)${NB}— купленные на первые взносы. `
+        + `К началу выплат они лежат ${ruYrs(a.start)}, а паи, проданные позже,${NB}— дольше. `
+        + `Для расчёта берём пай, который пролежал ${a.T}${NB}=${NB}${a.start}${NB}+${NB}${a.later}${NB}=${NB}${ruYrs(a.held)}; почему +${a.later}${NB}— в последнем пункте.`,
+      `<b>Сколько в цене пая${NB}— рост.</b> Вместе с инфляцией фонд растёт на ${a.r} = ${a.growth} в год. Пай, купленный за 1${NB}€, через ${ruYrs(a.held)} стоит ${a.pow} = ${a.price}. `
+        + `Из них 1${NB}€${NB}— вложенные деньги, остальное${NB}— рост: 1 − 1 ÷ ${a.priceN} = ${a.grown} цены.`,
+      `<b>Часть роста уже обложена.</b> Каждый год налог заранее берут с авансовой суммы (Vorabpauschale): ${a.v} = ${a.deemed} цены пая на начало года. `
+        + `А вырастает пай за год на ${a.rate} той же цены. Выходит, каждый год авансом обложено ${a.pre} роста${NB}— и за все годы тоже ${a.preShare}. `
+        + `При продаже эти суммы вычитают из прибыли, чтобы не брать налог дважды (§${NB}19 InvStG). Облагается остальное: ${a.rest} роста.`,
+      `<b>Вместе.</b> Облагается ${a.limit} роста, а рост${NB}— ${a.grown} цены. Значит, прибыль${NB}— ${a.limit} × ${a.grown} = <b>${a.share}</b> цены пая. `
+        + `Изъятие${NB}— это продажа паёв, поэтому и в изъятии прибыль${NB}— ${a.share}. В общем виде это формула:${a.fm}${a.T}, ${a.r} и ${a.v}${NB}— из пунктов выше.`,
+      `<b>Почему +${a.later}.</b> Чем дольше лежит пай, тем больше в его цене прибыли. В первый год выплат продаются паи, которые лежат ${ruYrs(a.start)}: `
+        + `по формуле прибыль в их цене${NB}— ${a.first}. Потом продаются всё дольше лежавшие паи, и доля растёт, но выше ${a.limit} не бывает. `
+        + `На все 30${NB}лет берём одну долю${NB}— среднюю; её и даёт формула с ${a.T}${NB}=${NB}${a.start}${NB}+${NB}${a.later}. `
+        + `Число ${a.later} не выведено, а подобрано по точному расчёту, где каждый месячный взнос${NB}— отдельная покупка паёв и продаются всегда самые старые: `
+        + `при росте рынка 3–6${NB}% сверх инфляции, 5–37 годах взносов, начале выплат через 20–37${NB}лет и изъятии 3–4${NB}% в год `
+        + 'формула отличается от него не больше чем на 2,5 пункта.'],
     shareNone: a => `${a.st} Прибыли в изъятии нет. Рост фонда вместе с инфляцией — ${a.growth} в год, не больше авансовой суммы ${a.deemed}, `
       + `а авансовая сумма не бывает больше роста за год (§${NB}18 InvStG): налог со всего роста уже взят по ходу.`,
     shareLoss: a => `${a.st} Прибыли в изъятии нет: вместе с инфляцией фонд не растёт (${a.growth} в год), и паи продаются не дороже, чем куплены.`,
@@ -668,7 +679,7 @@ const TEXT = (() => {
       '<b>Compound growth.</b> Each month the capital grows by i, then the contribution V comes in. After n years the capital is <code>V × ((1 + g)^n − 1) ÷ i</code>. If withdrawals start later than contributions stop, the capital keeps growing without contributions: <code>× (1 + g)^(years of waiting)</code>.',
       '<b>The pension.</b> Each year a set percentage of the capital at the start of payouts is withdrawn (or, with the Nürnberger contract, paid out), one twelfth of it each month: <code>capital × withdrawal ÷ 12</code>. The amount stays the same every year in today’s money. Tax is then deducted from it.',
       '<b>Taxed as a pension</b> (the Rürup pension, also called Basisrente). The pension is taxed together with the state pension at income tax rates, and its tax is the difference: <code>tax(state pension + this pension) − tax(state pension)</code>. Health and long-term care contributions are deducted from income, along with standard allowances of €102 for the costs of receiving a pension and €36 for special expenses. Both pensions are taxed in full, as pensions starting in 2058 or later will be.',
-      '<b>Taxed on the gain</b> (ETF). Only the gain in each withdrawal is taxed (for an equity fund, only 70% of it), and the first €1,000 of gains a year is tax-free: <code>(withdrawal × gain share × 70% − €1,000) × 26.375%</code>. The gain share is one figure for every year, the average over 30 years of withdrawals: <code>share = (1 − v ÷ r) × (1 − 1 ÷ (1 + r)^T)</code>, where r is the fund’s growth including inflation, v the advance lump sum (Vorabpauschale) for a year, 70% of the base rate, and T the years until payouts plus 10; the details are in the ETF’s “How it’s calculated”. If the tax at income tax rates, together with the state pension, comes out lower, the tax office charges that instead when you claim it in your tax return (Günstigerprüfung).',
+      '<b>Taxed on the gain</b> (ETF). Only the gain in each withdrawal is taxed (for an equity fund, only 70% of it), and the first €1,000 of gains a year is tax-free: <code>(withdrawal × gain share × 70% − €1,000) × 26.375%</code>. The gain share is one figure for every year, the average over 30 years of withdrawals: <code>share = (1 − v ÷ r) × (1 − 1 ÷ (1 + r)^T)</code>, where r is the fund’s growth including inflation, v the advance lump sum (Vorabpauschale) for a year, 70% of the base rate, and T the years until payouts plus 10. The second bracket is the part of a unit’s price that is growth, the first the part of the growth not yet taxed in advance.<span data-share-ref> <button type="button" class="lnk" data-share>Where this formula comes from, step by step</button>.</span> If the tax at income tax rates, together with the state pension, comes out lower, the tax office charges that instead when you claim it in your tax return (Günstigerprüfung).',
       '<b>Taxed at your own rate.</b> The tax is a set share of the pension: <code>tax = pension × rate</code>.',
     ]),
     hDefaults: 'Where the default numbers come from',
@@ -682,7 +693,7 @@ const TEXT = (() => {
       '<b>The Nürnberger payout: 3%.</b> This is the contract’s rising (dynamic) pension option. It starts at 2.77% of capital a year (the contract’s base pension at today’s rates, less our 5% margin in case the rates are set lower when payouts start) and rises each year by the declared rate minus 0.25%. The declared rate for pensions in payment was 3.6% in 2015, 3.1% in 2016, 2.85% in 2017, 2.6% in 2018–2019, 2.35% in 2020–2023, 3% in 2024 and 3.2% in 2025–2026: 2.8% on average. The insurer’s own investments earned 3% a year on average in 2015–2025 (Nettoverzinsung). At 2.8% the payout rises by 2.55% a year, 0.55% faster than prices. From 67, a pension is paid for about 21 years on average; halfway through, after 10 years, the payout in today’s money is 2.77% × 1.0055<sup>10</sup> ≈ 2.93% of capital, or 2.77% × 1.0075<sup>10</sup> ≈ 2.98% at a rate of 3%. Rounded, that is 3%.',
       '<b>Fee on Nürnberger contributions.</b> 4.5% on the regular contribution, plus another 19.4% while the acquisition and distribution costs (A+V) are being charged, until March 2030: 23.9% in all. From 2031, the first full year without A+V, 4.5% remains. On the top-up (Zuzahlung), 7%.',
     ]),
-    foot: 'Version 3.3, 7 December 2026. Everything is calculated in your browser, which also stores the numbers you enter. This is arithmetic on those numbers, not investment advice.',
+    foot: 'Version 3.4, 7 December 2026. Everything is calculated in your browser, which also stores the numbers you enter. This is arithmetic on those numbers, not investment advice.',
     fields: {own: 'Your own money, € a month', refund: 'Tax refund on contributions, %', fee: 'Fee on contributions, %',
              yearlyFee: 'Yearly fee, % of capital', withdrawal: 'Yearly payout, % of capital', tax: 'Tax rate on the payout, %'},
     modes: {income: 'As pension income', gain: 'As an ETF withdrawal', manual: 'At your own rate'},
@@ -779,18 +790,25 @@ const TEXT = (() => {
     bothTax: a => `<b>With this pension.</b> The taxable income is ${a.calc} = ${a.income}, or ${a.zve} in whole euros. Tax on ${a.zone}. ${a.soli}`,
     incomeTotal: a => `${a.st} Tax on this pension: ${a.calc} = ${a.year} a year, which is ${a.share} = ${a.rate} of the pension, or ${a.month} a month.`,
     hShare: 'How much of each withdrawal is gain', shareWord: 'share',
-    shareWhat: a => `${a.st} Averaged over 30 years of withdrawals, <b>${a.share}</b> of each withdrawal is gain, and only the gain is taxed.`,
-    shareRule: n => `By law the oldest units are sold first (§${NB}20 Abs.${NB}4 Satz${NB}7 EStG), that is, those bought with the first contributions; when payouts start they have been held for ${enYrs(n)}. `
-      + `A unit’s gain is its sale price minus its purchase price and minus the advance lump sums (Vorabpauschale) already taxed along the way (§${NB}19 InvStG). `
-      + 'So the gain share depends only on how long a unit has been held:',
-    shareLegend: a => [`${a.T} — how many years the units sold have been held: ${a.held}; why “+${a.later}” is explained below;`,
-      `${a.r} — the fund’s yearly growth including inflation (the gain is taxed in euros of the year of sale): ${a.growth};`,
-      `${a.v} — a year’s advance lump sum as a share of the price at the start of the year, 70% of the base rate: ${a.deemed}.`],
-    shareHeld: a => 'Later sales take units held even longer: the oldest units have grown the most, so a withdrawal needs only a few of them. '
-      + `The share rises, but never above ${a.limit}: part of the growth has already been taxed in advance each year. `
-      + `One share is used for every year, the 30-year average; it is the share of a unit held ${enYrs(a.later)} longer than the oldest ones when payouts start. `
-      + `The “+${a.later}” comes from a calculation for each monthly contribution separately: with market growth of 3–6% above inflation, 5–37 years of contributions, `
-      + 'payouts starting in 20–37 years and withdrawals of 3–4% a year, the formula is never more than 2.5 percentage points off.',
+    shareWhat: a => `${a.st} Averaged over 30 years of withdrawals, <b>${a.share}</b> of each withdrawal is gain, and only the gain is taxed. `
+      + 'Here is where that figure comes from, step by step, using one fund unit bought for €1.',
+    shareSteps: a => [
+      `<b>Which units are sold.</b> By law the oldest units are sold first (§${NB}20 Abs.${NB}4 Satz${NB}7 EStG): those bought with the first contributions. `
+        + `When payouts start they have been held for ${enYrs(a.start)}, and units sold later have been held longer. `
+        + `The calculation takes a unit held for ${a.T}${NB}=${NB}${a.start}${NB}+${NB}${a.later}${NB}=${NB}${enYrs(a.held)}; the last step explains why +${a.later}.`,
+      `<b>How much of a unit’s price is growth.</b> Including inflation the fund grows by ${a.r} = ${a.growth} a year. A unit bought for €1 is worth ${a.pow} = ${a.price} after ${enYrs(a.held)}. `
+        + `€1 of that is the money paid in and the rest is growth: 1 − 1 ÷ ${a.priceN} = ${a.grown} of the price.`,
+      `<b>Part of the growth has already been taxed.</b> Every year tax is charged in advance on the advance lump sum (Vorabpauschale): ${a.v} = ${a.deemed} of the unit’s price at the start of the year. `
+        + `In that year the unit grows by ${a.rate} of the same price. So each year ${a.pre} of the growth is taxed in advance, which makes ${a.preShare} of all the growth too. `
+        + `On sale these sums are deducted from the gain so that tax is not charged twice (§${NB}19 InvStG). The rest is taxed: ${a.rest} of the growth.`,
+      `<b>Together.</b> ${a.limit} of the growth is taxed, and the growth is ${a.grown} of the price. So the gain is ${a.limit} × ${a.grown} = <b>${a.share}</b> of the unit’s price. `
+        + `A withdrawal is a sale of units, so ${a.share} of the withdrawal is gain too. In general this is the formula:${a.fm}${a.T}, ${a.r} and ${a.v} are from the steps above.`,
+      `<b>Why +${a.later}.</b> The longer a unit is held, the more of its price is gain. In the first year of payouts the units sold have been held for ${enYrs(a.start)}: `
+        + `by the formula ${a.first} of their price is gain. After that, units held longer and longer are sold, and the share rises, but never above ${a.limit}. `
+        + `One share is used for all 30 years, the average, and the formula gives it with ${a.T}${NB}=${NB}${a.start}${NB}+${NB}${a.later}. `
+        + `The ${a.later} is not derived but fitted to an exact calculation in which every monthly contribution buys its own units and the oldest units are always sold first: `
+        + 'with market growth of 3–6% above inflation, 5–37 years of contributions, payouts starting in 20–37 years and withdrawals of 3–4% a year, '
+        + 'the formula is never more than 2.5 percentage points off.'],
     shareNone: a => `${a.st} No part of the withdrawal is gain. The fund’s growth including inflation, ${a.growth} a year, is no more than the advance lump sum of ${a.deemed}, `
       + `and the advance lump sum can never exceed the year’s growth (§${NB}18 InvStG): tax on all of the growth has already been paid along the way.`,
     shareLoss: a => `${a.st} No part of the withdrawal is gain: including inflation the fund does not grow (${a.growth} a year), so units sell for no more than they cost.`,
@@ -857,7 +875,7 @@ const TEXT = (() => {
       '<b>Zinseszins.</b> Jeden Monat wächst das Kapital um i, dann kommt der Beitrag V hinzu. Nach n Jahren beträgt das Kapital <code>V × ((1 + g)^n − 1) ÷ i</code>. Beginnt die Entnahme später, als die Beiträge enden, wächst das Kapital ohne Beiträge weiter: <code>× (1 + g)^(Wartejahre)</code>.',
       '<b>Die Rente.</b> Jedes Jahr wird der angegebene Prozentsatz des Kapitals bei Auszahlungsbeginn entnommen (bei der Nürnberger: ausgezahlt), jeden Monat ein Zwölftel davon: <code>Kapital × Entnahme ÷ 12</code>. Der Betrag bleibt in heutigem Geld jedes Jahr gleich. Davon geht die Steuer ab.',
       '<b>Steuer wie auf eine Rente</b> (Basisrente, auch Rürup-Rente). Die Rente wird zusammen mit der gesetzlichen Rente nach Tarif besteuert, ihre Steuer ist die Differenz: <code>Steuer(gesetzliche Rente + diese Rente) − Steuer(gesetzliche Rente)</code>. Vom Einkommen gehen die Beiträge zur Kranken- und Pflegeversicherung ab, der Werbungskosten-Pauschbetrag von 102&nbsp;€ und der Sonderausgaben-Pauschbetrag von 36&nbsp;€. Beide Renten werden voll besteuert (Besteuerungsanteil 100&nbsp;%), wie bei einem Rentenbeginn ab 2058.',
-      '<b>Steuer auf den Gewinn</b> (ETF). Bei einer Entnahme ist nur der Gewinn steuerpflichtig, bei einem Aktienfonds davon 70&nbsp;% (Teilfreistellung), und die ersten 1.000&nbsp;€ Gewinn im Jahr bleiben steuerfrei (Sparer-Pauschbetrag). Darauf fallen 25&nbsp;% Abgeltungsteuer und der Solidaritätszuschlag an, zusammen 26,375&nbsp;%: <code>(Entnahme × Gewinnanteil × 70&nbsp;% − 1.000&nbsp;€) × 26,375&nbsp;%</code>. Der Gewinnanteil ist für alle Jahre derselbe, der Durchschnitt über 30&nbsp;Jahre Entnahme: <code>Gewinnanteil = (1 − v ÷ r) × (1 − 1 ÷ (1 + r)^T)</code>, mit r dem Wachstum des Fonds einschließlich Inflation, v der Vorabpauschale eines Jahres (70&nbsp;% des Basiszinses) und T den Jahren bis zur Auszahlung plus 10; die Einzelheiten stehen im Rechenweg des ETF. Ist die Steuer nach Tarif zusammen mit der gesetzlichen Rente niedriger, gilt auf Antrag der Tarif (Günstigerprüfung).',
+      '<b>Steuer auf den Gewinn</b> (ETF). Bei einer Entnahme ist nur der Gewinn steuerpflichtig, bei einem Aktienfonds davon 70&nbsp;% (Teilfreistellung), und die ersten 1.000&nbsp;€ Gewinn im Jahr bleiben steuerfrei (Sparer-Pauschbetrag). Darauf fallen 25&nbsp;% Abgeltungsteuer und der Solidaritätszuschlag an, zusammen 26,375&nbsp;%: <code>(Entnahme × Gewinnanteil × 70&nbsp;% − 1.000&nbsp;€) × 26,375&nbsp;%</code>. Der Gewinnanteil ist für alle Jahre derselbe, der Durchschnitt über 30&nbsp;Jahre Entnahme: <code>Gewinnanteil = (1 − v ÷ r) × (1 − 1 ÷ (1 + r)^T)</code>, mit r dem Wachstum des Fonds einschließlich Inflation, v der Vorabpauschale eines Jahres (70&nbsp;% des Basiszinses) und T den Jahren bis zur Auszahlung plus 10. Die zweite Klammer ist der Teil des Preises, der Wachstum ist, die erste der Teil des Wachstums, der noch nicht vorab versteuert ist.<span data-share-ref> <button type="button" class="lnk" data-share>Woher die Formel kommt, Schritt für Schritt</button>.</span> Ist die Steuer nach Tarif zusammen mit der gesetzlichen Rente niedriger, gilt auf Antrag der Tarif (Günstigerprüfung).',
       '<b>Eigener Steuersatz.</b> Die Steuer ist ein fester Anteil der Rente: <code>Steuer = Rente × Steuersatz</code>.',
     ]),
     hDefaults: 'Woher die Standardwerte stammen',
@@ -871,7 +889,7 @@ const TEXT = (() => {
       '<b>Auszahlung der Nürnberger: 3&nbsp;%.</b> Angesetzt ist die dynamische Rentenform des Vertrags. Sie beginnt mit 2,77&nbsp;% des Kapitals im Jahr (die Rente nach den heutigen Rechnungsgrundlagen des Vertrags, mit unserem Abschlag von 5&nbsp;%, falls diese bei Rentenbeginn ungünstiger festgelegt werden) und steigt jedes Jahr um die deklarierte Verzinsung minus 0,25&nbsp;%. Die deklarierte Gesamtverzinsung für laufende Renten: 2015 3,6&nbsp;%, 2016 3,1&nbsp;%, 2017 2,85&nbsp;%, 2018–2019 2,6&nbsp;%, 2020–2023 2,35&nbsp;%, 2024 3&nbsp;%, 2025–2026 3,2&nbsp;%; im Durchschnitt 2,8&nbsp;%. Die Kapitalanlagen des Versicherers selbst erzielten 2015–2025 im Durchschnitt 3&nbsp;% im Jahr (Nettoverzinsung). Bei 2,8&nbsp;% steigt die Auszahlung um 2,55&nbsp;% im Jahr, 0,55&nbsp;% schneller als die Preise. Ab 67 wird eine Rente im Durchschnitt etwa 21&nbsp;Jahre lang gezahlt; in der Mitte, nach 10&nbsp;Jahren, beträgt die Auszahlung in heutigem Geld 2,77&nbsp;% × 1,0055<sup>10</sup> ≈ 2,93&nbsp;% des Kapitals, bei 3&nbsp;% Verzinsung 2,77&nbsp;% × 1,0075<sup>10</sup> ≈ 2,98&nbsp;%. Gerundet: 3&nbsp;%.',
       '<b>Kosten auf die Beiträge bei der Nürnberger.</b> Auf den laufenden Beitrag 4,5&nbsp;%, dazu bis 03/2030 weitere 19,4&nbsp;% Abschluss- und Vertriebskosten (A+V), zusammen 23,9&nbsp;%. Ab 2031, dem ersten vollen Jahr ohne A+V, bleiben 4,5&nbsp;%. Auf Zuzahlungen 7&nbsp;%.',
     ]),
-    foot: 'Version 3.3 vom 07.12.2026. Alles wird im Browser berechnet, die Zahlen werden in diesem Browser gespeichert. Die Seite rechnet nur mit den eingegebenen Zahlen und ist keine Anlageberatung.',
+    foot: 'Version 3.4 vom 07.12.2026. Alles wird im Browser berechnet, die Zahlen werden in diesem Browser gespeichert. Die Seite rechnet nur mit den eingegebenen Zahlen und ist keine Anlageberatung.',
     fields: {own: 'Eigenes Geld im Monat, €', refund: 'Steuererstattung, % des Beitrags', fee: 'Kosten, % des Beitrags',
              yearlyFee: 'Laufende Kosten im Jahr, % des Kapitals', withdrawal: 'Entnahme im Jahr, % des Kapitals',
              tax: 'Steuersatz auf die Auszahlung, %'},
@@ -970,18 +988,25 @@ const TEXT = (() => {
     bothTax: a => `<b>Mit dieser Rente.</b> Das zu versteuernde Einkommen beträgt ${a.calc} = ${a.income}, auf volle Euro abgerundet ${a.zve}. Steuer auf ${a.zone}. ${a.soli}`,
     incomeTotal: a => `${a.st} Steuer auf diese Rente: ${a.calc} = ${a.year} im Jahr; ${a.share} = ${a.rate}. Im Monat ${a.month}.`,
     hShare: 'Welcher Teil der Entnahme Gewinn ist', shareWord: 'Gewinnanteil',
-    shareWhat: a => `${a.st} Im Durchschnitt über 30${NB}Jahre Entnahme sind <b>${a.share}</b> jeder Entnahme Gewinn, und nur der Gewinn wird besteuert.`,
-    shareRule: n => `Nach dem Gesetz gelten die zuerst gekauften Fondsanteile als zuerst verkauft (§${NB}20 Abs.${NB}4 Satz${NB}7 EStG), also die aus den ersten Beiträgen; bei Auszahlungsbeginn wurden sie ${deYrs(n)} lang gehalten. `
-      + `Der Gewinn eines Fondsanteils ist sein Verkaufspreis minus Kaufpreis und minus die Vorabpauschalen, die schon unterwegs versteuert wurden (§${NB}19 InvStG). `
-      + 'Deshalb hängt der Gewinnanteil nur davon ab, wie lange ein Fondsanteil gehalten wurde:',
-    shareLegend: a => [`${a.T} – wie viele Jahre die verkauften Fondsanteile gehalten wurden: ${a.held}; warum „+${a.later}“, steht unten;`,
-      `${a.r} – das Wachstum des Fonds im Jahr einschließlich Inflation (besteuert wird der Gewinn in Euro des Verkaufsjahres): ${a.growth};`,
-      `${a.v} – die Vorabpauschale eines Jahres als Anteil am Preis zu Jahresbeginn, 70${NB}% des Basiszinses: ${a.deemed}.`],
-    shareHeld: a => 'Danach werden Fondsanteile verkauft, die noch länger gehalten wurden: Die ältesten sind am stärksten gewachsen, für eine Entnahme braucht man nur wenige davon. '
-      + `Der Gewinnanteil steigt, aber nie über ${a.limit}: Ein Teil des Wachstums ist jedes Jahr schon vorab versteuert. `
-      + `Für alle Jahre gilt ein Gewinnanteil, der Durchschnitt über 30${NB}Jahre; ihn hat ein Fondsanteil, der ${deYrs(a.later)} länger gehalten wurde als die ältesten bei Auszahlungsbeginn. `
-      + `Das „+${a.later}“ stammt aus einer Rechnung für jeden Monatsbeitrag einzeln: Bei einer Marktrendite von 3–6${NB}% über der Inflation, 5–37 Beitragsjahren, `
-      + `Auszahlungsbeginn in 20–37 Jahren und Entnahmen von 3–4${NB}% im Jahr weicht die Formel höchstens 2,5 Prozentpunkte davon ab.`,
+    shareWhat: a => `${a.st} Im Durchschnitt über 30${NB}Jahre Entnahme sind <b>${a.share}</b> jeder Entnahme Gewinn, und nur der Gewinn wird besteuert. `
+      + `Woher diese Zahl kommt, Schritt für Schritt am Beispiel eines Fondsanteils, der 1${NB}€ gekostet hat.`,
+    shareSteps: a => [
+      `<b>Welche Fondsanteile verkauft werden.</b> Nach dem Gesetz gelten die zuerst gekauften Fondsanteile als zuerst verkauft (§${NB}20 Abs.${NB}4 Satz${NB}7 EStG), also die aus den ersten Beiträgen. `
+        + `Bei Auszahlungsbeginn wurden sie ${deYrs(a.start)} lang gehalten, später verkaufte Fondsanteile länger. `
+        + `Gerechnet wird mit einem Fondsanteil, der ${a.T}${NB}=${NB}${a.start}${NB}+${NB}${a.later}${NB}=${NB}${deYrs(a.held)} lang gehalten wurde; warum +${a.later}, steht im letzten Schritt.`,
+      `<b>Wie viel vom Preis Wachstum ist.</b> Einschließlich Inflation wächst der Fonds um ${a.r} = ${a.growth} im Jahr. Ein Fondsanteil, der 1${NB}€ gekostet hat, ist nach ${a.held}${NB}Jahren ${a.pow} = ${a.price} wert. `
+        + `1${NB}€ davon ist eingezahltes Geld, der Rest Wachstum: 1 − 1 ÷ ${a.priceN} = ${a.grown} des Preises.`,
+      `<b>Ein Teil des Wachstums ist schon versteuert.</b> Schon während des Haltens wird jedes Jahr die Vorabpauschale versteuert: ${a.v} = ${a.deemed} des Preises zu Jahresbeginn. `
+        + `Im selben Jahr wächst der Fondsanteil um ${a.rate} dieses Preises. Also sind jedes Jahr ${a.pre} des Wachstums vorab versteuert, und damit ${a.preShare} des ganzen Wachstums. `
+        + `Beim Verkauf werden diese Beträge vom Gewinn abgezogen, damit nicht doppelt besteuert wird (§${NB}19 InvStG). Versteuert wird der Rest: ${a.rest} des Wachstums.`,
+      `<b>Zusammen.</b> Versteuert werden ${a.limit} des Wachstums, und das Wachstum macht ${a.grown} des Preises aus. Der Gewinn beträgt also ${a.limit} × ${a.grown} = <b>${a.share}</b> des Preises. `
+        + `Eine Entnahme ist ein Verkauf von Fondsanteilen, also sind auch ${a.share} der Entnahme Gewinn. Allgemein ist das die Formel:${a.fm}${a.T}, ${a.r} und ${a.v} stammen aus den Schritten oben.`,
+      `<b>Warum +${a.later}.</b> Je länger ein Fondsanteil gehalten wird, desto mehr von seinem Preis ist Gewinn. Im ersten Jahr der Auszahlung werden Fondsanteile verkauft, die ${deYrs(a.start)} lang gehalten wurden: `
+        + `Nach der Formel sind ${a.first} ihres Preises Gewinn. Danach werden immer länger gehaltene Fondsanteile verkauft, und der Gewinnanteil steigt, aber nie über ${a.limit}. `
+        + `Für alle 30${NB}Jahre gilt ein Gewinnanteil, der Durchschnitt, und den liefert die Formel mit ${a.T}${NB}=${NB}${a.start}${NB}+${NB}${a.later}. `
+        + `Die ${a.later} ist nicht hergeleitet, sondern an eine genaue Rechnung angepasst, in der jeder Monatsbeitrag eigene Fondsanteile kauft und immer die ältesten zuerst verkauft werden: `
+        + `Bei einer Marktrendite von 3–6${NB}% über der Inflation, 5–37 Beitragsjahren, Auszahlungsbeginn in 20–37 Jahren und Entnahmen von 3–4${NB}% im Jahr `
+        + 'weicht die Formel höchstens 2,5 Prozentpunkte davon ab.'],
     shareNone: a => `${a.st} Kein Teil der Entnahme ist Gewinn. Das Wachstum des Fonds einschließlich Inflation, ${a.growth} im Jahr, ist nicht größer als die Vorabpauschale von ${a.deemed}, `
       + `und die Vorabpauschale ist nie größer als der Wertzuwachs des Jahres (§${NB}18 InvStG): Das ganze Wachstum ist schon unterwegs versteuert.`,
     shareLoss: a => `${a.st} Kein Teil der Entnahme ist Gewinn: Einschließlich Inflation wächst der Fonds nicht (${a.growth} im Jahr), die Fondsanteile werden also nicht teurer verkauft, als sie gekauft wurden.`,
@@ -1186,23 +1211,24 @@ const EXPLAIN = code => {
       + `<p>${t.incomeTotal({st: st(), calc: `${n2(c.total)} − ${n2(a.total)}`, year: eur2(r.taxYear),
                              share: `${n2(r.taxYear)} ÷ ${n2(r.yearly)}`, rate: pc2(r.rate), month: eur2(r.tax)})}</p>`;
   };
-  // A fund's gain share, one for every year of withdrawals: what it is, its formula in MathML, what the letters are,
-  // the numbers, and where the years it takes come from. Advance sums as large as the growth, or no growth, leave none.
+  // A fund's gain share, one for every year of withdrawals, worked out in five parts on one unit bought for a euro: which
+  // units are sold, how much of their price is growth, how much of the growth was taxed in advance, the two together
+  // as the formula in MathML, and where its years come from. Advance sums as large as the growth, or no growth, leave none.
   const paren = (...x) => mrow(mo('('), ...x, mo(')')), frac = (a, b) => `<mfrac>${a}${b}</mfrac>`;
   const SHARE_FM = formula(`<mtext>${t.shareWord}</mtext>`, mo('='), paren(mn(1), mo('−'), frac(mi('v'), mi('r'))), mo('×'),
                            paren(mn(1), mo('−'), frac(mn(1), mpow(paren(mn(1), mo('+'), mi('r')), mi('T')))));
   const shareHow = (s, st) => {
-    const F = M.FUND, gs = M.gainShare(s), i = x => `<i>${x}</i>`;
+    const F = M.FUND, gs = M.gainShare(s), i = x => `<i>${x}</i>`, head = `<h3 class="sh">${t.hShare}</h3>`;
     const growth = `${pc(s.market)} + ${pc(F.inflation)} = ${pcg(gs.r)}`, deemed = `${pc(F.deemed)} × ${pc(F.basiszins)} = ${pcg(gs.v)}`;
-    if (!(gs.r > 0)) return `<h3>${t.hShare}</h3><p>${t.shareLoss({st: st(), growth})}</p>`;
-    if (!(gs.limit > 0)) return `<h3>${t.hShare}</h3><p>${t.shareNone({st: st(), growth, deemed})}</p>`;
-    const calc = `(1 − ${pcg(gs.v)} ÷ ${pcg(gs.r)}) × (1 − 1 ÷ ${fmt(1 + gs.r, 2, 6)}<sup>${gs.held}</sup>)`
-      + ` = ${fmt(gs.limit, 2, 4)} × ${fmt(1 - 1 / gs.grown, 4)}`;
-    return `<h3>${t.hShare}</h3><p>${t.shareWhat({st: st(), share: pc2(gs.share)})}</p><p>${t.shareRule(s.start)}</p>${SHARE_FM}`
-      + '<ul class="lg">' + t.shareLegend({T: i('T'), r: i('r'), v: i('v'), later: F.later, held: [s.start, '+', F.later, '=', gs.held].join(NB),
-                                           growth, deemed}).map(x => `<li>${x}</li>`).join('') + '</ul>'
-      + `<p>${calc} = <b>${pc2(gs.share)}</b>.</p>`
-      + `<p>${t.shareHeld({limit: `1 − ${i('v')}/${i('r')} = ${pc(gs.limit * 100)}`, later: F.later})}</p>`;
+    if (!(gs.r > 0)) return head + `<p>${t.shareLoss({st: st(), growth})}</p>`;
+    if (!(gs.limit > 0)) return head + `<p>${t.shareNone({st: st(), growth, deemed})}</p>`;
+    const lead = `<p>${t.shareWhat({st: st(), share: pc2(gs.share)})}</p>`;   // the step's number comes before its parts'
+    const pre = pc(100 * gs.v / gs.r), rest = pc(100 * gs.limit), grown = pc2(1 - 1 / gs.grown);
+    const parts = t.shareSteps({T: i('T'), r: i('r'), v: i('v'), start: s.start, later: F.later, held: gs.held, growth, deemed,
+                                rate: pcg(gs.r), pow: `${fmt(1 + gs.r, 2, 6)}<sup>${gs.held}</sup>`, price: eur2(gs.grown), priceN: n2(gs.grown),
+                                grown, pre: `${pcg(gs.v)} ÷ ${pcg(gs.r)} = ${pre}`, preShare: pre, rest: `1 − ${pre} = ${rest}`, limit: rest,
+                                share: pc2(gs.share), first: pc1(gs.limit * (1 - Math.pow(1 + gs.r, -s.start))), fm: SHARE_FM});
+    return head + lead + '<ol class="steps">' + parts.map((x, n) => `<li><b>${st.sub(n + 1)}</b> ${x}</li>`).join('') + '</ol>';
   };
   const gainHow = (s, b, r, st) => {
     const G = T.GAIN, free = r.partial - r.taxable, R = t.gainRows;
@@ -1238,6 +1264,7 @@ const EXPLAIN = code => {
   const instHow = (s, b, inst, r) => {
     let k = 0;
     const st = () => `<b>${++k}.</b>`;   // the steps are numbered in the order they are written
+    st.sub = n => `${k}.${n}.`;          // and a step's parts after it: 3.1., 3.2.
     return `<h3>${t.hCapital}</h3>` + growthHow(s, inst, r, st)
       + `<h3>${t.hGross}</h3><p>${t.grossLine({st: st(), calc: `${eur0(r.capital)} × ${pc(inst.withdrawal)} ÷ 12`, month: eur2(r.gross), year: eur2(r.yearly)})}</p>`
       + (inst.taxMode === 'income' ? incomeHow(s, b, r, st) : inst.taxMode === 'gain' ? gainHow(s, b, r, st) : manualHow(inst, r, st))
@@ -1542,6 +1569,8 @@ const update = () => {
   drawOpen();
   const max = Math.max(0, ...rows.map(x => (x.r ? x.r.net : 0)));
   $('#bars').innerHTML = rows.map(({it, inst, r}) => E.barHtml(it, inst, r, max)).join('');
+  const gain = S.list.some(it => it.v.taxMode === 'gain');   // the method's link to the steps needs a fund to open
+  for (const el of document.querySelectorAll('[data-share-ref]')) el.hidden = !gain;
   save();
 };
 const renderList = () => {
@@ -1668,11 +1697,20 @@ listEl.addEventListener('keydown', e => {
   st.focusV = Math.min(Math.max(0, st.focusV), st.geo.x1);
   showAt(fig, st.focusV);
 });
+// Opens an instrument's «How it's calculated» and brings it into view, or a heading in it, which then takes the focus.
+const reveal = (art, at) => {
+  art.querySelector('details.calc').open = true;
+  (at || art).scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+  if (at) { at.tabIndex = -1; at.focus({preventScroll: true}); }
+};
 $('#bars').addEventListener('click', e => {          // a bar's name opens its instrument's «How it's calculated»
   const btn = e.target.closest('button[data-go]'), art = btn && listEl.querySelector(`.inst[data-id="${btn.dataset.go}"]`);
-  if (!art) return;
-  art.querySelector('details.calc').open = true;
-  art.scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+  if (art) reveal(art);
+});
+$('#ml').addEventListener('click', e => {   // «Where this formula comes from»: the first fund taxed on its gain, at its steps
+  if (!e.target.closest('button[data-share]')) return;
+  const it = S.list.find(x => x.v.taxMode === 'gain'), art = it && listEl.querySelector(`.inst[data-id="${it.id}"]`);
+  if (art) reveal(art, art.querySelector('.hw .sh'));
 });
 for (const el of document.querySelectorAll('[data-s]')) el.addEventListener('input', () => { S.shared[el.dataset.s] = el.value; update(); });
 for (const el of MODES) el.addEventListener('change', () => { if (el.checked) { S.shared.mode = el.value; renderShared(); update(); } });

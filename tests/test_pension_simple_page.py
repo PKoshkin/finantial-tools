@@ -16,7 +16,8 @@ tariff where that is lower (a fund), or at a rate typed in. Four layers:
   numbers its own way, and every branch of the arithmetic written out reads in each of them (needs node); since 3.1
   it opens in English unless a language was picked with the switch;
 - since 3.3 a fund's gain share is not typed: a formula gives the average over 30 years of withdrawals of units sold
-  first in, first out, and a sum over every month's lot below checks it; the Nürnbergers pay 3 % of their capital.
+  first in, first out, and a sum over every month's lot below checks it; the Nürnbergers pay 3 % of their capital;
+- since 3.4 that share is written out in five parts on one unit bought for 1 €, and «Как считаем» links to them.
 """
 from __future__ import annotations
 
@@ -434,7 +435,8 @@ class TestTheTax:
         assert r["rate"] == 0.25 and math.isclose(r["tax"], r["gross"] * 0.25, rel_tol=1e-15)
 
 
-def fifo_shares(market: float, years: int, start: int, rate: float = 0.035, pay_years: int = 30) -> list[float]:
+def fifo_shares(market: float, years: int, start: int, rate: float = 0.035, pay_years: int = 30,
+                held: list[float] | None = None) -> list[float]:
     """The taxable share of each year's withdrawals, every month's contribution a lot, sold first in, first out.
 
     In nominal euros: 1 € of today's money a month (so growing with prices, 2 %), bought at each month's end into a
@@ -444,12 +446,14 @@ def fifo_shares(market: float, years: int, start: int, rate: float = 0.035, pay_
     from outside while saving and by selling units each January in retirement. Withdrawals: `rate` of the capital the
     payouts start with, raised with prices every year, sold in twelve parts. The same arithmetic as the analysis that
     found the page's rule (gain share 63.8 % in the first year of payouts, 67.1 % in the 30th, 65.5 % on average).
+    Given a list as `held`, it gets each payout year's average years held of the units sold for the withdrawals.
     """
     infl, basiszins, ter, tax = 0.02, 0.032, 0.0007, GAIN_RATE * (1 - EXEMPT)
     growth = (1 + market) * (1 + infl) * (1 - ter) - 1
     g, q = (1 + growth) ** (1 / 12) - 1, (1 + infl) ** (1 / 12)
     lots: list[list[float]] = []            # [units, basis, year, month], oldest first
     first, price, due = 0, 1.0, 0.0
+    ages: list[tuple[float, float]] = []    # this payout year's (euros, years held) of every lot sold
 
     def advance(year: int, p0: float) -> float:
         per_unit, total = min(0.7 * basiszins * p0, max(price - p0, 0.0)), 0.0
@@ -459,8 +463,9 @@ def fifo_shares(market: float, years: int, start: int, rate: float = 0.035, pay_
             total += deemed
         return total * tax                  # the tax due on it
 
-    def sell(amount: float, net: bool = False) -> float:
-        """Sell `amount` euros, or (net) enough that `amount` is left after the sale's own tax; return the gain."""
+    def sell(amount: float, net: bool = False, now: float | None = None) -> float:
+        """Sell `amount` euros, or (net) enough that `amount` is left after the sale's own tax; return the gain.
+        At `now` (years since the first contribution) it also notes how long each lot sold was held."""
         nonlocal first
         gain = 0.0
         while amount > 1e-12 and first < len(lots):
@@ -469,6 +474,8 @@ def fifo_shares(market: float, years: int, start: int, rate: float = 0.035, pay_
             keep = 1 - max(0.0, 1 - lot[1] / worth) * tax if net else 1.0
             take = min(amount / keep, worth)
             part = take / worth
+            if now is not None:
+                ages.append((take, now - (lot[2] - 1 + lot[3] / 12)))
             gain += take - lot[1] * part
             if part > 1 - 1e-12:
                 first += 1
@@ -488,14 +495,16 @@ def fifo_shares(market: float, years: int, start: int, rate: float = 0.035, pay_
         due = advance(year, p0)
     target, shares = rate * sum(lot[0] for lot in lots[first:]) * price, []
     for year in range(start + 1, start + pay_years + 1):
-        p0, gain = price, 0.0
+        p0, gain, ages = price, 0.0, []
         for month in range(12):
             price *= 1 + g
             if month == 0:
                 sell(due, net=True)
-            gain += sell(target / 12)
+            gain += sell(target / 12, now=year - 1 + (month + 1) / 12)
         due = advance(year, p0)
         shares.append(gain / target)
+        if held is not None:
+            held.append(sum(w * a for w, a in ages) / sum(w for w, _ in ages))
         target *= 1 + infl
     return shares
 
@@ -524,6 +533,19 @@ class TestTheGainShare:
         assert round(shares[0] * 100, 1) == 63.8 and round(shares[-1] * 100, 1) == 67.1 and round(mean * 100, 1) == 65.5
         assert shares == sorted(shares)                     # later sales take units held longer
         assert abs(gain_share(SHARED)["share"] - mean) < 0.004
+
+    def test_the_units_sold_are_held_longer_but_the_ten_years_are_fitted(self):
+        # At the defaults the queue reaches the lots of about the 16th year of contributions by the 30th year of payouts:
+        # the units sold were held 37 years at first and 51 at the end, about 7 years more on average, not 10. The
+        # other years make up for the formula pricing each unit's gain a little low (the year of a sale is never taxed in
+        # advance), so the page calls the 10 fitted to this calculation, not derived (3.4).
+        held: list[float] = []
+        shares = fifo_shares(0.05, 37, 37, held=held)
+        assert round(held[0]) == 37 and round(held[-1]) == 51 and held == sorted(held)
+        assert 6 < sum(held) / len(held) - 37 < 8
+        g = gain_share(SHARED)
+        unit = lambda years: g["limit"] * (1 - (1 + g["r"]) ** -years)
+        assert shares[0] > unit(held[0]) + 0.009 and shares[-1] > unit(held[-1]) + 0.009
 
     def test_ten_years_more_is_within_two_and_a_half_points(self):
         # What the page says: with the market 3–6 % above inflation, 5–37 years of contributions, payouts in 20–37 years
@@ -839,6 +861,62 @@ class TestTheText:
         # A rate typed in starts at the instrument's own: the ETF's flat tax on its gain share, the Nürnbergers' 40 %.
         assert round(100 * gain_share(SHARED)["share"] * (1 - EXEMPT) * GAIN_RATE, 1) == ETF["tax"]
 
+    def test_the_gain_share_is_worked_out_in_five_parts(self, page):
+        # Pavel, 07.12.2026: «Вообще не понятно откуда это берется … Либо надо разжевать сильнее, либо дать ссылку на
+        # объяснение». Both: five parts on one unit bought for 1 €, and a link to them from «Как считаем».
+        assert round(1.07 ** 47, 2) == 24.05 and round(100 * (1 - 1 / 1.07 ** 47), 2) == 95.84
+        assert math.isclose(0.0224 / 0.07, 0.32) and round(100 * 0.68 * (1 - 1.07 ** -37), 1) == 62.4
+        assert round(68 * 0.9584, 2) == 65.17
+        numbers = {
+            "ru": ["<i>T</i> = 37 + 10 = 47 лет", "<i>r</i> = 5 % + 2 % = 7 %", "1,07<sup>47</sup> = 24,05 €", "1 − 1 ÷ 24,05 = 95,84 %",
+                   "<i>v</i> = 70 % × 3,2 % = 2,24 %", "2,24 % ÷ 7 % = 32 %", "1 − 32 % = 68 %", "68 % × 95,84 % = <b>65,17 %</b>",
+                   "62,4 %", "не выведено, а подобрано", "не больше чем на 2,5 пункта"],
+            "en": ["<i>T</i> = 37 + 10 = 47 years", "<i>r</i> = 5% + 2% = 7%", "1.07<sup>47</sup> = €24.05", "1 − 1 ÷ 24.05 = 95.84%",
+                   "<i>v</i> = 70% × 3.2% = 2.24%", "2.24% ÷ 7% = 32%", "1 − 32% = 68%", "68% × 95.84% = <b>65.17%</b>",
+                   "62.4%", "not derived but fitted", "never more than 2.5 percentage points off"],
+            "de": ["<i>T</i> = 37 + 10 = 47 Jahre", "<i>r</i> = 5 % + 2 % = 7 %", "1,07<sup>47</sup> = 24,05 €", "1 − 1 ÷ 24,05 = 95,84 %",
+                   "<i>v</i> = 70 % × 3,2 % = 2,24 %", "2,24 % ÷ 7 % = 32 %", "1 − 32 % = 68 %", "68 % × 95,84 % = <b>65,17 %</b>",
+                   "62,4 %", "nicht hergeleitet, sondern an eine genaue Rechnung angepasst", "höchstens 2,5 Prozentpunkte"],
+        }
+        titles = {"ru": ["Какие паи продаются.", "Сколько в цене пая — рост.", "Часть роста уже обложена.", "Вместе.", "Почему +10."],
+                  "en": ["Which units are sold.", "How much of a unit’s price is growth.", "Part of the growth has already been taxed.",
+                         "Together.", "Why +10."],
+                  "de": ["Welche Fondsanteile verkauft werden.", "Wie viel vom Preis Wachstum ist.",
+                         "Ein Teil des Wachstums ist schon versteuert.", "Zusammen.", "Warum +10."]}
+        for code in LANGS:
+            how = page[code]["rendered"][0]["insts"][0]["how"]          # the defaults' ETF
+            part = how.split('<h3 class="sh">')[1].split("<h3>")[0].replace("\u00a0", " ")
+            step = re.search(r"<p><b>(\d+)\.</b> ", part).group(1)
+            items = re.findall(r"<li>(.*?)</li>", part.split('<ol class="steps">')[1].split("</ol>")[0], re.S)
+            assert [re.match(r"<b>(\d+\.\d)\.</b> <b>(.*?)</b>", x).groups() for x in items] == \
+                   [(f"{step}.{n}", title) for n, title in enumerate(titles[code], 1)], code
+            assert ["<math" in x for x in items] == [False, False, False, True, False], code   # the formula comes in part 4
+            for x in numbers[code]:
+                assert x in part, (code, x)
+        # What 3.3 said and was not so: all units cost the same at a sale, and the queue reaches far past the first years.
+        for gone in ["выросли сильнее всех", "стоят дороже всех", "have grown the most", "worth the most", "am stärksten gewachsen",
+                     "am meisten wert", "подробно — в «Как посчитано» у ETF", "the details are in the ETF’s", "im Rechenweg des ETF"]:
+            assert gone not in HTML, gone
+
+    def test_how_we_calculate_links_to_the_parts(self, page):
+        links = {"ru": "Откуда эта формула — по шагам", "en": "Where this formula comes from, step by step",
+                 "de": "Woher die Formel kommt, Schritt für Schritt"}
+        brackets = {"ru": "Вторая скобка — какая часть цены пая приходится на рост, первая — какая часть роста ещё не обложена авансом.",
+                    "en": "The second bracket is the part of a unit’s price that is growth, the first the part of the growth not yet taxed in advance.",
+                    "de": "Die zweite Klammer ist der Teil des Preises, der Wachstum ist, die erste der Teil des Wachstums, der noch nicht vorab versteuert ist."}
+        for code in LANGS:
+            method = page[code]["strings"]["method"]
+            assert method.count("data-share") == 2 and brackets[code] in method, code
+            assert f'<span data-share-ref> <button type="button" class="lnk" data-share>{links[code]}</button>.</span>' in method, code
+        assert '<ol id="ml" data-t="method"></ol>' in HTML
+        ui = script("ui")
+        assert "$('#ml').addEventListener('click', e => {" in ui
+        assert "const it = S.list.find(x => x.v.taxMode === 'gain'), art = it && listEl.querySelector(`.inst[data-id=\"${it.id}\"]`);" in ui
+        assert "if (art) reveal(art, art.querySelector('.hw .sh'));" in ui and "if (art) reveal(art);" in ui
+        assert "if (at) { at.tabIndex = -1; at.focus({preventScroll: true}); }" in ui     # the keyboard follows the view
+        # With no fund taxed on its gain there is nothing to open, so the link goes.
+        assert "for (const el of document.querySelectorAll('[data-share-ref]')) el.hidden = !gain;" in ui
+
     def test_the_nuernberger_payout_is_its_history(self, page):
         # The dynamic form starts with the base pension at today's rates less 5 % (0.95 × 24.256667 € a month on
         # 10,000 €) and rises each year by the declared rate less 0.25 %. Declared for pensions in payment 2015–2026,
@@ -883,7 +961,7 @@ class TestTheText:
 
     def test_the_page_stands_alone(self):
         assert "<script src" not in HTML and "<link" not in HTML and "http" not in HTML
-        for version in ["Версия 3.3 от 07.12.2026", "Version 3.3, 7 December 2026", "Version 3.3 vom 07.12.2026"]:
+        for version in ["Версия 3.4 от 07.12.2026", "Version 3.4, 7 December 2026", "Version 3.4 vom 07.12.2026"]:
             assert version in HTML, version
         assert "Налог в год" not in HTML                        # one yearly field since version 1.1
 
@@ -1036,8 +1114,9 @@ class TestTheLayout:
         code = script("explain")
         assert "<details class=\"calc\"${open ? ' open' : ''}><summary>${t.howCalc}</summary>" in code
         assert "MODE_FIELDS = [['manual', 'tax']];" in code     # a fund's gain share is worked out, not typed (3.3)
-        for heading in ["hIncome", "hShare", "hGain", "hManual", "hCapital", "hGross", "hNet"]:
+        for heading in ["hIncome", "hGain", "hManual", "hCapital", "hGross", "hNet"]:
             assert f"<h3>${{t.{heading}}}</h3>" in code, heading
+        assert 'head = `<h3 class="sh">${t.hShare}</h3>`' in code     # the method's link scrolls to it (3.4)
         assert "${INCOME_FIG}" in code and "GAIN_FIG" in code.split("const gainHow")[1].split("const manualHow")[0]
 
     def test_a_fund_shows_the_tariff_only_where_it_applies(self, page=None):
