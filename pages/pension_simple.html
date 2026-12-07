@@ -95,7 +95,7 @@ code{font-family:inherit;background:var(--wash);border-radius:3px;padding:0 4px;
     <ol>
       <li><b>Всё в сегодняшних деньгах.</b> Рост рынка задаётся сверх инфляции: при росте 7&nbsp;% и инфляции 2&nbsp;% это примерно 5&nbsp;%. Взнос и пенсия — в сегодняшних евро: на деле взнос растёт вместе с ценами, а пенсия сохраняет покупательную способность.</li>
       <li><b>Сколько попадает в капитал.</b> Если со взноса возвращают налог по ставке r, то при своих X&nbsp;€ в месяц в контракт можно платить <code>X ÷ (1 − r)</code>: разницу покрывает возврат. Комиссия со взноса f забирает свою часть, и в капитал идёт <code>X ÷ (1 − r) × (1 − f)</code>.</li>
-      <li><b>Рост за год.</b> Капитал растёт на рост рынка минус комиссия и налог в год, оба в процентах капитала: <code>g = рост − комиссия − налог</code>. Месячная ставка <code>i = (1 + g)^(1/12) − 1</code>: двенадцать месяцев подряд дают ровно g.</li>
+      <li><b>Рост за год.</b> Капитал растёт на рост рынка минус комиссия в год, в процентах капитала; налог, который каждый год берут с капитала, входит в неё же: <code>g = рост − комиссия</code>. Месячная ставка <code>i = (1 + g)^(1/12) − 1</code>: двенадцать месяцев подряд дают ровно g.</li>
       <li><b>Сложный процент.</b> Каждый месяц капитал растёт на i, потом приходит взнос V. Через n лет капитал равен <code>V × ((1 + g)^n − 1) ÷ i</code>. Если изымать начинаем позже, чем кончаются взносы, капитал растёт дальше без взносов: <code>× (1 + g)^(лет ожидания)</code>.</li>
       <li><b>Пенсия.</b> В год снимается (у Нюрнбергера — выплачивается) заданный процент капитала на начало выплат, в месяц — двенадцатая часть: <code>капитал × изъятие ÷ 12</code>. Из неё вычитается налог по заданной ставке. Сумма одна и та же каждый год в сегодняшних деньгах.</li>
     </ol>
@@ -104,7 +104,7 @@ code{font-family:inherit;background:var(--wash);border-radius:3px;padding:0 4px;
     <h2 id="hd">Откуда числа по умолчанию</h2>
     <ul>
       <li><b>Общие.</b> Взносы 37 лет, изъятие сразу после них, как на большой странице сравнения. Рост рынка 5&nbsp;% сверх инфляции.</li>
-      <li><b>ETF.</b> Комиссия фонда 0,07&nbsp;% в год. Налог в год 0,41&nbsp;% капитала — это Vorabpauschale: она равна 70&nbsp;% базовой ставки 3,2&nbsp;%, облагается 70&nbsp;% её по ставке 26,375&nbsp;%, и 3,2 × 70&nbsp;% × 70&nbsp;% × 26,375&nbsp;% ≈ 0,41&nbsp;%. Изъятие 3,5&nbsp;% в год. Налог с изъятия 9,1&nbsp;%, как на большой странице: прибыль там — 49,5&nbsp;% изъятия, налогом облагается 70&nbsp;% прибыли по ставке 26,375&nbsp;%.</li>
+      <li><b>ETF.</b> Комиссия в год 0,48&nbsp;% капитала: 0,07&nbsp;% берёт фонд и 0,41&nbsp;% — налог на Vorabpauschale. Vorabpauschale равна 70&nbsp;% базовой ставки 3,2&nbsp;%, облагается 70&nbsp;% её по ставке 26,375&nbsp;%: 3,2 × 70&nbsp;% × 70&nbsp;% × 26,375&nbsp;% ≈ 0,41&nbsp;%. Изъятие 3,5&nbsp;% в год. Налог с изъятия 9,1&nbsp;%, как на большой странице: прибыль там — 49,5&nbsp;% изъятия, налогом облагается 70&nbsp;% прибыли по ставке 26,375&nbsp;%.</li>
       <li><b>Нюрнбергер, все три.</b> Возврат налога 47&nbsp;% со взноса. Издержки договора 0,77&nbsp;% в год: 0,40&nbsp;% сам договор и 0,37&nbsp;% фонды. Выплата 2,94&nbsp;% капитала в год — растущая форма договора, средняя оценка, как на большой странице. Налог на пенсию 40&nbsp;%: на большой странице налог на пенсию Rürup поверх гос. пенсии выходит 38–40&nbsp;%.</li>
       <li><b>Комиссия со взноса у Нюрнбергера.</b> Регулярный взнос — 4,5&nbsp;%, а пока по договору идут A+V (до 03.2030) — ещё 19,4&nbsp;%, итого 23,9&nbsp;%. С 2031 года остаются 4,5&nbsp;%. Zuzahlung — 7&nbsp;%.</li>
     </ul>
@@ -120,29 +120,30 @@ code{font-family:inherit;background:var(--wash);border-radius:3px;padding:0 4px;
     </ul>
   </section>
 </main>
-<footer class="foot">Версия 1.0 от 07.12.2026. Всё считается в браузере, числа запоминаются в этом браузере. Это арифметика по заданным числам, а не инвестиционный совет.</footer>
+<footer class="foot">Версия 1.1 от 07.12.2026. Всё считается в браузере, числа запоминаются в этом браузере. Это арифметика по заданным числам, а не инвестиционный совет.</footer>
 
 <script id="model">
 const MODEL = (() => {
   // Everything is typed by hand in today's money: percentages above inflation, amounts in today's euros.
+  // The yearly fee is all the capital loses each year, a yearly tax on it included (the ETF's Vorabpauschale).
   const PLAN = {years: 37, start: 37, market: 5};
-  const KEYS = ['own', 'refund', 'fee', 'yearlyFee', 'yearlyTax', 'withdrawal', 'tax'];
+  const KEYS = ['own', 'refund', 'fee', 'yearlyFee', 'withdrawal', 'tax'];
   const PRESETS = [
-    {name: 'ETF', own: 1000, refund: 0, fee: 0, yearlyFee: 0.07, yearlyTax: 0.41, withdrawal: 3.5, tax: 9.1},
-    {name: 'Нюрнбергер, регулярный сейчас', own: 1000, refund: 47, fee: 23.9, yearlyFee: 0.77, yearlyTax: 0, withdrawal: 2.94, tax: 40},
-    {name: 'Нюрнбергер, регулярный с 2031', own: 1000, refund: 47, fee: 4.5, yearlyFee: 0.77, yearlyTax: 0, withdrawal: 2.94, tax: 40},
-    {name: 'Нюрнбергер, Zuzahlung', own: 1000, refund: 47, fee: 7, yearlyFee: 0.77, yearlyTax: 0, withdrawal: 2.94, tax: 40},
+    {name: 'ETF', own: 1000, refund: 0, fee: 0, yearlyFee: 0.48, withdrawal: 3.5, tax: 9.1},
+    {name: 'Нюрнбергер, регулярный сейчас', own: 1000, refund: 47, fee: 23.9, yearlyFee: 0.77, withdrawal: 2.94, tax: 40},
+    {name: 'Нюрнбергер, регулярный с 2031', own: 1000, refund: 47, fee: 4.5, yearlyFee: 0.77, withdrawal: 2.94, tax: 40},
+    {name: 'Нюрнбергер, Zuzahlung', own: 1000, refund: 47, fee: 7, yearlyFee: 0.77, withdrawal: 2.94, tax: 40},
   ];
-  const BLANK = {name: '', own: 1000, refund: 0, fee: 0, yearlyFee: 0, yearlyTax: 0, withdrawal: 3.5, tax: 0};
+  const BLANK = {name: '', own: 1000, refund: 0, fee: 0, yearlyFee: 0, withdrawal: 3.5, tax: 0};
   // [lowest, highest, whole numbers only]. The refund stays below 100 % (X ÷ (1 − r)); the yearly growth above −100 %.
   const LIMITS = {years: [0, 80, true], start: [0, 80, true], market: [-50, 50], own: [0, 1e7], refund: [0, 99],
-    fee: [0, 100], yearlyFee: [0, 20], yearlyTax: [0, 20], withdrawal: [0, 100], tax: [0, 100]};
+    fee: [0, 100], yearlyFee: [0, 20], withdrawal: [0, 100], tax: [0, 100]};
   function compute(plan, inst) {
     const payYears = Math.min(plan.years, plan.start);           // contributions stop when withdrawals start
     const wait = plan.start - payYears;                           // years of growth with no contributions
     const paid = inst.own / (1 - inst.refund / 100);              // into the contract a month: the refund pays the rest
     const invested = paid * (1 - inst.fee / 100);                 // into the capital a month, after the fee
-    const growth = (plan.market - inst.yearlyFee - inst.yearlyTax) / 100;   // the capital's growth a year
+    const growth = (plan.market - inst.yearlyFee) / 100;                    // the capital's growth a year
     const monthly = Math.pow(1 + growth, 1 / 12) - 1;             // twelve months of it make the year's growth
     const grown = Math.pow(1 + growth, payYears);                 // what one euro becomes over the contribution years
     const perEuro = monthly === 0 ? 12 * payYears : (grown - 1) / monthly;   // 1 € a month, paid at each month's end
@@ -160,7 +161,7 @@ const MODEL = (() => {
 
 <script id="ui">
 {
-const M = MODEL, L = 'ru-RU', NB = ' ', STORE = 'pension-simple-v1';
+const M = MODEL, L = 'ru-RU', NB = ' ', STORE = 'pension-simple-v2';   // v1 kept a yearly tax apart from the fee
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
 const fmt = (x, d0, d1 = d0) => {
@@ -190,7 +191,7 @@ const plural = (n, one, few, many) => {
 };
 const yrs = n => n + NB + plural(n, 'год', 'года', 'лет');
 const FIELDS = [['own', 'Свои деньги в месяц, €'], ['refund', 'Возврат налога со взноса, %'], ['fee', 'Комиссия со взноса, %'],
-  ['yearlyFee', 'Комиссия в год, % капитала'], ['yearlyTax', 'Налог в год, % капитала'],
+  ['yearlyFee', 'Комиссия в год, % капитала'],
   ['withdrawal', 'Изъятие в год, % капитала'], ['tax', 'Налог с выплаты, %']];
 const PLAN_KEYS = ['years', 'start', 'market'];
 
@@ -219,7 +220,7 @@ const how = (plan, inst, r) => {
   p.push(inst.fee > 0
     ? `Комиссия со взноса: ${n2(r.paid)} × (1 − ${pc(inst.fee)}) = ${eur2(r.invested)} в месяц остаётся в капитале.`
     : 'Комиссии со взноса нет: в капитал идёт всё.');
-  const minus = ['yearlyFee', 'yearlyTax'].filter(k => inst[k] !== 0).map(k => ' − ' + pc(inst[k])).join('');
+  const minus = inst.yearlyFee !== 0 ? ' − ' + pc(inst.yearlyFee) : '';
   p.push(`<b>2.</b> Рост капитала за год: ${pc(plan.market)}${minus ? minus + ' = ' + pcg(r.growth) : ''}. За месяц: (1 + ${pcg(r.growth)})^(1/12) − 1 = ${pc4(r.monthly)}.`);
   const n = r.payYears, months = 12 * n, count = `${months}${NB}${plural(months, 'взнос', 'взноса', 'взносов')}`;
   if (n === 0) p.push('<b>3.</b> Взносов нет, капитал 0 €.');

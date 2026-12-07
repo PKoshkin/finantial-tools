@@ -24,14 +24,13 @@ PAGE = ROOT / "pages" / "pension_simple.html"
 HTML = PAGE.read_text(encoding="utf-8")
 
 PLAN = {"years": 37, "start": 37, "market": 5}
-ETF = {"name": "ETF", "own": 1000, "refund": 0, "fee": 0, "yearlyFee": 0.07, "yearlyTax": 0.41,
-       "withdrawal": 3.5, "tax": 9.1}
-NUERNBERGER = {"own": 1000, "refund": 47, "yearlyFee": 0.77, "yearlyTax": 0, "withdrawal": 2.94, "tax": 40}
+ETF = {"name": "ETF", "own": 1000, "refund": 0, "fee": 0, "yearlyFee": 0.48, "withdrawal": 3.5, "tax": 9.1}
+NUERNBERGER = {"own": 1000, "refund": 47, "yearlyFee": 0.77, "withdrawal": 2.94, "tax": 40}
 PRESETS = [ETF,
            {"name": "Нюрнбергер, регулярный сейчас", **NUERNBERGER, "fee": 23.9},
            {"name": "Нюрнбергер, регулярный с 2031", **NUERNBERGER, "fee": 4.5},
            {"name": "Нюрнбергер, Zuzahlung", **NUERNBERGER, "fee": 7}]
-KEYS = ["own", "refund", "fee", "yearlyFee", "yearlyTax", "withdrawal", "tax"]
+KEYS = ["own", "refund", "fee", "yearlyFee", "withdrawal", "tax"]
 
 
 def compute(plan: dict, inst: dict) -> dict:
@@ -40,7 +39,7 @@ def compute(plan: dict, inst: dict) -> dict:
     wait = plan["start"] - pay
     paid = inst["own"] / (1 - inst["refund"] / 100)
     invested = paid * (1 - inst["fee"] / 100)
-    growth = (plan["market"] - inst["yearlyFee"] - inst["yearlyTax"]) / 100
+    growth = (plan["market"] - inst["yearlyFee"]) / 100
     monthly = (1 + growth) ** (1 / 12) - 1
     grown = (1 + growth) ** pay
     per_euro = 12 * pay if monthly == 0 else (grown - 1) / monthly
@@ -70,8 +69,7 @@ def random_case(rng: random.Random) -> dict:
     plan = {"years": years, "start": rng.choice([years, rng.randint(0, 70)]),
             "market": rng.choice([round(rng.uniform(-5, 10), 2), 1.0])}
     inst = {"own": rng.choice([0, round(rng.uniform(1, 3000), 2)]), "refund": round(rng.uniform(0, 60), 2),
-            "fee": round(rng.uniform(0, 30), 2), "yearlyFee": rng.choice([0.5, round(rng.uniform(0, 2), 2)]),
-            "yearlyTax": rng.choice([0.5, round(rng.uniform(0, 1), 2)]),
+            "fee": round(rng.uniform(0, 30), 2), "yearlyFee": rng.choice([1.0, round(rng.uniform(0, 3), 2)]),
             "withdrawal": round(rng.uniform(0, 8), 2), "tax": round(rng.uniform(0, 50), 2)}
     return {"plan": plan, "inst": inst}
 
@@ -93,7 +91,7 @@ class TestTheFormula:
         assert round(compute(PLAN, PRESETS[1])["invested"], 2) == 1_435.85   # less 23.9 %
 
     def test_zero_growth_is_the_sum_of_contributions(self):
-        r = compute({"years": 10, "start": 10, "market": 1}, {**ETF, "yearlyFee": 0.5, "yearlyTax": 0.5})
+        r = compute({"years": 10, "start": 10, "market": 1}, {**ETF, "yearlyFee": 1})
         assert r["growth"] == 0 and r["perEuro"] == 120 and r["capital"] == 120 * 1000
 
     def test_withdrawals_before_the_last_contribution_stop_the_contributions(self):
@@ -155,7 +153,7 @@ class TestTheJavaScriptModel:
         limits = js[1]["limits"]
         assert set(limits) == {*PLAN, *KEYS}
         assert limits["refund"][1] < 100                    # X ÷ (1 − r)
-        lowest = limits["market"][0] - limits["yearlyFee"][1] - limits["yearlyTax"][1]
+        lowest = limits["market"][0] - limits["yearlyFee"][1]
         assert lowest > -100                                # (1 + g)^(1/12)
         assert limits["years"][2] and limits["start"][2]    # whole years
 
@@ -171,7 +169,7 @@ def ru(x: float) -> str:
 class TestTheText:
     def test_the_method_writes_out_each_formula(self):
         method = section("hm")
-        for formula in ["X ÷ (1 − r) × (1 − f)", "g = рост − комиссия − налог", "i = (1 + g)^(1/12) − 1",
+        for formula in ["X ÷ (1 − r) × (1 − f)", "<code>g = рост − комиссия</code>", "i = (1 + g)^(1/12) − 1",
                         "V × ((1 + g)^n − 1) ÷ i", "× (1 + g)^(лет ожидания)", "капитал × изъятие ÷ 12"]:
             assert formula in method
 
@@ -179,15 +177,16 @@ class TestTheText:
         text = section("hd")
         assert "37 лет" in text and ru(PLAN["market"]) in text
         for p in PRESETS:
-            for k in ["refund", "fee", "yearlyFee", "yearlyTax", "withdrawal", "tax"]:
+            for k in ["refund", "fee", "yearlyFee", "withdrawal", "tax"]:
                 if p[k]:
                     assert ru(p[k]) in text, (p["name"], k)
 
     def test_the_defaults_follow_from_the_big_page(self):
-        assert round(3.2 * 0.7 * 0.7 * 0.26375, 2) == ETF["yearlyTax"]   # the Vorabpauschale a year
+        assert round(0.07 + 3.2 * 0.7 * 0.7 * 0.26375, 2) == ETF["yearlyFee"]   # the fund's fee and the tax on the Vorabpauschale
         assert round(49.5 * 0.7 * 0.26375, 1) == ETF["tax"]              # its tax share of a withdrawal
         assert round(4.5 + 19.4, 1) == PRESETS[1]["fee"]                 # 4.5 % and the A+V until 03.2030
 
     def test_the_page_stands_alone(self):
         assert "<script src" not in HTML and "<link" not in HTML and "http" not in HTML
-        assert "Версия 1.0 от 07.12.2026" in HTML
+        assert "Версия 1.1 от 07.12.2026" in HTML
+        assert "Налог в год" not in HTML                        # one yearly field since version 1.1

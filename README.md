@@ -557,7 +557,7 @@ Self-contained HTML pages, built outside the repository and checked in as they w
 
 - `pages/etf_vs_nuernberger.html` — for each year, a euro of regular contribution and a euro of one-off top-up into the Nürnberger Basisrente against the same euro in a world ETF, measured as income a month from 67 under a 3 / 3.5 / 4 % withdrawal rate; the year you can stop working, and the ETF's path to 100. The page carries its own JavaScript port of the model, checked bit for bit against the Python engine on 300 random plans.
 - `pages/pension_compare.html` — the same own money a month in a world ETF and in the Nürnberger Basisrente (top-ups and regular contributions), as a monthly pension after tax in today's euros: the German tax scale, the state pension, the contract's costs, A+V dates and payout form. Its Python reference `pages/pension_compare_reference.py` and `tests/test_pension_compare_page.py` check the page's JavaScript bit for bit.
-- `pages/pension_simple.html` — the same comparison kept simple: every number typed by hand in today's money (returns above inflation), any number of instruments. What goes into the capital after the tax refund and the fee on contributions, compound growth less a yearly fee and tax, a withdrawal rate and one tax rate; the page writes the arithmetic out.
+- `pages/pension_simple.html` — the same comparison kept simple: every number typed by hand in today's money (returns above inflation), any number of instruments. What goes into the capital after the tax refund and the fee on contributions, compound growth less a yearly fee (a yearly tax on the capital included), a withdrawal rate and one tax rate; the page writes the arithmetic out.
 
 ## Tests
 
