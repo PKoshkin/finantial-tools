@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пенсия: простое сравнение</title>
+<style>
+/* VOICE: the big comparison's plain sibling: numbers typed by hand, the arithmetic written out, nothing hidden.
+   IDEA: a sheet of squared paper: one column per option, each sum written out beneath it.
+   PICTURE: one horizontal bar per instrument: the monthly pension after tax, in today's euros.
+   COLOUR and TYPE: the big page's white and ink with one deep teal; Georgia for titles, the system sans for the rest.
+   LAYOUT: title; shared numbers in one row; the bars; one card per instrument in a grid; the method in words. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1416);--ink:light-dark(#14161a,#e4eaec);--mut:light-dark(#5b6670,#97a4ab);--rule:light-dark(#dde2e5,#26353b);--id:light-dark(#0b5d63,#5cc0c6);--card:light-dark(#f5f7f8,#111c20);--wash:light-dark(rgba(11,93,99,.08),rgba(92,192,198,.10));--bad:light-dark(#a3301c,#f08a6c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:400;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,3.4vw,42px);line-height:1.1;max-width:24ch}
+h2{font-size:24px;line-height:1.2;margin:0 0 10px}
+p{margin:0 0 10px;max-width:72ch}
+.head,.wrap,.foot{max-width:1240px;margin:0 auto;padding-inline:max(4vw,16px)}
+.head{padding-block:clamp(24px,4vw,48px) 14px}
+.lede{color:var(--mut);margin-top:12px}
+.wrap>section{padding:22px 0 26px;border-top:1px solid var(--rule)}
+.wrap>section.res{border-top:2px solid var(--ink)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px 24px;max-width:860px}
+.f label{display:block;font-size:14px;margin-bottom:3px}
+input{width:100%;height:44px;font:16px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:0 10px;font-variant-numeric:tabular-nums}
+.num{text-align:right}
+.bad{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}
+.hint{font-size:14px;color:var(--mut);margin:8px 0 0}
+.hint:empty{display:none}
+button{font:14px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:44px;padding:0 14px;border:1px solid var(--rule);border-radius:4px;background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--id)}
+button:disabled{opacity:.45;cursor:default;border-color:var(--rule)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--id);outline-offset:2px}
+.bars{display:grid;grid-template-columns:minmax(0,max-content) minmax(0,1fr) max-content;gap:2px 14px;align-items:center;margin-top:6px}
+.bn{font-weight:600;line-height:1.25;max-width:260px}
+.bt{height:30px;background:var(--wash);border-radius:0 4px 4px 0}
+.bt i{display:block;height:100%;background:var(--id);border-radius:0 4px 4px 0;transition:width .25s}
+.bv{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.bs{grid-column:2/4;font-size:13px;color:var(--mut);margin:0 0 12px;font-variant-numeric:tabular-nums}
+.sechead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 16px;margin-bottom:12px}
+.sechead h2{margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.status{font-size:14px;color:var(--mut);display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px}
+.status:empty{display:none}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:16px}
+.card{background:var(--card);border-radius:6px;padding:14px 14px 8px}
+.nm{display:block;width:100%;min-height:44px;resize:none;font:600 16px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:6px 10px}
+.cb{display:flex;justify-content:flex-end;gap:6px;margin:6px 0 10px}
+.cb button{min-height:36px;font-size:13px;color:var(--mut)}
+.fl{display:grid;grid-template-columns:minmax(0,1fr) 88px;gap:8px 10px;align-items:center;margin-bottom:8px}
+.fl label{font-size:14px;line-height:1.3}
+.inv{font-size:15px;margin:12px 0 4px;font-variant-numeric:tabular-nums}
+details{font-size:14px}
+summary{cursor:pointer;color:var(--id);min-height:40px;display:flex;align-items:center}
+.hw{font-variant-numeric:tabular-nums}
+.hw p{margin:6px 0}
+.hw .n{color:var(--mut);font-size:13px}
+ol,ul{margin:0;padding-left:20px;max-width:76ch}
+li{margin-bottom:8px}
+code{font-family:inherit;background:var(--wash);border-radius:3px;padding:0 4px;overflow-wrap:anywhere}
+.foot{padding-block:8px 40px;font-size:13px;color:var(--mut)}
+@media(max-width:600px){.bars{grid-template-columns:minmax(0,1fr) max-content}.bn{grid-column:1/-1;max-width:none;margin-top:8px}.bs{grid-column:1/-1}.bv{font-size:22px}h2{font-size:21px}}
+@media(prefers-reduced-motion:reduce){.bt i{transition:none}}
+</style>
+</head>
+<body>
+<header class="head">
+  <h1>Пенсия из нескольких инструментов: простой расчёт</h1>
+  <p class="lede">Все числа задаются руками и уже без инфляции: проценты — сверх роста цен, суммы — в сегодняшних евро. Страница только складывает, умножает и считает сложный процент. Вся арифметика расписана в карточках («Как посчитано») и внизу страницы.</p>
+</header>
+<main class="wrap">
+  <section aria-labelledby="hc">
+    <h2 id="hc">Общее для всех инструментов</h2>
+    <div class="row">
+      <div class="f"><label for="years">Вкладываем, лет</label><input id="years" class="num" inputmode="numeric" autocomplete="off"></div>
+      <div class="f"><label for="start">Изымать начинаем через, лет</label><input id="start" class="num" inputmode="numeric" autocomplete="off"></div>
+      <div class="f"><label for="market">Рост рынка в год, % сверх инфляции</label><input id="market" class="num" inputmode="decimal" autocomplete="off"></div>
+    </div>
+    <p class="hint" id="ch"></p>
+  </section>
+  <section class="res" aria-labelledby="hr">
+    <h2 id="hr">Пенсия в месяц после налога, в сегодняшних евро</h2>
+    <div class="bars" id="bars"></div>
+  </section>
+  <section aria-labelledby="hi">
+    <div class="sechead"><h2 id="hi">Инструменты</h2><div class="btns"><button id="add" type="button">+ Добавить инструмент</button><button id="reset" type="button">Вернуть исходные</button></div></div>
+    <div class="status" id="status" role="status"></div>
+    <div class="cards" id="cards"></div>
+  </section>
+  <section aria-labelledby="hm">
+    <h2 id="hm">Как считаем</h2>
+    <ol>
+      <li><b>Всё в сегодняшних деньгах.</b> Рост рынка задаётся сверх инфляции: при росте 7&nbsp;% и инфляции 2&nbsp;% это примерно 5&nbsp;%. Взнос и пенсия — в сегодняшних евро: на деле взнос растёт вместе с ценами, а пенсия сохраняет покупательную способность.</li>
+      <li><b>Сколько попадает в капитал.</b> Если со взноса возвращают налог по ставке r, то при своих X&nbsp;€ в месяц в контракт можно платить <code>X ÷ (1 − r)</code>: разницу покрывает возврат. Комиссия со взноса f забирает свою часть, и в капитал идёт <code>X ÷ (1 − r) × (1 − f)</code>.</li>
+      <li><b>Рост за год.</b> Капитал растёт на рост рынка минус комиссия и налог в год, оба в процентах капитала: <code>g = рост − комиссия − налог</code>. Месячная ставка <code>i = (1 + g)^(1/12) − 1</code>: двенадцать месяцев подряд дают ровно g.</li>
+      <li><b>Сложный процент.</b> Каждый месяц капитал растёт на i, потом приходит взнос V. Через n лет капитал равен <code>V × ((1 + g)^n − 1) ÷ i</code>. Если изымать начинаем позже, чем кончаются взносы, капитал растёт дальше без взносов: <code>× (1 + g)^(лет ожидания)</code>.</li>
+      <li><b>Пенсия.</b> В год снимается (у Нюрнбергера — выплачивается) заданный процент капитала на начало выплат, в месяц — двенадцатая часть: <code>капитал × изъятие ÷ 12</code>. Из неё вычитается налог по заданной ставке. Сумма одна и та же каждый год в сегодняшних деньгах.</li>
+    </ol>
+  </section>
+  <section aria-labelledby="hd">
+    <h2 id="hd">Откуда числа по умолчанию</h2>
+    <ul>
+      <li><b>Общие.</b> Взносы 37 лет, изъятие сразу после них, как на большой странице сравнения. Рост рынка 5&nbsp;% сверх инфляции.</li>
+      <li><b>ETF.</b> Комиссия фонда 0,07&nbsp;% в год. Налог в год 0,41&nbsp;% капитала — это Vorabpauschale: она равна 70&nbsp;% базовой ставки 3,2&nbsp;%, облагается 70&nbsp;% её по ставке 26,375&nbsp;%, и 3,2 × 70&nbsp;% × 70&nbsp;% × 26,375&nbsp;% ≈ 0,41&nbsp;%. Изъятие 3,5&nbsp;% в год. Налог с изъятия 9,1&nbsp;%, как на большой странице: прибыль там — 49,5&nbsp;% изъятия, налогом облагается 70&nbsp;% прибыли по ставке 26,375&nbsp;%.</li>
+      <li><b>Нюрнбергер, все три.</b> Возврат налога 47&nbsp;% со взноса. Издержки договора 0,77&nbsp;% в год: 0,40&nbsp;% сам договор и 0,37&nbsp;% фонды. Выплата 2,94&nbsp;% капитала в год — растущая форма договора, средняя оценка, как на большой странице. Налог на пенсию 40&nbsp;%: на большой странице налог на пенсию Rürup поверх гос. пенсии выходит 38–40&nbsp;%.</li>
+      <li><b>Комиссия со взноса у Нюрнбергера.</b> Регулярный взнос — 4,5&nbsp;%, а пока по договору идут A+V (до 03.2030) — ещё 19,4&nbsp;%, итого 23,9&nbsp;%. С 2031 года остаются 4,5&nbsp;%. Zuzahlung — 7&nbsp;%.</li>
+    </ul>
+  </section>
+  <section aria-labelledby="hs">
+    <h2 id="hs">Что упрощено</h2>
+    <ul>
+      <li>Возврат налога приходит раз в год после декларации, здесь — сразу со взносом.</li>
+      <li>Взносы — раз в месяц, в конце месяца. Все ставки одни и те же все годы.</li>
+      <li>Налог на выплату — одна ставка, без налоговой шкалы и без гос. пенсии. Налог ETF — одна доля от изъятия.</li>
+      <li>Пенсия Нюрнбергера пожизненная. Хватит ли капитала ETF на всю жизнь, зависит от ставки изъятия.</li>
+      <li>Подробный расчёт с налоговой шкалой, гос. пенсией и датами договора — на большой странице сравнения.</li>
+    </ul>
+  </section>
+</main>
+<footer class="foot">Версия 1.0 от 07.12.2026. Всё считается в браузере, числа запоминаются в этом браузере. Это арифметика по заданным числам, а не инвестиционный совет.</footer>
+
+<script id="model">
+const MODEL = (() => {
+  // Everything is typed by hand in today's money: percentages above inflation, amounts in today's euros.
+  const PLAN = {years: 37, start: 37, market: 5};
+  const KEYS = ['own', 'refund', 'fee', 'yearlyFee', 'yearlyTax', 'withdrawal', 'tax'];
+  const PRESETS = [
+    {name: 'ETF', own: 1000, refund: 0, fee: 0, yearlyFee: 0.07, yearlyTax: 0.41, withdrawal: 3.5, tax: 9.1},
+    {name: 'Нюрнбергер, регулярный сейчас', own: 1000, refund: 47, fee: 23.9, yearlyFee: 0.77, yearlyTax: 0, withdrawal: 2.94, tax: 40},
+    {name: 'Нюрнбергер, регулярный с 2031', own: 1000, refund: 47, fee: 4.5, yearlyFee: 0.77, yearlyTax: 0, withdrawal: 2.94, tax: 40},
+    {name: 'Нюрнбергер, Zuzahlung', own: 1000, refund: 47, fee: 7, yearlyFee: 0.77, yearlyTax: 0, withdrawal: 2.94, tax: 40},
+  ];
+  const BLANK = {name: '', own: 1000, refund: 0, fee: 0, yearlyFee: 0, yearlyTax: 0, withdrawal: 3.5, tax: 0};
+  // [lowest, highest, whole numbers only]. The refund stays below 100 % (X ÷ (1 − r)); the yearly growth above −100 %.
+  const LIMITS = {years: [0, 80, true], start: [0, 80, true], market: [-50, 50], own: [0, 1e7], refund: [0, 99],
+    fee: [0, 100], yearlyFee: [0, 20], yearlyTax: [0, 20], withdrawal: [0, 100], tax: [0, 100]};
+  function compute(plan, inst) {
+    const payYears = Math.min(plan.years, plan.start);           // contributions stop when withdrawals start
+    const wait = plan.start - payYears;                           // years of growth with no contributions
+    const paid = inst.own / (1 - inst.refund / 100);              // into the contract a month: the refund pays the rest
+    const invested = paid * (1 - inst.fee / 100);                 // into the capital a month, after the fee
+    const growth = (plan.market - inst.yearlyFee - inst.yearlyTax) / 100;   // the capital's growth a year
+    const monthly = Math.pow(1 + growth, 1 / 12) - 1;             // twelve months of it make the year's growth
+    const grown = Math.pow(1 + growth, payYears);                 // what one euro becomes over the contribution years
+    const perEuro = monthly === 0 ? 12 * payYears : (grown - 1) / monthly;   // 1 € a month, paid at each month's end
+    const atStop = invested * perEuro;                            // the capital when contributions stop
+    const later = Math.pow(1 + growth, wait);
+    const capital = atStop * later;                               // the capital when withdrawals start
+    const gross = capital * inst.withdrawal / 100 / 12;           // a month, before tax
+    const tax = gross * inst.tax / 100;
+    return {payYears, wait, paid, invested, growth, monthly, grown, perEuro, atStop, later, capital,
+            gross, tax, net: gross - tax, ownTotal: inst.own * 12 * payYears};
+  }
+  return {PLAN, KEYS, PRESETS, BLANK, LIMITS, compute};
+})();
+</script>
+
+<script id="ui">
+{
+const M = MODEL, L = 'ru-RU', NB = ' ', STORE = 'pension-simple-v1';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+const fmt = (x, d0, d1 = d0) => {
+  if (!Number.isFinite(x)) return '—';
+  if (Math.abs(x) < 0.5 * Math.pow(10, -d1)) x = 0;
+  return x.toLocaleString(L, {minimumFractionDigits: d0, maximumFractionDigits: d1});
+};
+const eur0 = x => fmt(x, 0) + NB + '€', eur2 = x => fmt(x, 2) + NB + '€';
+const n2 = x => fmt(x, 2), n4 = x => fmt(x, 4);
+const pc = x => fmt(x, 0, 2) + NB + '%';          // a percentage as typed
+const pcg = x => fmt(x * 100, 0, 4) + NB + '%';   // a computed yearly rate
+const pc4 = x => fmt(x * 100, 4) + NB + '%';      // the monthly rate
+const inStr = x => x.toLocaleString(L, {useGrouping: false, maximumFractionDigits: 4});
+const parse = s => {
+  s = String(s).replace(/[\s  ]/g, '').replace(',', '.');
+  if (s === '' || s === '-' || s === '.') return NaN;
+  const v = Number(s);
+  return Number.isFinite(v) ? v : NaN;
+};
+const value = (key, s) => {
+  const x = parse(s), [lo, hi, whole] = M.LIMITS[key];
+  return Number.isFinite(x) && x >= lo && x <= hi && (!whole || Number.isInteger(x)) ? x : NaN;
+};
+const plural = (n, one, few, many) => {
+  const a = Math.abs(n) % 100, b = a % 10;
+  return a > 10 && a < 20 ? many : b === 1 ? one : b >= 2 && b <= 4 ? few : many;
+};
+const yrs = n => n + NB + plural(n, 'год', 'года', 'лет');
+const FIELDS = [['own', 'Свои деньги в месяц, €'], ['refund', 'Возврат налога со взноса, %'], ['fee', 'Комиссия со взноса, %'],
+  ['yearlyFee', 'Комиссия в год, % капитала'], ['yearlyTax', 'Налог в год, % капитала'],
+  ['withdrawal', 'Изъятие в год, % капитала'], ['tax', 'Налог с выплаты, %']];
+const PLAN_KEYS = ['years', 'start', 'market'];
+
+let seq = 0, undo = null;
+const fresh = p => ({id: ++seq, name: p.name, v: Object.fromEntries(M.KEYS.map(k => [k, inStr(p[k])]))});
+const defaults = () => ({plan: Object.fromEntries(PLAN_KEYS.map(k => [k, inStr(M.PLAN[k])])), list: M.PRESETS.map(fresh)});
+const load = () => {
+  try {
+    const d = JSON.parse(localStorage.getItem(STORE));
+    if (!d || !d.plan || !Array.isArray(d.list) || !d.list.length) return null;
+    const str = x => (typeof x === 'string' ? x : '');
+    return {plan: Object.fromEntries(PLAN_KEYS.map(k => [k, str(d.plan[k])])),
+            list: d.list.map(it => ({id: ++seq, name: str(it && it.name), v: Object.fromEntries(M.KEYS.map(k => [k, str(it && it.v && it.v[k])]))}))};
+  } catch (e) { return null; }
+};
+const save = () => {
+  try { localStorage.setItem(STORE, JSON.stringify({plan: S.plan, list: S.list.map(it => ({name: it.name, v: it.v}))})); } catch (e) { /* no storage here */ }
+};
+let S = load() || defaults();
+
+const how = (plan, inst, r) => {
+  const p = [];
+  p.push(inst.refund > 0
+    ? `<b>1.</b> ${eur2(inst.own)} ÷ (1 − ${pc(inst.refund)}) = ${eur2(r.paid)} в месяц идёт в контракт: разницу покрывает возврат налога.`
+    : `<b>1.</b> В контракт идут свои ${eur2(inst.own)} в месяц.`);
+  p.push(inst.fee > 0
+    ? `Комиссия со взноса: ${n2(r.paid)} × (1 − ${pc(inst.fee)}) = ${eur2(r.invested)} в месяц остаётся в капитале.`
+    : 'Комиссии со взноса нет: в капитал идёт всё.');
+  const minus = ['yearlyFee', 'yearlyTax'].filter(k => inst[k] !== 0).map(k => ' − ' + pc(inst[k])).join('');
+  p.push(`<b>2.</b> Рост капитала за год: ${pc(plan.market)}${minus ? minus + ' = ' + pcg(r.growth) : ''}. За месяц: (1 + ${pcg(r.growth)})^(1/12) − 1 = ${pc4(r.monthly)}.`);
+  const n = r.payYears, months = 12 * n, count = `${months}${NB}${plural(months, 'взнос', 'взноса', 'взносов')}`;
+  if (n === 0) p.push('<b>3.</b> Взносов нет, капитал 0 €.');
+  else {
+    const per = r.monthly === 0
+      ? `Рост нулевой, поэтому каждый евро в месяц за ${yrs(n)} (${count}) — это ${eur2(r.perEuro)}.`
+      : `Каждый евро в месяц за ${yrs(n)} (${count}) вырастает в ((1 + ${pcg(r.growth)})^${n} − 1) ÷ ${pc4(r.monthly)} = ${eur2(r.perEuro)}.`;
+    p.push(`<b>3.</b> ${per} Капитал: ${n2(r.invested)} × ${n2(r.perEuro)} = ${eur0(r.atStop)}. Своих денег за это время ${eur0(r.ownTotal)}.`);
+  }
+  if (r.wait > 0) p.push(`Ещё ${yrs(r.wait)} без взносов: × (1 + ${pcg(r.growth)})^${r.wait} = × ${n4(r.later)}, капитал ${eur0(r.capital)}.`);
+  p.push(`<b>4.</b> В месяц до налога: ${eur0(r.capital)} × ${pc(inst.withdrawal)} ÷ 12 = ${eur2(r.gross)}. Налог ${pc(inst.tax)}: ${eur2(r.tax)}. Чистыми ${eur2(r.net)}.`);
+  return p.map(x => `<p>${x}</p>`).join('') + '<p class="n">Промежуточные числа показаны округлёнными, итог считается без округлений.</p>';
+};
+
+const update = () => {
+  const plan = {};
+  let planOk = true;
+  for (const k of PLAN_KEYS) {
+    plan[k] = value(k, S.plan[k]);
+    $('#' + k).classList.toggle('bad', !Number.isFinite(plan[k]));
+    if (!Number.isFinite(plan[k])) planOk = false;
+  }
+  $('#ch').textContent = !planOk ? 'Проверьте общие числа: годы — целые от 0 до 80, рост рынка — от −50 до 50 %.'
+    : plan.start < plan.years ? `Изымать начинаем раньше, чем кончаются взносы: считаем взносы только ${yrs(plan.start)}.`
+    : plan.start > plan.years ? `Между последним взносом и началом изъятия ${yrs(plan.start - plan.years)}: капитал растёт без взносов.` : '';
+  const rows = S.list.map(it => {
+    const inst = {}, card = document.querySelector(`.card[data-id="${it.id}"]`);
+    let ok = planOk;
+    for (const k of M.KEYS) {
+      inst[k] = value(k, it.v[k]);
+      card.querySelector(`[data-k="${k}"]`).classList.toggle('bad', !Number.isFinite(inst[k]));
+      if (!Number.isFinite(inst[k])) ok = false;
+    }
+    const r = ok ? M.compute(plan, inst) : null;
+    card.querySelector('.inv').innerHTML = r
+      ? `В капитал идёт <b>${eur2(r.invested)}</b> в месяц.<br>Пенсия чистыми: <b>${eur0(r.net)}</b> в месяц.`
+      : 'Проверьте числа, отмеченные красным.';
+    card.querySelector('.hw').innerHTML = r ? how(plan, inst, r) : '';
+    return {it, r};
+  });
+  const max = Math.max(0, ...rows.map(x => (x.r ? x.r.net : 0)));
+  $('#bars').innerHTML = rows.map(({it, r}) => {
+    const name = esc(it.name || 'Без названия');
+    if (!r) return `<div class="bn">${name}</div><div class="bt"></div><div class="bv">—</div><div class="bs">проверьте числа в карточке</div>`;
+    const w = max > 0 ? Math.max(0, r.net) / max * 100 : 0;
+    return `<div class="bn">${name}</div><div class="bt" aria-hidden="true"><i style="width:${w.toFixed(2)}%"></i></div>`
+      + `<div class="bv">${eur0(r.net)}</div><div class="bs">до налога ${eur0(r.gross)} − налог ${eur0(r.tax)} · капитал ${eur0(r.capital)}</div>`;
+  }).join('');
+  save();
+};
+
+const cardHtml = it => {
+  const rows = FIELDS.map(([k, label]) => {
+    const id = `f${it.id}-${k}`;
+    return `<div class="fl"><label for="${id}">${label}</label><input id="${id}" class="num" data-k="${k}" inputmode="decimal" autocomplete="off" value="${esc(it.v[k])}"></div>`;
+  }).join('');
+  return `<article class="card" data-id="${it.id}"><textarea class="nm" data-k="name" rows="2" aria-label="Название инструмента" placeholder="Название">${esc(it.name)}</textarea>`
+    + `<div class="cb"><button type="button" data-act="copy">Копия</button><button type="button" data-act="del"${S.list.length < 2 ? ' disabled' : ''}>Убрать</button></div>`
+    + `${rows}<p class="inv"></p><details><summary>Как посчитано</summary><div class="hw"></div></details></article>`;
+};
+const renderCards = () => {
+  $('#cards').innerHTML = S.list.map(cardHtml).join('');
+  for (const k of PLAN_KEYS) $('#' + k).value = S.plan[k];
+  update();
+};
+const focusName = id => { const el = document.querySelector(`.card[data-id="${id}"] .nm`); if (el) { el.focus(); el.select(); } };
+const status = text => {
+  const el = $('#status');
+  if (!text) { el.innerHTML = ''; undo = null; return; }
+  el.innerHTML = `<span>${esc(text)}</span><button type="button" id="undo">Вернуть как было</button>`;
+  $('#undo').addEventListener('click', () => { if (undo) { S = undo; undo = null; renderCards(); } status(''); });
+};
+const remember = () => { undo = JSON.parse(JSON.stringify(S)); };
+
+$('#cards').addEventListener('input', e => {
+  const t = e.target, card = t.closest('.card');
+  const it = card && S.list.find(x => x.id === Number(card.dataset.id));
+  if (!it || !t.dataset.k) return;
+  if (t.dataset.k === 'name') it.name = t.value; else it.v[t.dataset.k] = t.value;
+  update();
+});
+$('#cards').addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]');
+  if (!b) return;
+  const i = S.list.findIndex(x => x.id === Number(b.closest('.card').dataset.id));
+  if (i < 0) return;
+  if (b.dataset.act === 'copy') {
+    const src = S.list[i], copy = {id: ++seq, name: src.name + ' (копия)', v: {...src.v}};
+    S.list.splice(i + 1, 0, copy);
+    status('');
+    renderCards();
+    focusName(copy.id);
+  } else if (S.list.length > 1) {
+    remember();
+    const name = S.list[i].name || 'Без названия';
+    S.list.splice(i, 1);
+    renderCards();
+    status(`Убрано: «${name}».`);
+  }
+});
+for (const k of PLAN_KEYS) $('#' + k).addEventListener('input', e => { S.plan[k] = e.target.value; update(); });
+$('#add').addEventListener('click', () => {
+  const it = fresh({...M.BLANK, name: 'Инструмент ' + (S.list.length + 1)});
+  S.list.push(it);
+  status('');
+  renderCards();
+  focusName(it.id);
+});
+$('#reset').addEventListener('click', () => {
+  remember();
+  S = defaults();
+  renderCards();
+  status('Все числа вернулись к исходным.');
+});
+
+renderCards();
+}
+</script>
+</body>
+</html>
