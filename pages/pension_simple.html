@@ -7,9 +7,11 @@
 <style>
 /* VOICE: the big comparison's plain sibling: numbers typed by hand, the arithmetic written out, nothing hidden.
    IDEA: a sheet of squared paper: one column per option, each sum written out beneath it.
-   PICTURE: one horizontal bar per instrument: the monthly pension after tax, in today's euros.
+   PICTURE: one horizontal bar per instrument: the monthly pension after tax, in today's euros. Above them the tax on a
+   pension on top of the state pension: the rate on the next euro over the taxable income, each pension's tax the area under it.
    COLOUR and TYPE: the big page's white and ink with one deep teal; Georgia for titles, the system sans for the rest.
-   LAYOUT: title; shared numbers in one row; the bars; one card per instrument in a grid; the method in words. */
+   LAYOUT: title; the tax calculator (inputs, the sum written out, the chart); shared numbers in one row; the bars;
+   one card per instrument in a grid; the method in words. */
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0d1416);--ink:light-dark(#14161a,#e4eaec);--mut:light-dark(#5b6670,#97a4ab);--rule:light-dark(#dde2e5,#26353b);--id:light-dark(#0b5d63,#5cc0c6);--card:light-dark(#f5f7f8,#111c20);--wash:light-dark(rgba(11,93,99,.08),rgba(92,192,198,.10));--bad:light-dark(#a3301c,#f08a6c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -62,16 +64,84 @@ ol,ul{margin:0;padding-left:20px;max-width:76ch}
 li{margin-bottom:8px}
 code{font-family:inherit;background:var(--wash);border-radius:3px;padding:0 4px;overflow-wrap:anywhere}
 .foot{padding-block:8px 40px;font-size:13px;color:var(--mut)}
-@media(max-width:600px){.bars{grid-template-columns:minmax(0,1fr) max-content}.bn{grid-column:1/-1;max-width:none;margin-top:8px}.bs{grid-column:1/-1}.bv{font-size:22px}h2{font-size:21px}}
+.tgrid{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:20px 36px;align-items:start;margin-top:14px}
+.tin{background:var(--card);border-radius:6px;padding:14px 14px 2px}
+.tin .fl{grid-template-columns:minmax(0,1fr) 96px}
+.tsum{font-size:15px;margin:0 0 12px;font-variant-numeric:tabular-nums}
+.tin .hint{margin:4px 0 10px}
+.tin .btns{margin-bottom:12px}
+.tk{font-size:15px;margin:0}
+.tv{font-size:46px;font-weight:600;line-height:1.1;margin:2px 0 6px}
+.ts{margin:0 0 14px}
+.tt{border-collapse:collapse;width:100%;max-width:640px;margin:0 0 4px;font-size:14px;font-variant-numeric:tabular-nums}
+.tt th,.tt td{padding:6px 0 6px 14px;text-align:right;vertical-align:top;border-top:1px solid var(--rule);white-space:nowrap}
+.tt th:first-child,.tt td:first-child{text-align:left;padding-left:0;white-space:normal}
+.tt thead th{font-weight:400;font-size:13px;color:var(--mut);border-top:0;white-space:normal}
+.tt .sub{display:block;font-size:13px;color:var(--mut)}
+.tt tr.tot td{font-weight:600;border-top-color:var(--ink)}
+.tt.sc th,.tt.sc td{text-align:left;white-space:normal}
+.tdiff{margin:12px 0 0;font-variant-numeric:tabular-nums}
+.tfig{position:relative;margin:26px 0 6px}
+.tleg{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:13px;margin:0 0 8px;padding:0;list-style:none;max-width:none}
+.tleg li{display:inline-flex;align-items:center;gap:7px;margin:0}
+.sw{display:inline-block;width:16px;height:11px;border-radius:2px}
+.sw.a{background:color-mix(in srgb,var(--mut) 12%,var(--bg))}
+.sw.b{background:color-mix(in srgb,var(--id) 40%,var(--bg))}
+.lk{display:inline-block;width:20px;border-top:2px solid var(--ink)}
+.lk.av{border-top:2px dashed var(--id)}
+.tsvg{display:block;width:100%;height:auto;touch-action:pan-y}
+.tsvg text{font:12px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:var(--mut);font-variant-numeric:tabular-nums}
+.tsvg text.lb{font-size:13px;fill:var(--ink)}
+.tsvg .gl{stroke:var(--rule);stroke-width:1}
+.tsvg .ba{fill:var(--mut);fill-opacity:.12}
+.tsvg .bb{fill:var(--id);fill-opacity:.4}
+.tsvg .gap{stroke:var(--bg);stroke-width:2}
+.tsvg .cv{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.tsvg .av{stroke:var(--id);stroke-width:2;stroke-dasharray:6 4}
+.tsvg .xh{stroke:var(--mut);stroke-width:1}
+.tsvg .dot{fill:var(--ink);stroke:var(--bg);stroke-width:2}
+.tsvg:focus-visible{outline:2px solid var(--id);outline-offset:4px}
+.ttip{position:absolute;top:0;left:0;z-index:1;pointer-events:none;background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:7px 10px;font-size:13px;line-height:1.4;max-width:260px;box-shadow:0 2px 10px rgba(0,0,0,.12);font-variant-numeric:tabular-nums}
+.ttip b{font-size:17px}
+.ttip[hidden]{display:none}
+figcaption{font-size:13px;color:var(--mut);margin-top:8px;max-width:80ch}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:760px){.tgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.bars{grid-template-columns:minmax(0,1fr) max-content}.bn{grid-column:1/-1;max-width:none;margin-top:8px}.bs{grid-column:1/-1}.bv{font-size:22px}h2{font-size:21px}.tv{font-size:38px}}
 @media(prefers-reduced-motion:reduce){.bt i{transition:none}}
 </style>
 </head>
 <body>
 <header class="head">
   <h1>Пенсия из нескольких инструментов: простой расчёт</h1>
-  <p class="lede">Все числа задаются руками и уже без инфляции: проценты — сверх роста цен, суммы — в сегодняшних евро. Страница только складывает, умножает и считает сложный процент. Вся арифметика расписана в карточках («Как посчитано») и внизу страницы.</p>
+  <p class="lede">Все числа задаются руками и уже без инфляции: проценты — сверх роста цен, суммы — в сегодняшних евро. Страница складывает, умножает, считает сложный процент и подоходный налог по шкале 2026 года. Вся арифметика расписана: у калькулятора налога, в карточках («Как посчитано») и внизу страницы.</p>
 </header>
 <main class="wrap">
+  <section aria-labelledby="ht">
+    <h2 id="ht">Налог на пенсию сверх государственной</h2>
+    <p>Пенсия сверх государственной — например, Rürup — облагается вместе с гос. пенсией по шкале подоходного налога. Она добавляется поверх гос. пенсии, поэтому налог на неё — это разница: налог с обеими пенсиями минус налог с одной государственной. Считаем на одного человека, в сегодняшних евро, по шкале 2026 года.</p>
+    <div class="tgrid">
+      <div class="tin">
+        <div class="fl"><label for="t-work">Работали, лет</label><input id="t-work" class="num" inputmode="numeric" autocomplete="off"></div>
+        <div class="fl"><label for="t-points">Баллов в год</label><input id="t-points" class="num" inputmode="decimal" autocomplete="off"></div>
+        <div class="fl"><label for="t-rentenwert">Стоимость балла, € в месяц</label><input id="t-rentenwert" class="num" inputmode="decimal" autocomplete="off"></div>
+        <p class="tsum" id="tstate"></p>
+        <div class="fl"><label for="t-health">Медстраховка и уход, % гос. пенсии</label><input id="t-health" class="num" inputmode="decimal" autocomplete="off"></div>
+        <div class="fl"><label for="t-extra">Пенсия сверх государственной до налога, € в месяц</label><input id="t-extra" class="num" inputmode="decimal" autocomplete="off"></div>
+        <p class="hint">Один балл — год со средней зарплатой: 51&nbsp;944&nbsp;€ в 2026 году. Больше всего за год — 1,95 балла, с зарплаты от 101&nbsp;400&nbsp;€.</p>
+        <div class="btns"><button id="treset" type="button">Вернуть исходные</button></div>
+        <div class="status" id="tstatus" role="status"></div>
+      </div>
+      <div id="tout"></div>
+    </div>
+    <figure class="tfig" id="tfig">
+      <ul class="tleg" id="tleg"></ul>
+      <svg class="tsvg" id="tsvg" tabindex="0" role="img" aria-label="График ставки налога"></svg>
+      <div class="ttip" id="ttip" hidden></div>
+      <figcaption>Линия — ставка налога на каждый следующий евро облагаемого дохода, площадь под ней — сам налог. Пенсия сверху добавляется поверх гос. пенсии и попадает на верхние ставки. Пунктир — её средняя ставка: прямоугольник под пунктиром равен по площади закрашенному налогу на неё. Наведите на график, чтобы увидеть ставку и налог в любой точке.</figcaption>
+    </figure>
+    <details><summary>Как посчитано</summary><div class="hw" id="thw"></div></details>
+  </section>
   <section aria-labelledby="hc">
     <h2 id="hc">Общее для всех инструментов</h2>
     <div class="row">
@@ -103,9 +173,10 @@ code{font-family:inherit;background:var(--wash);border-radius:3px;padding:0 4px;
   <section aria-labelledby="hd">
     <h2 id="hd">Откуда числа по умолчанию</h2>
     <ul>
+      <li><b>Налог.</b> 40 лет по 1,925 балла — как на большой странице. Балл стоит 42,52&nbsp;€ в месяц — с 01.07.2026. Медстраховка и уход 12,35&nbsp;% гос. пенсии: пенсионер платит половину общей ставки 14,6&nbsp;% и среднего дополнительного взноса 2,9&nbsp;%, это 7,3 + 1,45&nbsp;%, и весь взнос за уход 3,6&nbsp;%. Пенсия сверху 3&nbsp;700&nbsp;€ в месяц — примерно пенсия до налога у Нюрнбергера «регулярный сейчас» ниже. Шкала — §32a EStG на 2026 год; солидарный сбор — если налог больше 20&nbsp;350&nbsp;€.</li>
       <li><b>Общие.</b> Взносы 37 лет, изъятие сразу после них, как на большой странице сравнения. Рост рынка 5&nbsp;% сверх инфляции.</li>
       <li><b>ETF.</b> Комиссия в год 0,48&nbsp;% капитала: 0,07&nbsp;% берёт фонд и 0,41&nbsp;% — налог на Vorabpauschale. Vorabpauschale равна 70&nbsp;% базовой ставки 3,2&nbsp;%, облагается 70&nbsp;% её по ставке 26,375&nbsp;%: 3,2 × 70&nbsp;% × 70&nbsp;% × 26,375&nbsp;% ≈ 0,41&nbsp;%. Изъятие 3,5&nbsp;% в год. Налог с изъятия 9,1&nbsp;%, как на большой странице: прибыль там — 49,5&nbsp;% изъятия, налогом облагается 70&nbsp;% прибыли по ставке 26,375&nbsp;%.</li>
-      <li><b>Нюрнбергер, все три.</b> Возврат налога 47&nbsp;% со взноса. Издержки договора 0,77&nbsp;% в год: 0,40&nbsp;% сам договор и 0,37&nbsp;% фонды. Выплата 2,94&nbsp;% капитала в год — растущая форма договора, средняя оценка, как на большой странице. Налог на пенсию 40&nbsp;%: на большой странице налог на пенсию Rürup поверх гос. пенсии выходит 38–40&nbsp;%.</li>
+      <li><b>Нюрнбергер, все три.</b> Возврат налога 47&nbsp;% со взноса. Издержки договора 0,77&nbsp;% в год: 0,40&nbsp;% сам договор и 0,37&nbsp;% фонды. Выплата 2,94&nbsp;% капитала в год — растущая форма договора, средняя оценка, как на большой странице. Налог на пенсию 40&nbsp;%: на большой странице налог на пенсию Rürup поверх гос. пенсии выходит 38–40&nbsp;%. Калькулятор налога наверху вычитает ещё взносы на медстраховку и уход и для 3&nbsp;700&nbsp;€ сверху даёт 37,5&nbsp;%.</li>
       <li><b>Комиссия со взноса у Нюрнбергера.</b> Регулярный взнос — 4,5&nbsp;%, а пока по договору идут A+V (до 03.2030) — ещё 19,4&nbsp;%, итого 23,9&nbsp;%. С 2031 года остаются 4,5&nbsp;%. Zuzahlung — 7&nbsp;%.</li>
     </ul>
   </section>
@@ -114,13 +185,16 @@ code{font-family:inherit;background:var(--wash);border-radius:3px;padding:0 4px;
     <ul>
       <li>Возврат налога приходит раз в год после декларации, здесь — сразу со взносом.</li>
       <li>Взносы — раз в месяц, в конце месяца. Все ставки одни и те же все годы.</li>
-      <li>Налог на выплату — одна ставка, без налоговой шкалы и без гос. пенсии. Налог ETF — одна доля от изъятия.</li>
+      <li>У инструментов налог на выплату — одна ставка; для пенсии вроде Rürup её можно взять из калькулятора налога наверху. Налог ETF — одна доля от изъятия.</li>
+      <li>Калькулятор налога считает одного человека без других доходов и без церковного налога. У пары с одинаковыми пенсиями при совместной декларации ставка та же.</li>
+      <li>Обе пенсии облагаются целиком — так будет у всех, кто выходит на пенсию с 2058 года; при более раннем начале облагается часть гос. пенсии, и налог немного ниже. Границы шкалы растут вместе с ценами, поэтому в сегодняшних евро действует шкала 2026 года.</li>
+      <li>Пенсионер — в больничной кассе пенсионеров (KVdR): взносы на медстраховку и уход идут только с гос. пенсии, с частной пенсии их нет.</li>
       <li>Пенсия Нюрнбергера пожизненная. Хватит ли капитала ETF на всю жизнь, зависит от ставки изъятия.</li>
-      <li>Подробный расчёт с налоговой шкалой, гос. пенсией и датами договора — на большой странице сравнения.</li>
+      <li>Подробный расчёт, где налоговая шкала и гос. пенсия связаны с каждым инструментом, а взносы идут по датам договора, — на большой странице сравнения.</li>
     </ul>
   </section>
 </main>
-<footer class="foot">Версия 1.1 от 07.12.2026. Всё считается в браузере, числа запоминаются в этом браузере. Это арифметика по заданным числам, а не инвестиционный совет.</footer>
+<footer class="foot">Версия 1.2 от 07.12.2026. Всё считается в браузере, числа запоминаются в этом браузере. Это арифметика по заданным числам, а не инвестиционный совет.</footer>
 
 <script id="model">
 const MODEL = (() => {
@@ -155,7 +229,80 @@ const MODEL = (() => {
     return {payYears, wait, paid, invested, growth, monthly, grown, perEuro, atStop, later, capital,
             gross, tax, net: gross - tax, ownTotal: inst.own * 12 * payYears};
   }
-  return {PLAN, KEYS, PRESETS, BLANK, LIMITS, compute};
+  // The tax calculator: the income tax on a pension paid on top of the state pension, for one person, in today's
+  // money. §32a EStG 2026 and the Solidaritätszuschlag, as on the big page and in src/model/german_tax.py: the
+  // tariff's borders grow with prices, so in today's euros the 2026 tariff stays. Both pensions are taxed in full
+  // (a Rentenbeginn from 2058 on). The health and care contributions a KVdR pensioner pays on the state pension are
+  // deducted in full; a private pension owes none.
+  const TAX = (() => {
+    const DEFAULTS = {work: 40, points: 1.925, rentenwert: 42.52, health: 12.35, extra: 3700};
+    const KEYS = ['work', 'points', 'rentenwert', 'health', 'extra'];
+    const LIMITS = {work: [0, 70, true], points: [0, 3], rentenwert: [0, 200], health: [0, 30], extra: [0, 1e6]};
+    const TARIFF = {free: 12348, end1: 17799, end2: 69878, end3: 277825, a1: 914.51, b1: 1400, a2: 173.10, b2: 2397,
+                    c2: 1034.87, rate3: 0.42, off3: 11135.63, rate4: 0.45, off4: 19470.38};
+    const SOLI = {rate: 0.055, phase: 0.119, free: 20350};
+    const ALLOWANCE = 102, SPECIAL = 36;       // Werbungskosten-Pauschbetrag on pensions, Sonderausgaben-Pauschbetrag
+    const HEALTH_CAP = 69750 / 12;             // the contributions' ceiling, 5,812.50 € a month
+    const tariff = x => {                      // §32a Abs. 1 on a whole-euro income, before the tax is floored
+      const t = TARIFF;
+      if (x <= t.free) return 0;
+      if (x <= t.end1) { const y = (x - t.free) / 10000; return (t.a1 * y + t.b1) * y; }
+      if (x <= t.end2) { const z = (x - t.end1) / 10000; return (t.a2 * z + t.b2) * z + t.c2; }
+      if (x <= t.end3) return t.rate3 * x - t.off3;
+      return t.rate4 * x - t.off4;
+    };
+    const zone = x => (x <= TARIFF.free ? 0 : x <= TARIFF.end1 ? 1 : x <= TARIFF.end2 ? 2 : x <= TARIFF.end3 ? 3 : 4);
+    const soli = est => (est <= SOLI.free ? 0   // on the floored income tax, cent fractions dropped
+      : Math.floor(Math.min(SOLI.rate * est, SOLI.phase * (est - SOLI.free)) * 100) / 100);
+    const year = income => {                   // the tax on a year's taxable income
+      const zve = Math.floor(Math.max(0, income)), est = Math.floor(tariff(zve)), sol = soli(est);
+      return {zve, zone: zone(zve), est, soli: sol, total: est + sol};
+    };
+    // The tax on the next euro of a taxable income x, the Soli included: the slope of the tax before rounding, so
+    // that the area under it from 0 to x is the tax on x. The chart draws it.
+    const marginal = x => {
+      const t = TARIFF;
+      const m = x < t.free ? 0 : x < t.end1 ? (2 * t.a1 * (x - t.free) / 10000 + t.b1) / 10000
+        : x < t.end2 ? (2 * t.a2 * (x - t.end1) / 10000 + t.b2) / 10000 : x < t.end3 ? t.rate3 : t.rate4;
+      const est = tariff(x);
+      if (est < SOLI.free) return m;
+      return m * (1 + (SOLI.phase * (est - SOLI.free) < SOLI.rate * est ? SOLI.phase : SOLI.rate));
+    };
+    const inverse = target => {                // the income whose tax before rounding is `target`
+      let lo = 0, hi = 1e8;
+      for (let i = 0; i < 100; i++) { const mid = (lo + hi) / 2; if (tariff(mid) < target) lo = mid; else hi = mid; }
+      return (lo + hi) / 2;
+    };
+    // Where the line bends or jumps: the tariff's borders, the start of the Soli and the end of its phase-in.
+    const SOLI_START = inverse(SOLI.free), SOLI_FULL = inverse(SOLI.phase * SOLI.free / (SOLI.phase - SOLI.rate));
+    const BREAKS = [TARIFF.free, TARIFF.end1, TARIFF.end2, SOLI_START, SOLI_FULL, TARIFF.end3].sort((p, q) => p - q);
+    // The line from x0 to x1 as corners [x, rate], straight between them. Each piece takes its rates from just
+    // inside its ends: a border found by search may fall a hair to either side of where the rate jumps.
+    const curve = (x0, x1) => {
+      const cuts = [x0, ...BREAKS.filter(c => c > x0 && c < x1), x1], pts = [];
+      for (let i = 0; i + 1 < cuts.length; i++) {
+        const u = cuts[i], v = cuts[i + 1], e = (v - u) * 1e-9;
+        pts.push([u, marginal(u + e)], [v, marginal(v - e)]);
+      }
+      return pts;
+    };
+    const calc = p => {
+      const state = p.work * p.points * p.rentenwert;        // the state pension a month
+      const stateYear = 12 * state, extraYear = 12 * p.extra;
+      const healthBase = Math.min(state, HEALTH_CAP);
+      const healthYear = 12 * healthBase * p.health / 100;   // KVdR contributions, deducted in full
+      const deductions = healthYear + ALLOWANCE + SPECIAL;
+      const aloneIncome = stateYear - deductions, bothIncome = stateYear + extraYear - deductions;
+      const alone = year(aloneIncome), both = year(bothIncome);
+      const extraTax = both.total - alone.total;
+      return {state, stateYear, extraYear, healthBase, healthYear, deductions, aloneIncome, bothIncome, alone, both,
+              extraTax, rate: extraYear > 0 ? extraTax / extraYear : NaN,
+              aloneRate: stateYear > 0 ? alone.total / stateYear : NaN};
+    };
+    return {DEFAULTS, KEYS, LIMITS, TARIFF, SOLI, ALLOWANCE, SPECIAL, HEALTH_CAP, SOLI_START, SOLI_FULL, BREAKS,
+            tariff, zone, soli, year, marginal, curve, calc};
+  })();
+  return {PLAN, KEYS, PRESETS, BLANK, LIMITS, compute, TAX};
 })();
 </script>
 
@@ -174,6 +321,8 @@ const n2 = x => fmt(x, 2), n4 = x => fmt(x, 4);
 const pc = x => fmt(x, 0, 2) + NB + '%';          // a percentage as typed
 const pcg = x => fmt(x * 100, 0, 4) + NB + '%';   // a computed yearly rate
 const pc4 = x => fmt(x * 100, 4) + NB + '%';      // the monthly rate
+const pc1 = x => fmt(x * 100, 1) + NB + '%', pc2 = x => fmt(x * 100, 2) + NB + '%';   // computed shares
+const pcs = x => fmt(x * 100, 0, 3) + NB + '%';   // a rate set by law
 const inStr = x => x.toLocaleString(L, {useGrouping: false, maximumFractionDigits: 4});
 const parse = s => {
   s = String(s).replace(/[\s  ]/g, '').replace(',', '.');
@@ -181,8 +330,8 @@ const parse = s => {
   const v = Number(s);
   return Number.isFinite(v) ? v : NaN;
 };
-const value = (key, s) => {
-  const x = parse(s), [lo, hi, whole] = M.LIMITS[key];
+const value = (key, s, limits = M.LIMITS) => {
+  const x = parse(s), [lo, hi, whole] = limits[key];
   return Number.isFinite(x) && x >= lo && x <= hi && (!whole || Number.isInteger(x)) ? x : NaN;
 };
 const plural = (n, one, few, many) => {
@@ -190,25 +339,30 @@ const plural = (n, one, few, many) => {
   return a > 10 && a < 20 ? many : b === 1 ? one : b >= 2 && b <= 4 ? few : many;
 };
 const yrs = n => n + NB + plural(n, 'год', 'года', 'лет');
+const pts = n => (Number.isInteger(n) ? plural(n, 'балл', 'балла', 'баллов') : 'балла');
 const FIELDS = [['own', 'Свои деньги в месяц, €'], ['refund', 'Возврат налога со взноса, %'], ['fee', 'Комиссия со взноса, %'],
   ['yearlyFee', 'Комиссия в год, % капитала'],
   ['withdrawal', 'Изъятие в год, % капитала'], ['tax', 'Налог с выплаты, %']];
 const PLAN_KEYS = ['years', 'start', 'market'];
+const T = M.TAX;
+const taxDefaults = () => Object.fromEntries(T.KEYS.map(k => [k, inStr(T.DEFAULTS[k])]));
 
 let seq = 0, undo = null;
 const fresh = p => ({id: ++seq, name: p.name, v: Object.fromEntries(M.KEYS.map(k => [k, inStr(p[k])]))});
-const defaults = () => ({plan: Object.fromEntries(PLAN_KEYS.map(k => [k, inStr(M.PLAN[k])])), list: M.PRESETS.map(fresh)});
+const defaults = () => ({plan: Object.fromEntries(PLAN_KEYS.map(k => [k, inStr(M.PLAN[k])])), list: M.PRESETS.map(fresh), tax: taxDefaults()});
 const load = () => {
   try {
     const d = JSON.parse(localStorage.getItem(STORE));
     if (!d || !d.plan || !Array.isArray(d.list) || !d.list.length) return null;
     const str = x => (typeof x === 'string' ? x : '');
+    const tax = d.tax && typeof d.tax === 'object' ? d.tax : {};   // version 1.1 had no tax calculator
     return {plan: Object.fromEntries(PLAN_KEYS.map(k => [k, str(d.plan[k])])),
-            list: d.list.map(it => ({id: ++seq, name: str(it && it.name), v: Object.fromEntries(M.KEYS.map(k => [k, str(it && it.v && it.v[k])]))}))};
+            list: d.list.map(it => ({id: ++seq, name: str(it && it.name), v: Object.fromEntries(M.KEYS.map(k => [k, str(it && it.v && it.v[k])]))})),
+            tax: Object.fromEntries(T.KEYS.map(k => [k, typeof tax[k] === 'string' ? tax[k] : inStr(T.DEFAULTS[k])]))};
   } catch (e) { return null; }
 };
 const save = () => {
-  try { localStorage.setItem(STORE, JSON.stringify({plan: S.plan, list: S.list.map(it => ({name: it.name, v: it.v}))})); } catch (e) { /* no storage here */ }
+  try { localStorage.setItem(STORE, JSON.stringify({plan: S.plan, list: S.list.map(it => ({name: it.name, v: it.v})), tax: S.tax})); } catch (e) { /* no storage here */ }
 };
 let S = load() || defaults();
 
@@ -272,6 +426,203 @@ const update = () => {
   save();
 };
 
+// ---- The tax calculator: the state pension, a pension on top of it, the tax with and without it ----
+let lastTax = null, taxUndo = null, geo = null, focusV = 0;
+const neg = x => (x > 0 ? '−' + eur0(x) : eur0(0));
+const zoneHow = x => {
+  const t = T.TARIFF, z = T.zone(x), raw = T.tariff(x), down = `${eur2(raw)}, до целого евро вниз — ${eur0(Math.floor(raw))}`;
+  if (z === 0) return `${eur0(x)}: не больше ${eur0(t.free)}, налога нет`;
+  if (z === 1) return `${eur0(x)}: первая зона прогрессии, y = (${fmt(x, 0)} − ${fmt(t.free, 0)}) ÷ 10${NB}000 = ${n4((x - t.free) / 10000)}, налог = (${n2(t.a1)} × y + ${fmt(t.b1, 0)}) × y = ${down}`;
+  if (z === 2) return `${eur0(x)}: вторая зона прогрессии, z = (${fmt(x, 0)} − ${fmt(t.end1, 0)}) ÷ 10${NB}000 = ${n4((x - t.end1) / 10000)}, налог = (${n2(t.a2)} × z + ${fmt(t.b2, 0)}) × z + ${n2(t.c2)} = ${down}`;
+  const [rate, off] = z === 3 ? [t.rate3, t.off3] : [t.rate4, t.off4];
+  return `${eur0(x)}: зона ${pcs(rate)}, налог = ${n2(rate)} × ${fmt(x, 0)} − ${n2(off)} = ${down}`;
+};
+const soliHow = est => (est <= T.SOLI.free
+  ? `Солидарного сбора нет: налог не больше ${eur0(T.SOLI.free)}.`
+  : `Налог больше ${eur0(T.SOLI.free)}, поэтому солидарный сбор — меньшее из ${pcs(T.SOLI.rate)} × ${eur0(est)} = ${eur2(T.SOLI.rate * est)} `
+    + `и ${pcs(T.SOLI.phase)} × (${fmt(est, 0)} − ${fmt(T.SOLI.free, 0)}) = ${eur2(T.SOLI.phase * (est - T.SOLI.free))}: ${eur2(T.soli(est))}.`);
+const scaleHtml = () => {
+  const t = T.TARIFF, s = T.SOLI, at = x => fmt(T.marginal(x) * 100, 0, 2), below = x => fmt(T.marginal(x - 1e-6) * 100, 0, 2);
+  const rows = [
+    [`до ${eur0(t.free)}`, 'налога нет', '0'],
+    [`${fmt(t.free + 1, 0)} – ${eur0(t.end1)}`, `(${n2(t.a1)} × y + ${fmt(t.b1, 0)}) × y, где y = (x − ${fmt(t.free, 0)}) ÷ 10${NB}000`, `${at(t.free)} → ${below(t.end1)}`],
+    [`${fmt(t.end1 + 1, 0)} – ${eur0(t.end2)}`, `(${n2(t.a2)} × z + ${fmt(t.b2, 0)}) × z + ${n2(t.c2)}, где z = (x − ${fmt(t.end1, 0)}) ÷ 10${NB}000`, `${at(t.end1)} → ${below(t.end2)}`],
+    [`${fmt(t.end2 + 1, 0)} – ${eur0(t.end3)}`, `${n2(t.rate3)} × x − ${n2(t.off3)}`, fmt(t.rate3 * 100, 0)],
+    [`от ${eur0(t.end3 + 1)}`, `${n2(t.rate4)} × x − ${n2(t.off4)}`, fmt(t.rate4 * 100, 0)],
+  ];
+  return '<p><b>Шкала 2026 года</b>, x — облагаемый доход в год:</p><table class="tt sc"><thead><tr><th scope="col">Доход</th>'
+    + '<th scope="col">Налог</th><th scope="col">Ставка на следующий евро, %</th></tr></thead><tbody>'
+    + rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('') + '</tbody></table>'
+    + `<p>Солидарный сбор берут, если налог больше ${eur0(s.free)}: ${pcs(s.phase)} от налога сверх этой суммы, но не больше ${pcs(s.rate)} всего налога. `
+    + `Поэтому примерно с ${eur0(Math.round(T.SOLI_START / 100) * 100)} облагаемого дохода ставка на следующий евро — ${pcs(t.rate3)} × ${fmt(1 + s.phase, 3)} = ${pc1(t.rate3 * (1 + s.phase))}, `
+    + `а примерно с ${eur0(Math.round(T.SOLI_FULL / 100) * 100)} — ${pcs(t.rate3)} × ${fmt(1 + s.rate, 3)} = ${pc1(t.rate3 * (1 + s.rate))}.</p>`;
+};
+const taxHow = (p, r) => [
+  `<b>1.</b> Гос. пенсия: ${yrs(p.work)} × ${fmt(p.points, 0, 4)} ${pts(p.points)} × ${eur2(p.rentenwert)} = ${eur2(r.state)} в месяц, ${eur2(r.stateYear)} в год. `
+    + `Пенсия сверху: ${eur2(p.extra)} × 12 = ${eur2(r.extraYear)} в год.`,
+  `<b>2.</b> Медстраховка и уход: ${pc(p.health)} × ${eur2(r.healthBase)} × 12 = ${eur2(r.healthYear)} в год`
+    + (r.healthBase < r.state ? ` — взносы берут не больше чем с ${eur2(T.HEALTH_CAP)} в месяц` : '')
+    + `. Эти взносы вычитаются из дохода целиком; с частной пенсии их нет. Ещё по закону вычитаются ${eur0(T.ALLOWANCE)} расходов на получение пенсии и ${eur0(T.SPECIAL)} особых расходов.`,
+  `<b>3.</b> Облагаемый доход только с гос. пенсией: ${n2(r.stateYear)} − ${n2(r.healthYear)} − ${fmt(T.ALLOWANCE, 0)} − ${fmt(T.SPECIAL, 0)} = ${eur2(r.aloneIncome)}`
+    + (r.aloneIncome < 0 ? ', но меньше нуля он не бывает' : '') + `; до целого евро вниз — ${eur0(r.alone.zve)}. `
+    + `С пенсией сверху: ${n2(r.aloneIncome)} + ${n2(r.extraYear)} = ${eur2(r.bothIncome)}, то есть ${eur0(r.both.zve)}.`,
+  `<b>4.</b> Налог с ${zoneHow(r.alone.zve)}. ${soliHow(r.alone.est)}`,
+  `Налог с ${zoneHow(r.both.zve)}. ${soliHow(r.both.est)}`,
+  r.extraYear > 0
+    ? `<b>5.</b> Налог на пенсию сверху: ${n2(r.both.total)} − ${n2(r.alone.total)} = ${eur2(r.extraTax)} в год; ${n2(r.extraTax)} ÷ ${n2(r.extraYear)} = ${pc2(r.rate)}. В месяц ${eur2(r.extraTax / 12)}.`
+    : '<b>5.</b> Пенсии сверху нет — нет и налога на неё.',
+].map(x => `<p>${x}</p>`).join('') + scaleHtml();
+const taxOut = (p, r) => {
+  const a = r.alone, b = r.both, has = r.extraYear > 0, fixed = T.ALLOWANCE + T.SPECIAL;
+  const head = has
+    ? `<p class="tk">Налог на пенсию сверху в среднем</p><p class="tv">${pc1(r.rate)}</p>`
+      + `<p class="ts">${eur0(r.extraTax / 12)} в месяц с ${eur0(p.extra)}, на руки ${eur0(p.extra - r.extraTax / 12)}.`
+      + (r.stateYear > 0 ? ` Гос. пенсия одна облагается в среднем на ${pc1(r.aloneRate)}: пенсия сверху ложится поверх неё, на верхние ставки.` : '') + '</p>'
+    : `<p class="tk">Пенсии сверху нет</p><p class="ts">Налог с гос. пенсии — ${eur0(a.total)} в год. Следующий евро сверху облагался бы по ставке ${pc1(T.marginal(a.zve))}.</p>`;
+  const row = (name, sub, x, y, cls) => `<tr${cls ? ` class="${cls}"` : ''}><td>${name}${sub ? `<span class="sub">${sub}</span>` : ''}</td><td>${x}</td><td>${y}</td></tr>`;
+  return head + '<table class="tt"><thead><tr><th scope="col"><span class="vh">Что считаем</span></th><th scope="col">Только гос. пенсия</th>'
+    + '<th scope="col">С пенсией сверху</th></tr></thead><tbody>'
+    + row('Гос. пенсия', `${yrs(p.work)} × ${fmt(p.points, 0, 4)} ${pts(p.points)} × ${eur2(p.rentenwert)} × 12`, eur0(r.stateYear), eur0(r.stateYear))
+    + row('Пенсия сверху', `${eur0(p.extra)} × 12`, '—', eur0(r.extraYear))
+    + row('Медстраховка и уход', `${pc(p.health)} гос. пенсии`, neg(r.healthYear), neg(r.healthYear))
+    + row('Вычеты по закону', `${eur0(T.ALLOWANCE)} + ${eur0(T.SPECIAL)}`, neg(fixed), neg(fixed))
+    + row('Облагаемый доход', '', eur0(a.zve), eur0(b.zve), 'tot')
+    + row('Подоходный налог', 'по шкале 2026 года', eur0(a.est), eur0(b.est))
+    + row('Солидарный сбор', `если налог больше ${eur0(T.SOLI.free)}`, eur0(a.soli), eur0(b.soli))
+    + row('Налог за год', '', eur0(a.total), eur0(b.total), 'tot')
+    + '</tbody></table>'
+    + (has ? `<p class="tdiff">Налог на пенсию сверху — разница: ${eur0(b.total)} − ${eur0(a.total)} = <b>${eur0(r.extraTax)}</b> в год, `
+      + `${eur0(r.extraTax)} ÷ ${eur0(r.extraYear)} = <b>${pc1(r.rate)}</b>.</p>` : '')
+    + '<p class="hint">Суммы округлены до евро. Ставку можно вписать в «Налог с выплаты» у инструментов ниже, которые облагаются как пенсия.</p>';
+};
+
+// The chart: the rate on the next euro over the taxable income; the area under it is the tax.
+const niceCeil = v => {
+  const p = Math.pow(10, Math.floor(Math.log10(v)));
+  for (const f of [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (f * p >= v) return f * p;
+  return 10 * p;
+};
+const niceStep = (span, n) => {
+  const raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw)));
+  for (const f of [1, 2, 2.5, 5, 10]) if (f * p >= raw) return f * p;
+  return 10 * p;
+};
+const hideTip = () => {
+  $('#ttip').hidden = true;
+  for (const id of ['#txh', '#tdot']) { const el = $(id); if (el) el.setAttribute('visibility', 'hidden'); }
+};
+const drawChart = () => {
+  const fig = $('#tfig'), svg = $('#tsvg');
+  hideTip();
+  fig.hidden = !lastTax;
+  if (!lastTax) { geo = null; return; }
+  const r = lastTax.r, a = r.alone.zve, b = r.both.zve, has = b > a;
+  const W = Math.max(280, Math.round(fig.clientWidth)), H = W < 560 ? 240 : 300;
+  const m = {l: 42, r: 12, t: 12, b: 44}, pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const x1 = niceCeil(Math.max(1.12 * b, 80000)), y1 = 0.5;
+  const X = v => m.l + v / x1 * pw, Y = v => m.t + (1 - v / y1) * ph, invX = px => (px - m.l) / pw * x1;
+  const f1 = v => v.toFixed(1);
+  const path = list => list.map(([x, y], i) => `${i ? 'L' : 'M'}${f1(X(x))} ${f1(Y(y))}`).join('');
+  const area = (u, v) => `${path([[u, 0], ...T.curve(u, v), [v, 0]])}Z`;
+  let s = '';
+  for (let k = 0; k <= 5; k++) {
+    const y = f1(Y(k / 10));
+    s += `<line class="gl" x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}"/><text x="${m.l - 6}" y="${y}" dy="0.32em" text-anchor="end">${k * 10}${NB}%</text>`;
+  }
+  const step = niceStep(x1, Math.max(2, Math.floor(pw / 80)));
+  for (let k = 0; k * step <= x1 * (1 + 1e-9); k++) {
+    const anchor = k === 0 ? 'start' : (k + 1) * step > x1 * (1 + 1e-9) ? 'end' : 'middle';
+    s += `<text x="${f1(X(k * step))}" y="${H - m.b + 18}" text-anchor="${anchor}">${fmt(k * step, 0)}</text>`;
+  }
+  s += `<text x="${W - m.r}" y="${H - 6}" text-anchor="end">облагаемый доход в год, €</text>`;
+  if (a > 0) s += `<path class="ba" d="${area(0, a)}"/>`;
+  if (has) s += `<path class="bb" d="${area(a, b)}"/>`;
+  if (has && a > 0) s += `<line class="gap" x1="${f1(X(a))}" x2="${f1(X(a))}" y1="${f1(Y(0))}" y2="${f1(Y(T.marginal(a)))}"/>`;
+  s += `<path class="cv" d="${path(T.curve(0, x1))}"/>`;
+  if (has) s += `<line class="av" x1="${f1(X(a))}" x2="${f1(X(b))}" y1="${f1(Y(r.rate))}" y2="${f1(Y(r.rate))}"/>`;
+  // Direct labels where they fit, the most important first; one that would collide is left to the legend.
+  const boxes = [], width = text => text.length * 7.3;
+  const label = (x, y, text, anchor) => {
+    const w = width(text), x0 = anchor === 'middle' ? x - w / 2 : anchor === 'end' ? x - w : x;
+    const box = [x0 - 3, y - 13, x0 + w + 3, y + 4];
+    if (box[0] < m.l || box[2] > W - m.r || box[1] < 0) return;
+    if (boxes.some(o => box[0] < o[2] && o[0] < box[2] && box[1] < o[3] && o[1] < box[3])) return;
+    boxes.push(box);
+    s += `<text class="lb" x="${f1(x)}" y="${f1(y)}" text-anchor="${anchor}">${text}</text>`;
+  };
+  if (has) {
+    const text = `в среднем ${pc1(r.rate)}`, x = X(a) + 6;
+    if (x + width(text) <= X(b) && T.marginal(invX(x + width(text))) <= r.rate) label(x, Y(r.rate) - 7, text, 'start');
+  }
+  const band = (u, v, text) => {
+    const from = Math.max(u, T.TARIFF.free);
+    if (X(v) - X(from) >= width(text) + 12) label((X(from) + X(v)) / 2, Y(0) - 8, text, 'middle');
+  };
+  if (a > 0) band(0, a, 'гос. пенсия');
+  if (has) band(a, b, 'пенсия сверху');
+  if (T.SOLI_START < x1) {
+    const u = T.SOLI_START, v = Math.min(T.SOLI_FULL, x1), text = 'солидарный сбор';
+    if (X(v) - X(u) >= width(text) + 8) label((X(u) + X(v)) / 2, Y(T.marginal((u + v) / 2)) - 7, text, 'middle');
+  }
+  s += `<line class="xh" id="txh" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" visibility="hidden"/>`
+    + '<circle class="dot" id="tdot" r="4" cx="0" cy="0" visibility="hidden"/>'
+    + `<rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="transparent"/>`;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = s;
+  geo = {W, H, m, pw, x1, X, Y, a, b};
+  const leg = ['<li><span class="lk"></span>ставка на следующий евро</li>'];
+  if (a > 0) leg.push(`<li><span class="sw a"></span>налог с гос. пенсии: ${eur0(r.alone.total)}</li>`);
+  if (has) leg.push(`<li><span class="sw b"></span>налог с пенсии сверху: ${eur0(r.extraTax)}</li>`,
+    `<li><span class="lk av"></span>в среднем на пенсию сверху: ${pc1(r.rate)}</li>`);
+  $('#tleg').innerHTML = leg.join('');
+  svg.setAttribute('aria-label', has
+    ? `График ставки налога на следующий евро. Гос. пенсия даёт облагаемый доход до ${eur0(a)}, пенсия сверху — от ${eur0(a)} до ${eur0(b)}, в среднем на неё ${pc1(r.rate)} налога.`
+    : `График ставки налога на следующий евро. Облагаемый доход ${eur0(a)}.`);
+};
+const showAt = v => {
+  if (!geo) return;
+  v = Math.min(Math.max(0, v), geo.x1);
+  const x = geo.X(v), rate = T.marginal(v), tax = T.year(v), tip = $('#ttip'), svg = $('#tsvg');
+  for (const [id, attrs] of [['#txh', {x1: x, x2: x}], ['#tdot', {cx: x, cy: geo.Y(rate)}]]) {
+    const el = $(id);
+    for (const [k, val] of Object.entries(attrs)) el.setAttribute(k, val.toFixed(1));
+    el.setAttribute('visibility', 'visible');
+  }
+  const part = v < geo.a ? ', это часть гос. пенсии' : v < geo.b ? ', это часть пенсии сверху' : '';
+  tip.innerHTML = `<b>${pc1(rate)}</b> налога со следующего евро<br>при облагаемом доходе ${eur0(v)} в год${part}`
+    + `<br>налог с ${eur0(v)}: ${eur0(tax.total)}${v > 0 ? `, в среднем ${pc1(tax.total / v)}` : ''}`;
+  tip.hidden = false;
+  const box = svg.getBoundingClientRect(), frame = $('#tfig').getBoundingClientRect();   // an svg has no offsetTop
+  const scale = box.width / geo.W || 1, px = box.left - frame.left + x * scale, tw = tip.offsetWidth;
+  tip.style.left = `${px + 14 + tw <= frame.width ? px + 14 : Math.max(0, px - 14 - tw)}px`;
+  tip.style.top = `${box.top - frame.top + geo.m.t * scale + 2}px`;
+};
+
+const renderTax = () => { for (const k of T.KEYS) $('#t-' + k).value = S.tax[k]; };
+const updateTax = () => {
+  const p = {};
+  let ok = true;
+  for (const k of T.KEYS) {
+    p[k] = value(k, S.tax[k], T.LIMITS);
+    $('#t-' + k).classList.toggle('bad', !Number.isFinite(p[k]));
+    if (!Number.isFinite(p[k])) ok = false;
+  }
+  lastTax = ok ? {p, r: T.calc(p)} : null;
+  $('#tstate').innerHTML = ok ? `Гос. пенсия: <b>${eur0(lastTax.r.state)}</b> в месяц` : '';
+  $('#tout').innerHTML = ok ? taxOut(p, lastTax.r)
+    : `<p class="ts">Проверьте числа, отмеченные красным: годы — целые от 0 до ${T.LIMITS.work[1]}, баллы — от 0 до ${fmt(T.LIMITS.points[1], 0)}, `
+      + `стоимость балла — до ${eur0(T.LIMITS.rentenwert[1])}, медстраховка — до ${pc(T.LIMITS.health[1])}, пенсия сверху — до ${eur0(T.LIMITS.extra[1])} в месяц.</p>`;
+  $('#thw').innerHTML = ok ? taxHow(p, lastTax.r) : '';
+  drawChart();
+  save();
+};
+const taxStatus = text => {
+  const el = $('#tstatus');
+  if (!text) { el.innerHTML = ''; taxUndo = null; return; }
+  el.innerHTML = `<span>${esc(text)}</span><button type="button" id="tundo">Вернуть как было</button>`;
+  $('#tundo').addEventListener('click', () => { if (taxUndo) { S.tax = taxUndo; taxUndo = null; renderTax(); updateTax(); } taxStatus(''); });
+};
+
 const cardHtml = it => {
   const rows = FIELDS.map(([k, label]) => {
     const id = `f${it.id}-${k}`;
@@ -291,7 +642,7 @@ const status = text => {
   const el = $('#status');
   if (!text) { el.innerHTML = ''; undo = null; return; }
   el.innerHTML = `<span>${esc(text)}</span><button type="button" id="undo">Вернуть как было</button>`;
-  $('#undo').addEventListener('click', () => { if (undo) { S = undo; undo = null; renderCards(); } status(''); });
+  $('#undo').addEventListener('click', () => { if (undo) { S = {...undo, tax: S.tax}; undo = null; renderCards(); } status(''); });
 };
 const remember = () => { undo = JSON.parse(JSON.stringify(S)); };
 
@@ -331,11 +682,51 @@ $('#add').addEventListener('click', () => {
 });
 $('#reset').addEventListener('click', () => {
   remember();
-  S = defaults();
+  S = {...defaults(), tax: S.tax};
   renderCards();
-  status('Все числа вернулись к исходным.');
+  status('Общие числа и инструменты вернулись к исходным.');
 });
+for (const k of T.KEYS) $('#t-' + k).addEventListener('input', e => { S.tax[k] = e.target.value; updateTax(); });
+$('#treset').addEventListener('click', () => {
+  taxUndo = {...S.tax};
+  S.tax = taxDefaults();
+  renderTax();
+  updateTax();
+  taxStatus('Числа налога вернулись к исходным.');
+});
+const chartEl = $('#tsvg');
+const pointer = e => {
+  if (!geo) return;
+  const rect = chartEl.getBoundingClientRect(), px = (e.clientX - rect.left) * geo.W / rect.width;
+  if (px < geo.m.l || px > geo.W - geo.m.r) { hideTip(); return; }
+  focusV = Math.round((px - geo.m.l) / geo.pw * geo.x1 / 100) * 100;
+  showAt(focusV);
+};
+chartEl.addEventListener('pointermove', pointer);
+chartEl.addEventListener('pointerdown', pointer);
+chartEl.addEventListener('pointerleave', hideTip);
+chartEl.addEventListener('focus', () => { if (geo && chartEl.matches(':focus-visible')) { focusV = geo.b; showAt(focusV); } });
+chartEl.addEventListener('blur', hideTip);
+chartEl.addEventListener('keydown', e => {
+  if (!geo) return;
+  const step = niceStep(geo.x1, 50);
+  if (e.key === 'ArrowRight' || e.key === 'ArrowUp') focusV += step;
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') focusV -= step;
+  else if (e.key === 'Home') focusV = 0;
+  else if (e.key === 'End') focusV = geo.x1;
+  else if (e.key === 'Escape') { hideTip(); return; }
+  else return;
+  e.preventDefault();
+  focusV = Math.min(Math.max(0, focusV), geo.x1);
+  showAt(focusV);
+});
+if (window.ResizeObserver) {
+  let seenW = 0;
+  new ResizeObserver(() => { const w = $('#tfig').clientWidth; if (w && w !== seenW) { seenW = w; drawChart(); } }).observe($('#tfig'));
+}
 
+renderTax();
+updateTax();
 renderCards();
 }
 </script>

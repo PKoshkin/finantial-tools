@@ -1,14 +1,18 @@
 """The simple pension page pages/pension_simple.html.
 
 Every number on it is typed by hand in today's money; the page only computes what goes into the
-capital, the compound growth and the pension after tax. Three layers:
+capital, the compound growth and the pension after tax, and in its tax calculator the income tax on
+a pension paid on top of the state pension. Four layers:
 - the formula the page uses is the month-by-month growth it describes;
 - the page's JavaScript model gives the same numbers as the Python formula below, on the
   defaults (pinned) and on random inputs (needs node; skipped without it);
+- the calculator's tariff, Soli and health deduction are those of src/model/german_tax.py, its tax
+  is the big page's once the health deduction is left out, and the area under its chart's line is the tax;
 - the defaults are the four instruments asked for, and the page's text names the same numbers.
 """
 from __future__ import annotations
 
+import importlib.util
 import json
 import math
 import random
@@ -19,9 +23,14 @@ from pathlib import Path
 
 import pytest
 
+from src.model.german_tax import TaxSystem, income_tax, retiree_contributions, solidarity_surcharge
+
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = ROOT / "pages" / "pension_simple.html"
 HTML = PAGE.read_text(encoding="utf-8")
+_spec = importlib.util.spec_from_file_location("pension_compare_reference", ROOT / "pages" / "pension_compare_reference.py")
+ref = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(ref)
 
 PLAN = {"years": 37, "start": 37, "market": 5}
 ETF = {"name": "ETF", "own": 1000, "refund": 0, "fee": 0, "yearlyFee": 0.48, "withdrawal": 3.5, "tax": 9.1}
@@ -188,5 +197,203 @@ class TestTheText:
 
     def test_the_page_stands_alone(self):
         assert "<script src" not in HTML and "<link" not in HTML and "http" not in HTML
-        assert "Версия 1.1 от 07.12.2026" in HTML
+        assert "Версия 1.2 от 07.12.2026" in HTML
         assert "Налог в год" not in HTML                        # one yearly field since version 1.1
+
+
+# --- The tax calculator --------------------------------------------------------------------------------
+
+TAX_DEFAULTS = {"work": 40, "points": 1.925, "rentenwert": 42.52, "health": 12.35, "extra": 3700}
+TAX_KEYS = ["work", "points", "rentenwert", "health", "extra"]
+FREE, END1, END2, END3 = 12_348, 17_799, 69_878, 277_825
+SOLI_RATE, SOLI_PHASE, SOLI_FREE = 0.055, 0.119, 20_350
+HEALTH_CAP = 69_750 / 12
+
+
+def tariff(x: float) -> float:
+    """§32a EStG 2026 on a whole-euro income, before the tax is floored, in the page's order of operations."""
+    if x <= FREE:
+        return 0.0
+    if x <= END1:
+        y = (x - FREE) / 10000
+        return (914.51 * y + 1400) * y
+    if x <= END2:
+        z = (x - END1) / 10000
+        return (173.10 * z + 2397) * z + 1034.87
+    if x <= END3:
+        return 0.42 * x - 11135.63
+    return 0.45 * x - 19470.38
+
+
+def zone(x: float) -> int:
+    return 0 if x <= FREE else 1 if x <= END1 else 2 if x <= END2 else 3 if x <= END3 else 4
+
+
+def soli(est: float) -> float:
+    if est <= SOLI_FREE:
+        return 0.0
+    return math.floor(min(SOLI_RATE * est, SOLI_PHASE * (est - SOLI_FREE)) * 100) / 100
+
+
+def year_tax(income: float) -> dict:
+    zve = math.floor(max(0.0, income))
+    est = math.floor(tariff(zve))
+    s = soli(est)
+    return {"zve": zve, "zone": zone(zve), "est": est, "soli": s, "total": est + s}
+
+
+def tax_calc(p: dict) -> dict:
+    """The calculator's arithmetic, as its «Как посчитано» writes it."""
+    state = p["work"] * p["points"] * p["rentenwert"]
+    state_year, extra_year = 12 * state, 12 * p["extra"]
+    health_base = min(state, HEALTH_CAP)
+    health_year = 12 * health_base * p["health"] / 100
+    deductions = health_year + 102 + 36
+    alone_income, both_income = state_year - deductions, state_year + extra_year - deductions
+    alone, both = year_tax(alone_income), year_tax(both_income)
+    extra_tax = both["total"] - alone["total"]
+    return {"state": state, "stateYear": state_year, "extraYear": extra_year, "healthBase": health_base,
+            "healthYear": health_year, "deductions": deductions, "aloneIncome": alone_income,
+            "bothIncome": both_income, "alone": alone, "both": both, "extraTax": extra_tax,
+            "rate": extra_tax / extra_year if extra_year > 0 else math.nan,
+            "aloneRate": alone["total"] / state_year if state_year > 0 else math.nan}
+
+
+def unrounded(x: float) -> float:
+    """The tax and Soli on x before any rounding: what the area under the chart's line adds up to."""
+    t = tariff(x)
+    return t + (0.0 if t <= SOLI_FREE else min(SOLI_RATE * t, SOLI_PHASE * (t - SOLI_FREE)))
+
+
+def random_tax_case(rng: random.Random) -> dict:
+    return {"work": rng.randint(0, 50), "points": rng.choice([1.0, round(rng.uniform(0, 2.5), 3)]),
+            "rentenwert": rng.choice([42.52, round(rng.uniform(20, 80), 2)]),
+            "health": rng.choice([0, 12.35, round(rng.uniform(0, 20), 2)]),
+            "extra": rng.choice([0, round(rng.uniform(0, 20_000), 2)])}
+
+
+class TestTheTaxFormula:
+    def test_the_tariff_and_the_soli_are_the_models(self):
+        system, rng = TaxSystem(), random.Random(7)
+        incomes = [b + d for b in (FREE, END1, END2, END3) for d in (-1, 0, 1)] + [rng.randint(0, 400_000) for _ in range(3000)]
+        for x in incomes:
+            assert math.floor(tariff(x)) == income_tax(x, system), x
+        for est in [SOLI_FREE - 1, SOLI_FREE, SOLI_FREE + 1] + [rng.randint(0, 150_000) for _ in range(3000)]:
+            assert soli(est) == solidarity_surcharge(est, system, joint=False), est
+
+    def test_the_health_deduction_is_the_models(self):
+        system = TaxSystem()
+        assert round(((system.kv_base_rate + system.kv_extra_rate) / 2 + system.pv_rate) * 100, 2) == TAX_DEFAULTS["health"]
+        assert HEALTH_CAP == system.bbg_health / 12
+        for pension in [1_000.0, 3_274.04, 6_000.0]:
+            paid = retiree_contributions(pension, system, n_children=1)
+            assert math.isclose(paid.health + paid.care, min(pension, HEALTH_CAP) * TAX_DEFAULTS["health"] / 100, rel_tol=1e-12)
+
+    def test_without_the_health_deduction_it_is_the_big_pages_tax(self):
+        rng = random.Random(11)
+        assert ref.DEDUCTIONS == 102 + 36 and ref.RENTENWERT == TAX_DEFAULTS["rentenwert"]
+        assert ref.DEFAULTS["state"]["points"] == TAX_DEFAULTS["points"]
+        assert ref.DEFAULTS["state"]["years_before"] + ref.DEFAULTS["state"]["years_from"] == TAX_DEFAULTS["work"]
+        for _ in range(500):
+            state, extra = round(rng.uniform(0, 4_000), 2), round(rng.uniform(0, 8_000), 2)
+            r = tax_calc({"work": 1, "points": 1, "rentenwert": state, "health": 0, "extra": extra})
+            assert r["alone"]["total"] == ref.year_tax(state)["total"]
+            assert abs(r["both"]["total"] - ref.year_tax(state + extra)["total"]) <= 1   # 12 × (a + b) against 12a + 12b
+
+    def test_pinned_defaults(self):
+        r = tax_calc(TAX_DEFAULTS)
+        assert round(r["state"], 2) == 3_274.04 and round(r["healthYear"], 2) == 4_852.13
+        assert (r["alone"]["zve"], r["alone"]["est"], r["alone"]["soli"]) == (34_298, 5_460, 0)
+        assert (r["both"]["zve"], r["both"]["est"], r["both"]["soli"]) == (78_698, 21_917, 186.47)
+        assert round(r["extraTax"], 2) == 16_643.47
+        assert round(r["rate"] * 100, 1) == 37.5 and round(r["aloneRate"] * 100, 1) == 13.9
+
+    def test_the_pension_on_top_pays_more_than_the_state_pension_alone(self):
+        rng = random.Random(13)
+        for _ in range(300):
+            r = tax_calc({**random_tax_case(rng), "extra": round(rng.uniform(100, 10_000), 2)})
+            if r["stateYear"] > 0 and r["alone"]["zve"] > 0:
+                assert r["rate"] >= r["aloneRate"] - 1e-3, r     # it sits on the higher rates
+
+
+def run_tax_js(cases: list[dict], xs: list[float]) -> dict:
+    model = re.search(r'<script id="model">(.*?)</script>', HTML, re.S).group(1)
+    harness = """
+const req = JSON.parse(require('fs').readFileSync(0, 'utf8')), T = MODEL.TAX;
+process.stdout.write(JSON.stringify({defaults: T.DEFAULTS, keys: T.KEYS, limits: T.LIMITS, breaks: T.BREAKS,
+  soliStart: T.SOLI_START, soliFull: T.SOLI_FULL, healthCap: T.HEALTH_CAP,
+  results: req.cases.map(c => T.calc(c)), curves: req.xs.map(x => T.curve(0, x)),
+  marginals: req.xs.map(x => T.marginal(x))}));
+"""
+    proc = subprocess.run(["node", "-e", model + harness], input=json.dumps({"cases": cases, "xs": xs}),
+                          capture_output=True, text=True, check=True, timeout=60)
+    return json.loads(proc.stdout)
+
+
+@pytest.fixture(scope="module")
+def tax_js():
+    rng = random.Random(20261207)
+    cases = [TAX_DEFAULTS] + [random_tax_case(rng) for _ in range(300)]
+    xs = [FREE, END1, END2, END3, 100_000.0] + [rng.uniform(0, 400_000) for _ in range(400)]
+    return cases, xs, run_tax_js(cases, xs)
+
+
+@needs_node
+class TestTheTaxJavaScript:
+    def test_same_numbers_as_the_formula(self, tax_js):
+        cases, _, out = tax_js
+        for case, got in zip(cases, out["results"]):
+            want = tax_calc(case)
+            assert set(got) == set(want)
+            for k, v in want.items():
+                if isinstance(v, dict):
+                    assert got[k] == v, (case, k)
+                elif math.isnan(v):
+                    assert got[k] is None, (case, k)
+                else:
+                    assert math.isclose(got[k], v, rel_tol=1e-12, abs_tol=1e-9), (case, k, got[k], v)
+
+    def test_the_area_under_the_line_is_the_tax(self, tax_js):
+        # The statute's rounded coefficients leave the zones' formulas a few cents apart at their borders (7 cents at
+        # 69,878 €); the slope inside a zone is exact, so the area may miss the tax by those steps and no more.
+        y1, z1, z2 = (END1 - FREE) / 10000, (END2 - END1) / 10000, 0.0
+        steps = (abs((914.51 * y1 + 1400) * y1 - ((173.10 * z2 + 2397) * z2 + 1034.87))
+                 + abs((173.10 * z1 + 2397) * z1 + 1034.87 - (0.42 * END2 - 11135.63))
+                 + abs(0.42 * END3 - 11135.63 - (0.45 * END3 - 19470.38)))
+        assert steps < 0.15
+        _, xs, out = tax_js
+        for x, pts in zip(xs, out["curves"]):
+            area = 0.0
+            for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+                area += (x1 - x0) * (y0 + y1) / 2
+            assert abs(area - unrounded(x)) <= steps * (1 + SOLI_PHASE) + 1e-6, (x, area, unrounded(x))
+
+    def test_the_line_is_the_slope_of_the_tax(self, tax_js):
+        _, xs, out = tax_js
+        for x, m in zip(xs, out["marginals"]):
+            if min(abs(x - b) for b in out["breaks"]) >= 1:
+                assert abs(unrounded(x + 0.5) - unrounded(x - 0.5) - m) < 1e-6, (x, m)
+
+    def test_the_line_bends_where_the_tariff_and_the_soli_do(self, tax_js):
+        out = tax_js[2]
+        assert math.isclose(out["soliStart"], (SOLI_FREE + 11135.63) / 0.42, abs_tol=1e-6)
+        assert math.isclose(out["soliFull"], (SOLI_PHASE * SOLI_FREE / (SOLI_PHASE - SOLI_RATE) + 11135.63) / 0.42, abs_tol=1e-6)
+        assert out["breaks"] == sorted([FREE, END1, END2, out["soliStart"], out["soliFull"], END3])
+        assert out["healthCap"] == HEALTH_CAP
+
+    def test_the_defaults_and_limits(self, tax_js):
+        out = tax_js[2]
+        assert out["defaults"] == TAX_DEFAULTS and out["keys"] == TAX_KEYS
+        assert set(out["limits"]) == set(TAX_KEYS) and out["limits"]["work"][2]
+
+
+class TestTheTaxText:
+    def test_the_calculator_sits_above_the_instruments(self):
+        assert HTML.index('<h2 id="ht">') < HTML.index('<h2 id="hc">') < HTML.index('<h2 id="hi">')
+
+    def test_the_defaults_section_names_the_tax_defaults(self):
+        text = section("hd")
+        rate = f"{round(tax_calc(TAX_DEFAULTS)['rate'] * 100, 1):g}".replace(".", ",")
+        for want in ["40 лет", "1,925", "42,52&nbsp;€", "12,35&nbsp;%", "3&nbsp;700&nbsp;€", f"{rate}&nbsp;%"]:
+            assert want in text, want
+        assert round(14.6 / 2 + 2.9 / 2 + 3.6, 2) == TAX_DEFAULTS["health"]   # the split the text gives
