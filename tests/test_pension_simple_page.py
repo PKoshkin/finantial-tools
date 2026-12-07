@@ -11,7 +11,9 @@ tariff where that is lower (a fund), or at a rate typed in. Four layers:
   tax on fund gains are those of src/model; the tax by the tariff is the big page's once the health deduction is left
   out; the area under the charts' line is the tax;
 - the defaults are the four instruments asked for, the page's text names the same numbers, and the layout is version
-  2's: the shared numbers, the bars, then one row per instrument with its own «Как посчитано».
+  2's: the shared numbers, the bars, then one row per instrument with its own «Как посчитано»;
+- since version 3.0 the page speaks Russian, English and German: every language has every text, writes and reads
+  numbers its own way, and every branch of the arithmetic written out reads in each of them (needs node).
 """
 from __future__ import annotations
 
@@ -49,15 +51,15 @@ PKV_EXAMPLE = {**SHARED, "premium": 600, "basis": 450, "care": 60}   # the examp
 KEYS = ["own", "refund", "fee", "yearlyFee", "withdrawal", "profit", "tax"]
 GROWTH = ["own", "refund", "fee", "yearlyFee", "withdrawal"]
 USES = {"income": GROWTH, "gain": [*GROWTH, "profit"], "manual": [*GROWTH, "tax"]}
-ETF = {"name": "ETF", "own": 1000, "refund": 0, "fee": 0, "yearlyFee": 0.48, "withdrawal": 3.5, "taxMode": "gain",
+ETF = {"key": "etf", "own": 1000, "refund": 0, "fee": 0, "yearlyFee": 0.48, "withdrawal": 3.5, "taxMode": "gain",
        "profit": 49.5, "tax": 9.1}
 NUERNBERGER = {"own": 1000, "refund": 47, "yearlyFee": 0.77, "withdrawal": 2.94, "taxMode": "income", "profit": 49.5,
                "tax": 40}
 PRESETS = [ETF,
-           {"name": "Нюрнбергер, регулярный сейчас", **NUERNBERGER, "fee": 23.9},
-           {"name": "Нюрнбергер, регулярный с 2031", **NUERNBERGER, "fee": 4.5},
-           {"name": "Нюрнбергер, Zuzahlung", **NUERNBERGER, "fee": 7}]
-BLANK = {"name": "", "own": 1000, "refund": 0, "fee": 0, "yearlyFee": 0, "withdrawal": 3.5, "taxMode": "manual",
+           {"key": "regularNow", **NUERNBERGER, "fee": 23.9},
+           {"key": "regular2031", **NUERNBERGER, "fee": 4.5},
+           {"key": "zuzahlung", **NUERNBERGER, "fee": 7}]
+BLANK = {"own": 1000, "refund": 0, "fee": 0, "yearlyFee": 0, "withdrawal": 3.5, "taxMode": "manual",
          "profit": 49.5, "tax": 0}
 
 FREE, END1, END2, END3 = 12_348, 17_799, 69_878, 277_825
@@ -531,51 +533,187 @@ class TestTheJavaScriptModel:
 
 # --- The text and the layout -----------------------------------------------------------------------------------
 
-def section(heading_id: str) -> str:
-    return re.search(rf'<h2 id="{heading_id}">.*?</section>', HTML, re.S).group(0)
+LANGS = ["ru", "en", "de"]
 
 
-def ui() -> str:
-    return re.search(r'<script id="ui">(.*?)</script>', HTML, re.S).group(1)
+def script(name: str) -> str:
+    return re.search(rf'<script id="{name}">(.*?)</script>', HTML, re.S).group(1)
 
 
-def ru(x: float) -> str:
-    return f"{x:g}".replace(".", ",") + "&nbsp;%"
+def without_key(p: dict) -> dict:
+    return {k: v for k, v in p.items() if k != "key"}
 
 
+def scenario(name: str, insts: list[dict], **shared) -> dict:
+    return {"name": name, "s": {**SHARED, **shared}, "insts": [without_key(i) for i in insts]}
+
+
+# Every branch of the arithmetic written out, for the texts to be read in every language.
+NOW = PRESETS[1]
+SCENARIOS = [
+    scenario("defaults", PRESETS),
+    scenario("statutory insurance", [ETF, NOW, {**BLANK, "tax": 25}], mode="gkv"),
+    scenario("statutory insurance, capped", [NOW], mode="gkv", rentenwert=80),
+    scenario("the tariff wins for the ETF", [ETF, NOW], work=5),
+    scenario("a subsidy beyond the basic share and care", [NOW], basis=50, care=10),
+    scenario("the basic share and care above the cap", [NOW], work=10),
+    scenario("the whole premium counts", [NOW], premium=200, basis=150, care=20),
+    scenario("no state pension", [ETF, NOW, BLANK], work=0),
+    scenario("no state pension, statutory insurance", [ETF], mode="gkv", work=0),
+    scenario("the first zone", [{**NOW, "own": 50}], work=17),
+    scenario("the top zone", [{**NOW, "own": 10_000}, {**ETF, "own": 10_000}], work=70, points=3, rentenwert=200),
+    scenario("one year, one point", [NOW], work=1, points=1),
+    scenario("losses", [{**ETF, "yearlyFee": 1}, {**NOW, "yearlyFee": 1}], market=-5),
+    scenario("no growth", [{**ETF, "yearlyFee": 1}, {**BLANK, "yearlyFee": 1, "tax": 10}], market=1),
+    scenario("no contributions", [ETF, NOW], years=0, start=0),
+    scenario("one year of contributions", [ETF], years=1, start=1),
+    scenario("withdrawals start later", [ETF, NOW], years=30, start=37),
+    scenario("withdrawals start earlier", [ETF], years=37, start=30),
+    scenario("no withdrawal", [{**ETF, "withdrawal": 0}, {**NOW, "withdrawal": 0}, {**BLANK, "withdrawal": 0, "tax": 20}]),
+    scenario("a small gain", [{**ETF, "own": 50}]),
+    scenario("no fees", [BLANK, {**BLANK, "refund": 30}]),
+]
+NUMBERS = [0, 1234.5, -5, 0.004, -0.4, 51944, 1.925, 42.52, 1_000_000.125, 26.375, 12.5]
+TYPED = ["1,925", "1.925", "51 944", "51.944", "51,944", "51.944,5", "51,944.5", "−5", "-5", "", "abc", "1.2.3", ",5",
+         "3.5", "3,5", "0.500", "1,000", "10.000"]
+# A point or comma that groups thousands where the language groups with it; otherwise the decimal separator.
+READ = {"ru": [1.925, 1.925, 51944, 51.944, 51.944, 51944.5, 51944.5, -5, -5, None, None, None, 0.5, 3.5, 3.5, 0.5, 1, 10],
+        "en": [1925, 1.925, 51944, 51.944, 51944, 51944.5, 51944.5, -5, -5, None, None, None, 0.5, 3.5, 3.5, 0.5, 1000, 10],
+        "de": [1.925, 1925, 51944, 51944, 51.944, 51944.5, 51944.5, -5, -5, None, None, None, 0.5, 3.5, 3.5, 0.5, 1, 10000]}
+
+TEXT_HARNESS = r"""
+const req = JSON.parse(require('fs').readFileSync(0, 'utf8')), M = MODEL, T = M.TAX;
+const shape = v => (typeof v === 'function' ? 'function' : Array.isArray(v) ? v.map(shape)
+  : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, shape(x)])) : typeof v);
+const strings = v => (typeof v === 'string' ? v : Array.isArray(v) ? v.map(strings)
+  : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([, x]) => typeof x !== 'function').map(([k, x]) => [k, strings(x)])) : null);
+const num = x => (Number.isFinite(x) ? x : null);
+const out = {};
+for (const code of Object.keys(TEXT)) {
+  const E = EXPLAIN(code), t = TEXT[code], K = t.num, rendered = [];
+  for (const sc of req.scenarios) {
+    const s = sc.s, b = T.base(s), rs = sc.insts.map(inst => M.compute(s, inst)), max = Math.max(0, ...rs.map(r => r.net));
+    const one = {name: sc.name, plan: E.planNote(s, true), state: E.stateLine(b), result: E.sharedResult(s, b, true), how: E.sharedHow(s, b), insts: []};
+    sc.insts.forEach((inst, i) => {
+      const r = rs[i], it = {id: i + 1, name: '', v: Object.fromEntries(Object.entries(inst).map(([k, x]) => [k, typeof x === 'number' ? K.inStr(x) : x]))};
+      const x = {card: E.instHtml(it, true, true), sum: E.sumHtml(inst, r), how: E.instHow(s, b, inst, r), bar: E.barHtml(it, inst, r, max), chart: ''};
+      const income = inst.taxMode === 'income' && r.yearly > 0, gain = inst.taxMode === 'gain' && r.byTariff;
+      if (income || gain) {
+        const d = income ? {kind: 'income', a: b.alone.zve, b: r.both.zve, rate: r.rate, aloneTotal: b.alone.total, taxYear: r.taxYear}
+          : {kind: 'gain', a: b.alone.zve, b: r.both.zve, rate: r.tariffTax / r.taxable, flat: T.GAIN.rate, aloneTotal: b.alone.total,
+             tariffTax: r.tariffTax, flatTax: r.flat};
+        x.chart = [E.chart.legend(d, d.b > d.a, gain), E.chart.aria(d, d.b > d.a, gain), E.chart.average(d.rate),
+                   ...[[0, 'state'], [d.a / 2, 'state'], [(d.a + d.b) / 2, gain ? 'gain' : 'pension'], [d.b + 5000, '']].map(([v, p]) => E.chart.tip(v, p))].join('\n');
+      }
+      one.insts.push(x);
+    });
+    rendered.push(one);
+  }
+  const bad = [E.planNote(M.SHARED, false), E.sharedResult(M.SHARED, null, false), E.sharedResult(M.SHARED, null, true),
+               E.sharedResult({...M.SHARED, mode: 'gkv'}, null, true), E.stateLine(null), E.instNote(true), E.instNote(false),
+               E.barHtml({id: 1, name: '', v: {}}, {}, null, 1), E.chart.aria({a: 30000, b: 30000}, false, false)];
+  out[code] = {shape: shape(t), strings: strings(t), rendered, bad, scale: E.scaleHtml(),
+    words: {newName: t.newName(3), removed: t.removed('X'), copySuffix: t.copySuffix, ticks: [E.chart.y(10), E.chart.x(25000)]},
+    money: req.numbers.map(x => [K.eur0(x), K.eur2(x), K.pc(x), K.pc1(x / 10000), K.n2(x), K.fmt(x, 0)]),
+    typed: req.typed.map(s => num(K.parse(s))), fields: req.numbers.map(x => K.inStr(x)),
+    back: req.numbers.map(x => num(K.parse(K.inStr(x))))};
+}
+process.stdout.write(JSON.stringify(out));
+"""
+
+
+@pytest.fixture(scope="module")
+def page():
+    code = script("model") + script("text") + script("explain") + TEXT_HARNESS
+    proc = subprocess.run(["node", "-e", code], input=json.dumps({"scenarios": SCENARIOS, "numbers": NUMBERS, "typed": TYPED}),
+                          capture_output=True, text=True, check=True, timeout=60)
+    return json.loads(proc.stdout)
+
+
+def texts(lang: dict):
+    """Every text one language can show: the fixed ones, the scale, every branch written out, what is wrong."""
+    def flat(v):
+        if isinstance(v, str):
+            yield v
+        elif isinstance(v, list):
+            for x in v:
+                yield from flat(x)
+        elif isinstance(v, dict):
+            for x in v.values():
+                yield from flat(x)
+    yield from flat(lang["strings"])
+    yield lang["scale"]
+    yield from lang["bad"]
+    yield from flat(lang["words"])
+    for one in lang["rendered"]:
+        yield from (one["plan"], one["state"], one["result"], one["how"])
+        for inst in one["insts"]:
+            yield from inst.values()
+
+
+def pct(code: str, x: float) -> str:
+    """A percentage as the fixed texts write it."""
+    return f"{x:g}%" if code == "en" else f"{x:g}".replace(".", ",") + "&nbsp;%"
+
+
+METHOD = {
+    "ru": ["X ÷ (1 − r) × (1 − f)", "<code>g = рост − комиссия</code>", "i = (1 + g)^(1/12) − 1", "V × ((1 + g)^n − 1) ÷ i",
+           "× (1 + g)^(годы ожидания)", "капитал × изъятие ÷ 12",
+           "<code>налог(гос.\u00a0пенсия + эта пенсия) − налог(гос.\u00a0пенсия)</code>",
+           "<code>(изъятие × доля прибыли × 70&nbsp;% − 1&nbsp;000&nbsp;€) × 26,375&nbsp;%</code>", "<code>налог = пенсия × ставка</code>"],
+    "en": ["X ÷ (1 − r) × (1 − f)", "<code>g = growth − fee</code>", "i = (1 + g)^(1/12) − 1", "V × ((1 + g)^n − 1) ÷ i",
+           "× (1 + g)^(years of waiting)", "capital × withdrawal ÷ 12",
+           "<code>tax(state pension + this pension) − tax(state pension)</code>",
+           "<code>(withdrawal × gain share × 70% − €1,000) × 26.375%</code>", "<code>tax = pension × rate</code>"],
+    "de": ["X ÷ (1 − r) × (1 − f)", "<code>g = Rendite − Kosten</code>", "i = (1 + g)^(1/12) − 1", "V × ((1 + g)^n − 1) ÷ i",
+           "× (1 + g)^(Wartejahre)", "Kapital × Entnahme ÷ 12",
+           "<code>Steuer(gesetzliche Rente + diese Rente) − Steuer(gesetzliche Rente)</code>",
+           "<code>(Entnahme × Gewinnanteil × 70&nbsp;% − 1.000&nbsp;€) × 26,375&nbsp;%</code>", "<code>Steuer = Rente × Steuersatz</code>"],
+}
+DEFAULTS = {   # what the section on the defaults must name, each language's way
+    "ru": ["Взносы 37&nbsp;лет", "40&nbsp;лет по 1,925 балла", "42,52&nbsp;€", "20&nbsp;350&nbsp;€", "26,375&nbsp;%", "30&nbsp;%",
+           "1&nbsp;000&nbsp;€", "638&nbsp;€", "349&nbsp;€", "57&nbsp;€", "15,7&nbsp;%", "638 × 84,3&nbsp;% ≈ 538&nbsp;€",
+           "349 ÷ 1,1 ≈ 317&nbsp;€", "Это полные взносы, вместе 695&nbsp;€ в месяц",
+           "возврат за год без счетов (Pauschalerstattung) из них не вычтен",
+           "прибыль считаем равной 49,5&nbsp;% изъятия", "Налог — как с пенсии, по шкале вместе с гос.\u00a0пенсией"],
+    "en": ["37 years", "40 years at 1.925 points", "€42.52", "€20,350", "26.375%", "30%", "€1,000", "€638", "€349", "€57",
+           "15.7%", "638 × 84.3% ≈ €538", "349 ÷ 1.1 ≈ €317", "€695", "Pauschalerstattung", "49.5%"],
+    "de": ["37 Jahre", "40 Jahre mit je 1,925 Entgeltpunkten", "42,52&nbsp;€", "20.350&nbsp;€", "26,375&nbsp;%", "30&nbsp;%",
+           "1.000&nbsp;€", "638&nbsp;€", "349&nbsp;€", "57&nbsp;€", "15,7&nbsp;%", "638 × 84,3&nbsp;% ≈ 538&nbsp;€",
+           "349 ÷ 1,1 ≈ 317&nbsp;€", "695&nbsp;€", "Pauschalerstattung", "49,5&nbsp;%"],
+}
+BAD = re.compile(r"undefined|NaN|\[object|\bnull\b|Infinity|\$\{|=>")
+
+
+@needs_node
 class TestTheText:
-    def test_the_method_writes_out_each_formula(self):
-        method = section("hm")
-        for formula in ["X ÷ (1 − r) × (1 − f)", "<code>g = рост − комиссия</code>", "i = (1 + g)^(1/12) − 1",
-                        "V × ((1 + g)^n − 1) ÷ i", "× (1 + g)^(лет ожидания)", "капитал × изъятие ÷ 12",
-                        "<code>налог(гос. пенсия + эта пенсия) − налог(гос. пенсия)</code>",
-                        "<code>(изъятие × доля прибыли × 70&nbsp;% − 1&nbsp;000&nbsp;€) × 26,375&nbsp;%</code>",
-                        "<code>пенсия × ставка</code>"]:
-            assert formula in method, formula
+    def test_the_method_writes_out_each_formula(self, page):
+        for code in LANGS:
+            method = page[code]["strings"]["method"]
+            for formula in METHOD[code]:
+                assert formula in method, (code, formula)
         assert round((1 - EXEMPT) * 100) == 70 and round(GAIN_RATE * 100, 3) == 26.375
 
-    def test_the_defaults_section_names_every_default(self):
-        text = section("hd")
-        assert "Взносы 37 лет" in text and ru(SHARED["market"]) in text
-        for want in ["40 лет", "1,925", "42,52&nbsp;€", ru(SHARED["health"]), "20&nbsp;350&nbsp;€", "26,375&nbsp;%",
-                     "30&nbsp;%", "1&nbsp;000&nbsp;€"]:
-            assert want in text, want
-        for p in PRESETS:
-            for k in ["refund", "fee", "yearlyFee", "withdrawal"]:
-                if p[k]:
-                    assert ru(p[k]) in text, (p["name"], k)
-        assert f"прибыль считаем равной {ru(ETF['profit'])} изъятия" in text
-        assert "Налог — как с пенсии, по шкале вместе с гос. пенсией" in text
+    def test_the_defaults_section_names_every_default(self, page):
+        for code in LANGS:
+            text = page[code]["strings"]["defaults"]
+            for want in [*DEFAULTS[code], pct(code, SHARED["market"]), pct(code, SHARED["health"]),
+                         pct(code, round(SUBSIDY * 100, 2))]:
+                assert want in text, (code, want)
+            for p in PRESETS:
+                for k in ["refund", "fee", "yearlyFee", "withdrawal"]:
+                    if p[k]:
+                        assert pct(code, p[k]) in text, (code, p["key"], k)
 
     def test_the_defaults_add_up(self):
         assert round(0.07 + 3.2 * 0.7 * 0.7 * 0.26375, 2) == ETF["yearlyFee"]   # the fund's fee and the tax on the Vorabpauschale
         assert round(4.5 + 19.4, 1) == PRESETS[1]["fee"]                 # 4.5 % and the A+V until 03.2030
         assert round(14.6 / 2 + 2.9 / 2 + 3.6, 2) == SHARED["health"]    # the split the text gives
-        assert round(14.6 / 2 + 2.9 / 2, 2) == round(SUBSIDY * 100, 2) and ru(round(SUBSIDY * 100, 2)) in section("hd")
+        assert round(14.6 / 2 + 2.9 / 2, 2) == round(SUBSIDY * 100, 2)
         # A rate typed in starts at the instrument's old rate: the ETF's flat tax on its gain share, the Nürnbergers' 40 %.
         assert round(ETF["profit"] * (1 - EXEMPT) * GAIN_RATE, 1) == ETF["tax"]
 
-    def test_the_private_defaults_are_the_2026_premiums_in_retirement(self):
+    def test_the_private_defaults_are_the_2026_premiums_in_retirement(self, page):
         # The insurer's statement to the tax office for 2026 (also in test_real_payslips.py): 638 € health, 349 € of it
         # basic, 57 € care. Sick pay and the 10 % surcharge were 15.7 % of the health premium in the 2024 tariffs
         # (the offer of 21.08.2024 in the documents repository); the basic part carries the surcharge in full.
@@ -585,38 +723,141 @@ class TestTheText:
         assert round(premium * (100 - gone) / 100) == SHARED["premium"]
         assert round(basis / 1.1) == SHARED["basis"] and care == SHARED["care"]
         assert premium + care == 695 and round(695 - 182.95, 2) == 512.05
-        text = section("hd")
-        for want in ["638&nbsp;€", "349&nbsp;€", "57&nbsp;€", "15,7&nbsp;%", "638 × 84,3&nbsp;% ≈ 538&nbsp;€",
-                     "349 ÷ 1,1 ≈ 317&nbsp;€", "Это полные взносы, вместе 695&nbsp;€ в месяц",
-                     "возврат за год без счетов (Pauschalerstattung) из них не вычтен"]:
-            assert want in text, want
-        hint = re.search(r'<div id="s-pkv">.*?<p class="hint">(.*?)</p>', HTML, re.S).group(1)
-        assert "Возврат за год без счетов (Pauschalerstattung) не вычитайте" in hint
+        assert "Возврат за год без счетов (Pauschalerstattung) не вычитайте" in page["ru"]["strings"]["pkvHint"]
+        for code in LANGS:
+            hint = page[code]["strings"]["pkvHint"]
+            for word in ["Krankentagegeld", "Pauschalerstattung", "Basisabsicherung", pct(code, 10)]:
+                assert word in hint, (code, word)
 
     def test_the_page_stands_alone(self):
         assert "<script src" not in HTML and "<link" not in HTML and "http" not in HTML
-        assert "Версия 2.4 от 07.12.2026" in HTML
+        for version in ["Версия 3.0 от 07.12.2026", "Version 3.0, 7 December 2026", "Version 3.0 vom 07.12.2026"]:
+            assert version in HTML, version
         assert "Налог в год" not in HTML                        # one yearly field since version 1.1
 
     def test_the_page_mentions_no_other_page(self):
-        assert not re.search(r"больш\w* страниц|странице сравнения|big (page|comparison)", HTML)
+        assert not re.search(r"больш\w* страниц|странице сравнения|big (page|comparison)|other page|andere\w* Seite|Vergleichsseite", HTML)
         assert "Что упрощено" not in HTML and 'id="hs"' not in HTML   # dropped in version 1.3
 
-    def test_numbers_and_units_stay_together(self):
-        code = ui()
-        assert "NB = '\\u00a0'" in code                         # a no-break space before € and %
-        assert not re.search(r"\d [%€]", code.split("// ---- The arithmetic written out ----")[1])
+    def test_numbers_and_units_stay_together(self, page):
+        for name in ("text", "explain"):
+            assert "NB = '\\u00a0'" in script(name), name     # a no-break space before € and % in Russian and German
+        assert not re.search(r"\d [%€]", script("text") + script("explain"))   # the page's words are all in these two
+        words = {code: re.sub(r"<[^>]+>", " ", " ".join(texts(page[code]))) for code in LANGS}   # not the bars' widths
+        for code in ("ru", "de"):
+            assert not re.search(r"\d[%€]", words[code]), code
+        assert not re.search(r"\d(&nbsp;|\u00a0)[%€]", words["en"])   # English: 12.5%, €1,000
+
+
+@needs_node
+class TestTheLanguages:
+    def test_every_language_has_every_text(self, page):
+        assert list(page) == LANGS
+        for code in LANGS[1:]:
+            assert json.dumps(page[code]["shape"]) == json.dumps(page["ru"]["shape"]), code   # the same keys, in order
+
+    def test_the_page_asks_only_for_words_every_language_has(self, page):
+        keys = re.findall(r'data-t="(\w+)"', HTML)
+        assert len(keys) == len(set(keys)) + 1 and keys.count("reset") == 2   # the two «reset» buttons share theirs
+        for code in LANGS:
+            for k in keys:
+                assert isinstance(page[code]["strings"][k], str) and page[code]["strings"][k], (code, k)
+        body = HTML.split("<body>")[1].split("<script")[0]
+        assert not re.search(r"[А-Яа-яЁё]", body.replace(">Русский<", "><"))   # every word comes from the language's texts
+
+    def test_the_switch(self):
+        assert re.findall(r'<button type="button" data-lang="(\w+)" lang="\1">', HTML) == LANGS
+        code = script("ui")
+        assert "$('.langs').addEventListener('click'" in code
+        assert "btn.setAttribute('aria-pressed', String(btn.dataset.lang === lang))" in code
+        assert "document.documentElement.lang = lang;" in code and "document.title = t.title;" in code
+
+    def test_the_language_is_kept_with_the_numbers(self):
+        code = script("ui")
+        # A save keeps its language; one without a language is the Russian-only page's, and so is the v2 save.
+        assert ("setLang(valid(saved) ? (LANGS.includes(saved.lang) ? saved.lang : 'ru') : read(OLD_STORE) ? 'ru' : browserLang());"
+                in code)
+        assert "JSON.stringify({lang, shared: S.shared," in code
+        assert "return 'en';" in code.split("const browserLang")[1].split("const saved")[0]
+
+    def test_the_presets_are_named_in_every_language(self, page):
+        # The Russian names are those saved before 3.0, so an old list switches language with the rest.
+        assert page["ru"]["strings"]["presets"] == {"etf": "ETF", "regularNow": "Нюрнбергер, регулярный сейчас",
+                                                    "regular2031": "Нюрнбергер, регулярный с 2031",
+                                                    "zuzahlung": "Нюрнбергер, Zuzahlung"}
+        for code in LANGS:
+            names = page[code]["strings"]["presets"]
+            assert list(names) == [p["key"] for p in PRESETS] and len(set(names.values())) == len(PRESETS), code
+        assert [page[c]["words"]["newName"] for c in LANGS] == ["Инструмент 3", "Investment 3", "Produkt 3"]
+
+    def test_numbers_are_written_each_languages_way(self, page):
+        nb = "\u00a0"
+        assert page["ru"]["money"][1] == [f"1{nb}235{nb}€", f"1{nb}234,50{nb}€", f"1{nb}234,5{nb}%", f"12,3{nb}%", f"1{nb}234,50", f"1{nb}235"]
+        assert page["en"]["money"][1] == ["€1,235", "€1,234.50", "1,234.5%", "12.3%", "1,234.50", "1,235"]
+        assert page["de"]["money"][1] == [f"1.235{nb}€", f"1.234,50{nb}€", f"1.234,5{nb}%", f"12,3{nb}%", "1.234,50", "1.235"]
+        assert page["en"]["money"][2][:3] == ["−€5", "−€5.00", "−5%"] and page["de"]["money"][2][0] == f"−5{nb}€"
+        for code in LANGS:
+            assert page[code]["money"][4][0] in (f"0{nb}€", "€0"), code         # no minus on what rounds to nothing
+            assert page[code]["money"][3][1] in (f"0,00{nb}€", "€0.00"), code
+        assert [page[c]["words"]["ticks"] for c in LANGS] == [[f"10{nb}%", f"25{nb}000"], ["10%", "25,000"], [f"10{nb}%", "25.000"]]
+
+    def test_what_is_typed_reads_each_languages_way(self, page):
+        for code in LANGS:
+            assert page[code]["typed"] == READ[code], code
+            assert page[code]["back"] == NUMBERS, code        # what a field shows reads back as the same number
+            assert all(not re.search(r"\d[ ,.]\d{3}[ ,.]", f) for f in page[code]["fields"])   # no grouping in a field
+        assert page["en"]["fields"][7] == "42.52" and page["ru"]["fields"][7] == page["de"]["fields"][7] == "42,52"
+        code = script("ui")
+        assert "const num = x => { const v = fromK.parse(x); return Number.isFinite(v) ? K.inStr(v) : x; };" in code
+
+    def test_the_scenarios_cover_every_branch(self):
+        results = [(sc, base(sc["s"]), [compute(sc["s"], i) for i in sc["insts"]]) for sc in SCENARIOS]
+        fits = {("over" if b["basicYear"] >= b["cap"] else "fills" if b["basicYear"] + b["restYear"] > b["cap"] else "all")
+                for sc, b, _ in results if sc["s"]["mode"] == "pkv"}
+        assert fits == {"over", "fills", "all"}
+        assert any(b["leftover"] > 0 for _, b, _ in results) and any(b["subsidy"] == 0 for _, b, _ in results)
+        assert any(b["healthBase"] < b["state"] for _, b, _ in results)                        # the contributions' cap
+        assert any(b["aloneIncome"] < 0 for _, b, _ in results)
+        zones = {b["alone"]["zone"] for _, b, _ in results} | {r["both"]["zone"] for *_, rs in results for r in rs if "both" in r}
+        assert zones == {0, 1, 2, 3, 4}
+        assert any(r.get("both", {}).get("soli", 0) > 0 for *_, rs in results for r in rs)
+        rs = [r for *_, x in results for r in x]
+        assert {r["growth"] > 0 for r in rs} == {True, False} and any(r["growth"] == 0 for r in rs)
+        assert any(r["payYears"] == 0 for r in rs) and any(r["wait"] > 0 for r in rs)
+        assert any(sc["s"]["start"] < sc["s"]["years"] for sc, *_ in results)
+        assert {(i["taxMode"], r["yearly"] > 0) for sc, _, x in results for i, r in zip(sc["insts"], x)} == \
+               {(m, y) for m in USES for y in (True, False)}
+        assert any(r.get("byTariff") for r in rs) and any(r.get("byTariff") is False for r in rs)
+        assert any(r["yearly"] > 0 and r.get("taxable") == 0 for r in rs)
+
+    def test_every_branch_reads_in_every_language(self, page):
+        for code in LANGS:
+            for text in texts(page[code]):
+                plain = re.sub(r"(weniger als|unter|ist|als) null", "", text) if code == "de" else text   # German null is zero
+                assert not BAD.search(plain), (code, text[:200])
+                if code != "ru":
+                    assert not re.search(r"[А-Яа-яЁё]", text), (code, text[:200])
+            for one in page[code]["rendered"]:
+                for inst in one["insts"]:                   # the steps are numbered 1, 2, 3… with none skipped
+                    steps = [int(n) for n in re.findall(r"<b>(\d+)\.</b>", inst["how"])]
+                    assert steps == list(range(1, len(steps) + 1)), (code, one["name"])
+
+    def test_each_language_has_its_quotes(self, page):
+        joined = {code: " ".join(texts(page[code])) for code in LANGS}
+        assert "“" not in joined["ru"] and "„" not in joined["ru"]
+        assert "«" not in joined["en"] and "„" not in joined["en"] and "'" not in joined["en"].replace("&#39;", "")
+        assert "«" not in joined["de"] and joined["de"].count("„") == joined["de"].count("“")
 
 
 class TestTheLayout:
     def test_shared_numbers_then_the_bars_then_the_instruments(self):
-        order = [HTML.index(f'<h2 id="{h}">') for h in ("hc", "hr", "hi", "hm", "hd")]
+        order = [HTML.index(f'<h2 id="{h}"') for h in ("hc", "hr", "hi", "hm", "hd")]
         assert order == sorted(order)
         assert 'id="ht"' not in HTML and "Вставить в калькулятор" not in HTML   # the tax calculator of 1.2–1.6 is gone
         assert '<div class="list" id="list"></div>' in HTML and 'class="cards"' not in HTML
 
     def test_the_shared_fields(self):
-        shared = section("hc")
+        shared = re.search(r'<h2 id="hc".*?</section>', HTML, re.S).group(0)
         for k in SHARED_KEYS:
             assert re.search(rf'<input id="s-{k}" class="num" data-s="{k}"', shared), k
         assert re.findall(r'name="s-mode" value="(\w+)"', shared) == list(SHARED_USES)
@@ -624,61 +865,69 @@ class TestTheLayout:
         pkv = re.search(r'<div id="s-pkv">(.*?)\n        </div>', shared, re.S).group(1)
         assert re.findall(r'id="s-(\w+)"', gkv) == ["health"]
         assert re.findall(r'id="s-(\w+)"', pkv) == ["premium", "basis", "care"]
-        assert '<details><summary>Как посчитано</summary><div class="hw" id="shw"></div></details>' in shared
+        assert '<details><summary data-t="howCalc"></summary><div class="hw" id="shw"></div></details>' in shared
 
     def test_each_instrument_has_its_tax_and_its_explanation(self):
-        code = ui()
-        assert "<details class=\"calc\"${openCalc.has(it.id) ? ' open' : ''}><summary>Как посчитано</summary>" in code
-        assert re.search(r"const MODE_NAMES = \{income: '[^']+', gain: '[^']+', manual: '[^']+'\};", code)
-        assert "const MODE_FIELDS = [['gain', 'profit', 'Прибыль в изъятии, %'], ['manual', 'tax', 'Налог с выплаты, %']];" in code
-        for heading in ["<h3>Налог: по шкале вместе с гос. пенсией</h3>", "<h3>Налог: с прибыли</h3>",
-                        "<h3>Налог: своя ставка</h3>", "<h3>Капитал</h3>", "<h3>Пенсия до налога</h3>", "<h3>На руки</h3>"]:
-            assert heading in code, heading
+        code = script("explain")
+        assert "<details class=\"calc\"${open ? ' open' : ''}><summary>${t.howCalc}</summary>" in code
+        assert "MODE_FIELDS = [['gain', 'profit'], ['manual', 'tax']];" in code
+        for heading in ["hIncome", "hGain", "hManual", "hCapital", "hGross", "hNet"]:
+            assert f"<h3>${{t.{heading}}}</h3>" in code, heading
         assert "${INCOME_FIG}" in code and "GAIN_FIG" in code.split("const gainHow")[1].split("const manualHow")[0]
 
-    def test_a_fund_shows_the_tariff_only_where_it_applies(self):
+    def test_a_fund_shows_the_tariff_only_where_it_applies(self, page=None):
         # Pavel, 07.12.2026: where the tariff does not apply (the ETF), no chart, only the arithmetic of the flat rate.
-        code = ui()
-        gain = code.split("const gainHow")[1].split("const manualHow")[0]
+        gain = script("explain").split("const gainHow")[1].split("const manualHow")[0]
         assert "${r.byTariff ? GAIN_FIG : ''}" in gain
-        assert "inst.taxMode === 'gain' && r.byTariff));" in code          # no chart data, and no say in the common scale
-        assert "Если по шкале вместе с гос. пенсией налог меньше" not in code and "больше, поэтому остаётся" not in code
-        assert "вся площадь под линией" not in code and ".tsvg .bx" not in HTML and ".sw.x" not in HTML
+        assert "inst.taxMode === 'gain' && r.byTariff));" in script("ui")   # no chart data, and no say in the common scale
+        assert "Если по шкале вместе с гос. пенсией налог меньше" not in HTML and "больше, поэтому остаётся" not in HTML
+        assert "вся площадь под линией" not in HTML and ".tsvg .bx" not in HTML and ".sw.x" not in HTML
         # At the defaults the flat rate applies to the ETF; five years of work make the tariff lower, and the chart shows.
         assert not compute(SHARED, ETF)["byTariff"] and compute({**SHARED, "work": 5}, ETF)["byTariff"]
 
-    def test_the_capital_is_explained_step_by_step(self):
-        code = ui()
-        growth = code.split("const growthHow")[1].split("const figure")[0]
-        for want in ["Капитал к концу взносов — это все взносы вместе с ростом", "p.push(CAPITAL_FM);",
-                     "— сколько месяцев взнос пролежал в капитале: последний — 0, первый — ${last}",
-                     "${q}${up(k)} — во что за ${k} месяцев превращается 1${NB}€",
-                     "Это геометрическая прогрессия, её считают по готовой формуле:", "p.push(SERIES_FM);",
-                     "${q}${up(N)} — рост за ${months}", "самих взносов и ${eur2(gained)} роста",
-                     "Откуда капитал: ", "и возврат налога", "Комиссия со взноса забрала", "капитала — рост."]:
-            assert want in growth, want
+    @needs_node
+    def test_the_capital_is_explained_step_by_step(self, page):
+        code = script("explain")
+        growth = code.split("const growthHow")[1].split("// ---- One instrument: the tax")[0]
+        assert "p.push(CAPITAL_FM);" in growth and "p.push(SERIES_FM);" in growth
+        etf, now = (page["ru"]["rendered"][0]["insts"][i]["how"] for i in (0, 1))
+        for want in ["Капитал к концу взносов — это все взносы вместе с ростом",
+                     "— сколько месяцев взнос пролежал в капитале: последний — 0, первый — 443",
+                     "<sup><i>k</i></sup> — во что за <i>k</i> месяцев превращается 1\u00a0€",
+                     "Слагаемые образуют геометрическую прогрессию, а для её суммы есть готовая формула:", "<sup><i>N</i></sup> — рост за 444\u00a0месяца",
+                     "самих взносов и ", "Откуда капитал: своих денег"]:
+            assert want in etf, want
+        for want in ["и возврат налога", "Комиссия со взноса забрала", "капитала — рост."]:
+            assert want in now, want
         # 2.0–2.1 packed it into one line, 2.2 wrote out the algebra (times 1 + i, minus itself): both hid what is summed.
-        for gone in ["Каждый евро в месяц", "крайние члены", "вычесть её саму", "Евро, вложенный на", "^"]:
-            assert gone not in growth, gone
+        for gone in ["Каждый евро в месяц", "крайние члены", "вычесть её саму", "Евро, вложенный на"]:
+            assert gone not in HTML, gone
+        assert "^" not in growth
         # The formulas are MathML: the Σ from k = 0 to N − 1 of (1 + i)^k, and the series' formula as a fraction.
         assert ("const SUM = `<munderover>${mo('∑')}${mrow(mi('k'), mo('='), mn(0))}${mrow(mi('N'), mo('−'), mn(1))}</munderover>"
                 "${mpow(ONE_I, mi('k'))}`;") in code
-        assert "const CAPITAL_FM = formula('<mtext>капитал</mtext>', mo('='), '<mtext>взнос</mtext>', '<mo lspace=\"0.3em\" rspace=\"0.3em\">×</mo>', SUM);" in code
+        assert ("const CAPITAL_FM = formula(`<mtext>${t.capitalWord}</mtext>`, mo('='), `<mtext>${t.contributionWord}</mtext>`,"
+                in code)
+        assert [(page[c]["strings"]["capitalWord"], page[c]["strings"]["contributionWord"]) for c in LANGS] == \
+               [("капитал", "взнос"), ("capital", "contribution"), ("Kapital", "Beitrag")]
         assert ("const SERIES_FM = formula(SUM, mo('='), `<mfrac>${mrow(mpow(ONE_I, mi('N')), mo('−'), mn(1))}${mi('i')}</mfrac>`);"
                 in code)
+        assert "<math" in etf and "xmlns" not in HTML
         # Every step of an instrument's explanation takes its number from one counter, so none is skipped or repeated.
-        steps = code.split("const growthHow")[1].split("// ---- The chart")[0]
+        steps = code.split("const growthHow")[1].split("// ---- One instrument: its card")[0]
         assert "const st = () => `<b>${++k}.</b>`;" in steps and not re.search(r"<b>\d+\.</b>", steps)
 
     def test_every_chart_shares_one_scale(self):
-        code = ui()
+        code = script("ui")
         assert "const x1 = niceCeil(Math.max(80000, ...drawn.map(x => 1.12 * x.r.both.zve)));" in code
         assert code.count(", x1}") == 2                        # the tariff's charts and the funds' alike
 
     def test_saved_states_carry_over(self):
-        code = ui()
+        code = script("ui")
         assert "const STORE = 'pension-simple-v3', OLD_STORE = 'pension-simple-v2';" in code
         assert "const old = now ? {} : {premium: '600', basis: '450', care: '60'};" in code
         assert {k: str(PKV_EXAMPLE[k]) for k in ("premium", "basis", "care")} == {"premium": "600", "basis": "450", "care": "60"}
-        # A card's rate from version 1: the ETF's default becomes the tax on gains, the Nürnbergers' the tariff.
-        assert f"rate === inStr({ETF['tax']:g}) ? 'gain' : rate === inStr({NUERNBERGER['tax']:g}) ? 'income' : 'manual'" in code
+        # A card's rate from version 1: the ETF's default becomes the tax on gains, the Nürnbergers' the tariff. The v2
+        # page wrote numbers the Russian way.
+        assert (f"rate === ru.inStr({ETF['tax']:g}) ? 'gain' : rate === ru.inStr({NUERNBERGER['tax']:g}) ? 'income' : 'manual'"
+                in code)

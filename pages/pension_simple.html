@@ -13,9 +13,11 @@
    gain, and that arithmetic needs no picture; only where the tariff comes out lower is its gain drawn on top of the
    state pension, the tariff's tax under the line and the flat rate dotted.
    COLOUR and TYPE: white and ink with one deep teal; Georgia for titles, the system sans for the rest.
-   LAYOUT: title; what every instrument shares (the plan, the state pension, health insurance) with its tax; the bars;
-   one full-width row per instrument: its numbers, its result, and «Как посчитано» with the tax table and the chart;
-   the method; where the defaults come from. */
+   LAYOUT: the language switch and the title; what every instrument shares (the plan, the state pension, health
+   insurance) with its tax; the bars; one full-width row per instrument: its numbers, its result, and «Как посчитано»
+   with the tax table and the chart; the method; where the defaults come from.
+   LANGUAGES: Russian, English and German, every text written for each; numbers, money and percentages each language's
+   own way, and what is typed read the same way. */
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0d1416);--ink:light-dark(#14161a,#e4eaec);--mut:light-dark(#5b6670,#97a4ab);--rule:light-dark(#dde2e5,#26353b);--id:light-dark(#0b5d63,#5cc0c6);--card:light-dark(#f5f7f8,#111c20);--wash:light-dark(rgba(11,93,99,.08),rgba(92,192,198,.10));--bad:light-dark(#a3301c,#f08a6c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -29,6 +31,12 @@ p{margin:0 0 10px;max-width:72ch}
 .head,.wrap,.foot{max-width:1240px;margin:0 auto;padding-inline:max(4vw,16px)}
 .head{padding-block:clamp(24px,4vw,48px) 14px}
 .lede{color:var(--mut);margin-top:12px}
+.langs{display:flex;justify-content:flex-end;margin:0 0 16px}
+.langs button{min-height:36px;padding:0 12px;font-size:13px;border-radius:0;margin-left:-1px}
+.langs button:first-child{margin-left:0;border-radius:4px 0 0 4px}
+.langs button:last-child{border-radius:0 4px 4px 0}
+.langs button:hover,.langs button:focus-visible{position:relative;z-index:1}
+.langs button[aria-pressed=true]{position:relative;z-index:2;background:var(--id);border-color:var(--id);color:var(--bg);cursor:default}
 .wrap>section{padding:22px 0 26px;border-top:1px solid var(--rule)}
 .wrap>section.res{border-top:2px solid var(--ink)}
 input,select{width:100%;height:44px;font:16px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:0 10px;font-variant-numeric:tabular-nums}
@@ -100,6 +108,7 @@ ol,ul{margin:0;padding-left:20px;max-width:76ch}
 li{margin-bottom:8px}
 code{font-family:inherit;background:var(--wash);border-radius:3px;padding:0 4px;overflow-wrap:anywhere}
 .foot{padding-block:8px 40px;font-size:13px;color:var(--mut)}
+.tw{overflow-x:auto;max-width:640px}
 .tt{border-collapse:collapse;width:100%;max-width:640px;margin:0 0 4px;font-size:14px;font-variant-numeric:tabular-nums}
 .tt th,.tt td{padding:6px 0 6px 14px;text-align:right;vertical-align:top;border-top:1px solid var(--rule);white-space:nowrap}
 .tt th:first-child,.tt td:first-child{text-align:left;padding-left:0;white-space:normal}
@@ -137,91 +146,74 @@ figcaption{font-size:13px;color:var(--mut);margin-top:8px;max-width:80ch}
 @media(max-width:980px){.tx{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.ibody{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.bars{grid-template-columns:minmax(0,1fr) max-content}.bn{grid-column:1/-1;max-width:none;margin-top:8px}.bs{grid-column:1/-1}.bv{font-size:22px}h2{font-size:21px}.sv{font-size:30px}.calc>.hw{padding:2px 12px 12px}}
-@media(max-width:400px){.fm{margin-left:0;font-size:15px}}
+@media(max-width:400px){.fm{margin-left:0;font-size:15px}.fl.sel{grid-template-columns:minmax(0,1fr)}.calc>.hw{padding:2px 8px 12px}.tt th,.tt td{padding-left:8px}}
 @media(prefers-reduced-motion:reduce){.bt i{transition:none}}
 </style>
-</head>
 <body>
 <header class="head">
-  <h1>Пенсия из нескольких инструментов: простой расчёт</h1>
-  <p class="lede">Числа задаются руками и уже без инфляции: проценты — сверх роста цен, суммы — в сегодняшних евро. Налог с пенсии страница считает сама, для каждого инструмента отдельно, и расписывает всю арифметику в «Как посчитано».</p>
+  <div class="langs" role="group"><button type="button" data-lang="ru" lang="ru">Русский</button><button type="button" data-lang="en" lang="en">English</button><button type="button" data-lang="de" lang="de">Deutsch</button></div>
+  <h1 data-t="h1"></h1>
+  <p class="lede" data-t="lede"></p>
 </header>
 <main class="wrap">
   <section aria-labelledby="hc">
-    <h2 id="hc">Общее для всех инструментов</h2>
+    <h2 id="hc" data-t="hShared"></h2>
     <div class="shared">
       <div class="box">
-        <h3>Вложения</h3>
-        <div class="fl"><label for="s-years">Вкладываем, лет</label><input id="s-years" class="num" data-s="years" inputmode="numeric" autocomplete="off"></div>
-        <div class="fl"><label for="s-start">Изымать начинаем через, лет</label><input id="s-start" class="num" data-s="start" inputmode="numeric" autocomplete="off"></div>
-        <div class="fl"><label for="s-market">Рост рынка в год, % сверх инфляции</label><input id="s-market" class="num" data-s="market" inputmode="decimal" autocomplete="off"></div>
+        <h3 data-t="hPlan"></h3>
+        <div class="fl"><label for="s-years" data-t="years"></label><input id="s-years" class="num" data-s="years" inputmode="numeric" autocomplete="off"></div>
+        <div class="fl"><label for="s-start" data-t="start"></label><input id="s-start" class="num" data-s="start" inputmode="numeric" autocomplete="off"></div>
+        <div class="fl"><label for="s-market" data-t="market"></label><input id="s-market" class="num" data-s="market" inputmode="decimal" autocomplete="off"></div>
         <p class="hint" id="ch"></p>
       </div>
       <div class="box">
-        <h3>Гос. пенсия</h3>
-        <div class="fl"><label for="s-work">Работали, лет</label><input id="s-work" class="num" data-s="work" inputmode="numeric" autocomplete="off"></div>
-        <div class="fl"><label for="s-points">Баллов в год</label><input id="s-points" class="num" data-s="points" inputmode="decimal" autocomplete="off"></div>
-        <p class="hint">Один балл — год со средней зарплатой: 51&nbsp;944&nbsp;€ в 2026 году. Больше всего за год — 1,95 балла, с зарплаты от 101&nbsp;400&nbsp;€.</p>
-        <div class="fl"><label for="s-rentenwert">Стоимость балла, € в месяц</label><input id="s-rentenwert" class="num" data-s="rentenwert" inputmode="decimal" autocomplete="off"></div>
+        <h3 data-t="hState"></h3>
+        <div class="fl"><label for="s-work" data-t="work"></label><input id="s-work" class="num" data-s="work" inputmode="numeric" autocomplete="off"></div>
+        <div class="fl"><label for="s-points" data-t="points"></label><input id="s-points" class="num" data-s="points" inputmode="decimal" autocomplete="off"></div>
+        <p class="hint" data-t="pointsHint"></p>
+        <div class="fl"><label for="s-rentenwert" data-t="rentenwert"></label><input id="s-rentenwert" class="num" data-s="rentenwert" inputmode="decimal" autocomplete="off"></div>
         <p class="tsum" id="sstate"></p>
       </div>
       <div class="box" role="radiogroup" aria-labelledby="hmed">
-        <h3 id="hmed">Медстраховка на пенсии</h3>
+        <h3 id="hmed" data-t="hHealth"></h3>
         <div class="opts">
-          <label><input type="radio" name="s-mode" value="gkv">больничная касса</label>
-          <label><input type="radio" name="s-mode" value="pkv">частная, ПКВ</label>
+          <label><input type="radio" name="s-mode" value="gkv"><span data-t="gkv"></span></label>
+          <label><input type="radio" name="s-mode" value="pkv"><span data-t="pkv"></span></label>
         </div>
-        <div id="s-gkv" hidden><div class="fl"><label for="s-health">Медстраховка и уход, % гос. пенсии</label><input id="s-health" class="num" data-s="health" inputmode="decimal" autocomplete="off"></div></div>
+        <div id="s-gkv" hidden><div class="fl"><label for="s-health" data-t="health"></label><input id="s-health" class="num" data-s="health" inputmode="decimal" autocomplete="off"></div></div>
         <div id="s-pkv">
-          <div class="fl"><label for="s-premium">Взнос за медстраховку, € в месяц</label><input id="s-premium" class="num" data-s="premium" inputmode="decimal" autocomplete="off"></div>
-          <div class="fl"><label for="s-basis">Из него базовая часть, € в месяц</label><input id="s-basis" class="num" data-s="basis" inputmode="decimal" autocomplete="off"></div>
-          <div class="fl"><label for="s-care">Взнос за уход, € в месяц</label><input id="s-care" class="num" data-s="care" inputmode="decimal" autocomplete="off"></div>
-          <p class="hint">Взносы — на пенсии, в сегодняшних евро: без больничных (Krankentagegeld) и без надбавки 10&nbsp;%, которую платят до 60 лет. Возврат за год без счетов (Pauschalerstattung) не вычитайте: на пенсии к врачам ходят чаще. Базовую часть (Basisabsicherung) страховая пишет в ежегодной справке для налоговой.</p>
+          <div class="fl"><label for="s-premium" data-t="premium"></label><input id="s-premium" class="num" data-s="premium" inputmode="decimal" autocomplete="off"></div>
+          <div class="fl"><label for="s-basis" data-t="basis"></label><input id="s-basis" class="num" data-s="basis" inputmode="decimal" autocomplete="off"></div>
+          <div class="fl"><label for="s-care" data-t="care"></label><input id="s-care" class="num" data-s="care" inputmode="decimal" autocomplete="off"></div>
+          <p class="hint" data-t="pkvHint"></p>
         </div>
       </div>
     </div>
     <p class="sres" id="sres"></p>
-    <details><summary>Как посчитано</summary><div class="hw" id="shw"></div></details>
-    <div class="sbar"><button id="sreset" type="button">Вернуть исходные</button><div class="status" id="sstatus" role="status"></div></div>
+    <details><summary data-t="howCalc"></summary><div class="hw" id="shw"></div></details>
+    <div class="sbar"><button id="sreset" type="button" data-t="reset"></button><div class="status" id="sstatus" role="status"></div></div>
   </section>
   <section class="res" aria-labelledby="hr">
-    <h2 id="hr">Пенсия в месяц после налога, в сегодняшних евро</h2>
+    <h2 id="hr" data-t="hResult"></h2>
     <div class="bars" id="bars"></div>
   </section>
   <section aria-labelledby="hi">
-    <div class="sechead"><h2 id="hi">Инструменты</h2><div class="btns"><button id="add" type="button">+ Добавить инструмент</button><button id="reset" type="button">Вернуть исходные</button></div></div>
-    <p class="hint lead">Налог считается для каждого инструмента отдельно: как будто сверх гос. пенсии есть только он.</p>
+    <div class="sechead"><h2 id="hi" data-t="hList"></h2><div class="btns"><button id="add" type="button" data-t="add"></button><button id="reset" type="button" data-t="reset"></button></div></div>
+    <p class="hint lead" data-t="listLead"></p>
     <div class="status" id="status" role="status"></div>
     <div class="list" id="list"></div>
   </section>
   <section aria-labelledby="hm">
-    <h2 id="hm">Как считаем</h2>
-    <ol>
-      <li><b>Всё в сегодняшних деньгах.</b> Рост рынка задаётся сверх инфляции: при росте 7&nbsp;% и инфляции 2&nbsp;% это примерно 5&nbsp;%. Взнос и пенсия — в сегодняшних евро: на деле взнос растёт вместе с ценами, а пенсия сохраняет покупательную способность. Налог — по правилам 2026 года, его суммы тоже в сегодняшних евро.</li>
-      <li><b>Сколько попадает в капитал.</b> Если со взноса возвращают налог по ставке r, то при своих X&nbsp;€ в месяц в контракт можно платить <code>X ÷ (1 − r)</code>: разницу покрывает возврат. Комиссия со взноса f забирает свою часть, и в капитал идёт <code>X ÷ (1 − r) × (1 − f)</code>.</li>
-      <li><b>Рост за год.</b> Капитал растёт на рост рынка минус комиссия в год, в процентах капитала; налог, который каждый год берут с капитала, входит в неё же: <code>g = рост − комиссия</code>. Месячная ставка <code>i = (1 + g)^(1/12) − 1</code>: двенадцать месяцев подряд дают ровно g.</li>
-      <li><b>Сложный процент.</b> Каждый месяц капитал растёт на i, потом приходит взнос V. Через n лет капитал равен <code>V × ((1 + g)^n − 1) ÷ i</code>. Если изымать начинаем позже, чем кончаются взносы, капитал растёт дальше без взносов: <code>× (1 + g)^(лет ожидания)</code>.</li>
-      <li><b>Пенсия.</b> В год снимается (у Нюрнбергера — выплачивается) заданный процент капитала на начало выплат, в месяц — двенадцатая часть: <code>капитал × изъятие ÷ 12</code>. Сумма одна и та же каждый год в сегодняшних деньгах. Из неё вычитается налог.</li>
-      <li><b>Налог как с пенсии</b> — Rürup, Basisrente. Пенсия облагается вместе с гос. пенсией по шкале, налог на неё — разница: <code>налог(гос. пенсия + эта пенсия) − налог(гос. пенсия)</code>. Из дохода вычитаются медстраховка и уход, 102&nbsp;€ расходов на получение пенсии и 36&nbsp;€ особых расходов. Обе пенсии облагаются целиком — так будет с пенсиями, которые начнутся с 2058 года.</li>
-      <li><b>Налог с прибыли</b> — ETF. С изъятия облагается только прибыль, у фонда акций — 70&nbsp;% её, и первые 1&nbsp;000&nbsp;€ прибыли в год без налога: <code>(изъятие × доля прибыли × 70&nbsp;% − 1&nbsp;000&nbsp;€) × 26,375&nbsp;%</code>. Если по шкале вместе с гос. пенсией выходит меньше, налоговая берёт по шкале.</li>
-      <li><b>Своя ставка.</b> <code>пенсия × ставка</code>.</li>
-    </ol>
+    <h2 id="hm" data-t="hMethod"></h2>
+    <ol data-t="method"></ol>
     <div class="hw" id="scale"></div>
   </section>
   <section aria-labelledby="hd">
-    <h2 id="hd">Откуда числа по умолчанию</h2>
-    <ul>
-      <li><b>Гос. пенсия.</b> 40 лет по 1,925 балла. Балл стоит 42,52&nbsp;€ в месяц — с 01.07.2026.</li>
-      <li><b>Медстраховка.</b> По умолчанию — ПКВ, взносы из справки страховой для налоговой на 2026 год: 638&nbsp;€ в месяц за медстраховку, из них 349&nbsp;€ базовая часть, и 57&nbsp;€ за уход. Это полные взносы, вместе 695&nbsp;€ в месяц: возврат за год без счетов (Pauschalerstattung) из них не вычтен — на пенсии к врачам ходят чаще, и на него не рассчитываем. На пенсии из взноса за медстраховку уходят больничные и надбавка 10&nbsp;% — по тарифам 2024 года это 15,7&nbsp;%: остаётся 638 × 84,3&nbsp;% ≈ 538&nbsp;€, из них базовая часть 349 ÷ 1,1 ≈ 317&nbsp;€. Пенсионная касса доплачивает к взносу ПКВ 8,75&nbsp;% гос. пенсии, но не больше половины взноса за медстраховку. В больничной кассе пенсионер платит 12,35&nbsp;% гос. пенсии: половину общей ставки 14,6&nbsp;% и среднего дополнительного взноса 2,9&nbsp;%, это 7,3 + 1,45&nbsp;%, и весь взнос за уход 3,6&nbsp;%.</li>
-      <li><b>Налог.</b> Шкала — §32a EStG на 2026 год; солидарный сбор — если налог больше 20&nbsp;350&nbsp;€. С прибыли фондов — 25&nbsp;% и солидарный сбор 5,5&nbsp;% от них, всего 26,375&nbsp;%; у фонда акций 30&nbsp;% прибыли без налога (Teilfreistellung), и ещё 1&nbsp;000&nbsp;€ прибыли в год без налога (Sparer-Pauschbetrag).</li>
-      <li><b>Общие.</b> Взносы 37 лет, изъятие сразу после них. Рост рынка 5&nbsp;% сверх инфляции.</li>
-      <li><b>ETF.</b> Комиссия в год 0,48&nbsp;% капитала: 0,07&nbsp;% берёт фонд и 0,41&nbsp;% — налог на Vorabpauschale. Vorabpauschale равна 70&nbsp;% базовой ставки 3,2&nbsp;%, облагается 70&nbsp;% её по ставке 26,375&nbsp;%: 3,2 × 70&nbsp;% × 70&nbsp;% × 26,375&nbsp;% ≈ 0,41&nbsp;%. Изъятие 3,5&nbsp;% в год. Налог — с прибыли; прибыль считаем равной 49,5&nbsp;% изъятия.</li>
-      <li><b>Нюрнбергер, все три.</b> Возврат налога 47&nbsp;% со взноса. Издержки договора 0,77&nbsp;% в год: 0,40&nbsp;% сам договор и 0,37&nbsp;% фонды. Выплата 2,94&nbsp;% капитала в год — растущая форма договора, средняя оценка. Налог — как с пенсии, по шкале вместе с гос. пенсией.</li>
-      <li><b>Комиссия со взноса у Нюрнбергера.</b> Регулярный взнос — 4,5&nbsp;%, а пока по договору идут A+V (до 03.2030) — ещё 19,4&nbsp;%, итого 23,9&nbsp;%. С 2031 года остаются 4,5&nbsp;%. Zuzahlung — 7&nbsp;%.</li>
-    </ul>
+    <h2 id="hd" data-t="hDefaults"></h2>
+    <ul data-t="defaults"></ul>
   </section>
 </main>
-<footer class="foot">Версия 2.4 от 07.12.2026. Всё считается в браузере, числа запоминаются в этом браузере. Это арифметика по заданным числам, а не инвестиционный совет.</footer>
+<footer class="foot" data-t="foot"></footer>
 <script id="model">
 const MODEL = (() => {
   // What every instrument shares: the plan, the state pension and health insurance in retirement. All in today's money:
@@ -240,13 +232,13 @@ const MODEL = (() => {
   const USES = {income: GROWTH, gain: [...GROWTH, 'profit'], manual: [...GROWTH, 'tax']};   // by how the payout is taxed
   const TAX_MODES = Object.keys(USES);
   const NUERNBERGER = {own: 1000, refund: 47, yearlyFee: 0.77, withdrawal: 2.94, taxMode: 'income', profit: 49.5, tax: 40};
-  const PRESETS = [
-    {name: 'ETF', own: 1000, refund: 0, fee: 0, yearlyFee: 0.48, withdrawal: 3.5, taxMode: 'gain', profit: 49.5, tax: 9.1},
-    {name: 'Нюрнбергер, регулярный сейчас', ...NUERNBERGER, fee: 23.9},
-    {name: 'Нюрнбергер, регулярный с 2031', ...NUERNBERGER, fee: 4.5},
-    {name: 'Нюрнбергер, Zuzahlung', ...NUERNBERGER, fee: 7},
+  const PRESETS = [                // the names are words, in each language's TEXT under these keys
+    {key: 'etf', own: 1000, refund: 0, fee: 0, yearlyFee: 0.48, withdrawal: 3.5, taxMode: 'gain', profit: 49.5, tax: 9.1},
+    {key: 'regularNow', ...NUERNBERGER, fee: 23.9},
+    {key: 'regular2031', ...NUERNBERGER, fee: 4.5},
+    {key: 'zuzahlung', ...NUERNBERGER, fee: 7},
   ];
-  const BLANK = {name: '', own: 1000, refund: 0, fee: 0, yearlyFee: 0, withdrawal: 3.5, taxMode: 'manual', profit: 49.5, tax: 0};
+  const BLANK = {own: 1000, refund: 0, fee: 0, yearlyFee: 0, withdrawal: 3.5, taxMode: 'manual', profit: 49.5, tax: 0};
   // [lowest, highest, whole numbers only]. The refund stays below 100 % (X ÷ (1 − r)); the yearly growth above −100 %.
   const LIMITS = {years: [0, 80, true], start: [0, 80, true], market: [-50, 50], work: [0, 70, true], points: [0, 3],
     rentenwert: [0, 200], health: [0, 30], premium: [0, 5000], basis: [0, 5000], care: [0, 1000], own: [0, 1e7],
@@ -381,59 +373,890 @@ const MODEL = (() => {
   return {SHARED, PLAN_KEYS, SHARED_KEYS, SHARED_USES, KEYS, USES, TAX_MODES, PRESETS, BLANK, LIMITS, grow, compute, TAX};
 })();
 </script>
+<script id="text">
+// The page's words in Russian, English and German, and how each language writes and reads numbers. Every language has
+// the same keys: a string, or a function that puts numbers, already written the language's way, into a sentence.
+const TEXT = (() => {
+  const NB = '\u00a0';
+  // Numbers: a no-break space groups thousands in Russian, a comma in English, a point in German; the decimal separator
+  // is a comma, a point and a comma. Money: euros after the number in Russian and German, with a no-break space, and
+  // before it in English. Percentages: a no-break space before the sign in Russian and German, none in English.
+  // What is typed is read leniently. A point or comma that repeats groups thousands, and so does a single one standing
+  // before exactly three digits where the language groups with it: «1,925» is 1925 in English, «1.925» in German. Any
+  // other point or comma is the decimal separator, so «3.5» and «3,5» are both three and a half in every language.
+  const kit = (code, locale, group) => {
+    const pct = code === 'en' ? '%' : NB + '%';
+    const fmt = (x, d0, d1 = d0) => {
+      if (!Number.isFinite(x)) return '—';
+      if (Math.abs(x) < 0.5 * Math.pow(10, -d1)) x = 0;
+      return x.toLocaleString(locale, {minimumFractionDigits: d0, maximumFractionDigits: d1}).replace('-', '−');
+    };
+    const money = (x, d) => {
+      if (!Number.isFinite(x)) return '—';
+      const s = fmt(Math.abs(x), d), minus = x < 0 && s !== fmt(0, d) ? '−' : '';
+      return code === 'en' ? `${minus}€${s}` : `${minus}${s}${NB}€`;
+    };
+    const grouped = (s, sep) => new RegExp(`^[1-9]\\d{0,2}(?:\\${sep}\\d{3})+$`).test(s);
+    const parse = text => {
+      let s = String(text).replace(/[\s\u00a0\u202f\u2009'’]/g, '').replace(/^[−–]/, '-');
+      const sign = s.startsWith('-') ? -1 : 1;
+      s = s.replace(/^[-+]/, '');
+      if (!/^[\d.,]*\d[\d.,]*$/.test(s)) return NaN;
+      const at = Math.max(s.lastIndexOf('.'), s.lastIndexOf(','));
+      let digits = s;
+      if (at >= 0) {
+        const sep = s[at], other = sep === '.' ? ',' : '.', whole = s.slice(0, at), tail = s.slice(at + 1);
+        if (s.indexOf(sep) !== at || (sep === group && !s.includes(other) && tail.length === 3 && /^[1-9]\d{0,2}$/.test(whole))) {
+          if (!grouped(s, sep)) return NaN;                       // thousands only
+          digits = s.split(sep).join('');
+        } else {                                                  // the decimal separator, thousands before it if any
+          if (whole.includes(other) && !grouped(whole, other)) return NaN;
+          digits = whole.split(other).join('') + '.' + tail;
+        }
+      }
+      const v = Number(digits);
+      return Number.isFinite(v) ? sign * v : NaN;
+    };
+    return {fmt, parse, eur0: x => money(x, 0), eur2: x => money(x, 2), n2: x => fmt(x, 2), n4: x => fmt(x, 4),
+            pc: x => fmt(x, 0, 2) + pct,                  // a percentage as typed
+            pcg: x => fmt(x * 100, 0, 4) + pct,           // a computed yearly rate
+            pc4: x => fmt(x * 100, 4) + pct,              // the monthly rate
+            pc1: x => fmt(x * 100, 1) + pct, pc2: x => fmt(x * 100, 2) + pct,   // computed shares
+            pcs: x => fmt(x * 100, 0, 3) + pct,           // a rate set by law
+            inStr: x => x.toLocaleString(locale, {useGrouping: false, maximumFractionDigits: 10}).replace('−', '-')};   // in a field
+  };
+  const li = items => items.map(x => `<li>${x}</li>`).join('');
 
+  // ---- Русский ----
+  const ruN = kit('ru', 'ru-RU', null);
+  const ruPl = (n, one, few, many) => {
+    const a = Math.abs(n) % 100, b = a % 10;
+    return a > 10 && a < 20 ? many : b === 1 ? one : b >= 2 && b <= 4 ? few : many;
+  };
+  const ruYrs = n => n + NB + ruPl(n, 'год', 'года', 'лет');
+  const ruPts = n => (Number.isInteger(n) ? ruPl(n, 'балл', 'балла', 'баллов') : 'балла');
+  const ru = {
+    num: ruN, title: 'Пенсия: простое сравнение', langs: 'Язык страницы',
+    h1: 'Пенсия от разных инструментов: простой расчёт',
+    lede: 'Числа задаются руками и уже без инфляции: проценты — сверх роста цен, суммы — в сегодняшних евро. Налог с пенсии страница считает сама, для каждого инструмента отдельно, и расписывает всю арифметику в «Как посчитано».',
+    hShared: 'Общее для всех инструментов', hPlan: 'Вложения', years: 'Вкладываем, лет', start: 'До начала изъятий, лет',
+    market: 'Рост рынка в год, % сверх инфляции', hState: 'Гос. пенсия', work: 'Работали, лет', points: 'Баллов в год',
+    pointsHint: 'Один балл — год со средней зарплатой: 51&nbsp;944&nbsp;€ в 2026 году. Больше всего за год — 1,95 балла, с зарплаты от 101&nbsp;400&nbsp;€.',
+    rentenwert: 'Стоимость балла, € в месяц', hHealth: 'Медстраховка на пенсии', gkv: 'больничная касса', pkv: 'частная, ПКВ',
+    health: 'Медстраховка и уход, % гос. пенсии', premium: 'Взнос за медстраховку, € в месяц',
+    basis: 'Из него базовая часть, € в месяц', care: 'Взнос за уход, € в месяц',
+    pkvHint: 'Взносы — какими они будут на пенсии, в сегодняшних евро: без больничных (Krankentagegeld) и без надбавки 10&nbsp;%, которую платят до 60&nbsp;лет. Возврат за год без счетов (Pauschalerstattung) не вычитайте: на пенсии к врачам ходят чаще. Базовую часть (Basisabsicherung) страховая пишет в ежегодной справке для налоговой.',
+    howCalc: 'Как посчитано', reset: 'Вернуть исходные', hResult: 'Пенсия в месяц после налога, в сегодняшних евро',
+    hList: 'Инструменты', add: '+ Добавить инструмент',
+    listLead: 'Налог считается для каждого инструмента отдельно: как будто сверх гос. пенсии есть только он.',
+    hMethod: 'Как считаем',
+    method: li([
+      '<b>Всё в сегодняшних деньгах.</b> Рост рынка задаётся сверх инфляции: при росте 7&nbsp;% и инфляции 2&nbsp;% это примерно 5&nbsp;%. Взнос и пенсия — в сегодняшних евро: считаем, что взнос растёт вместе с ценами, а пенсия сохраняет покупательную способность. Налог — по правилам 2026 года, его пороги и вычеты тоже в сегодняшних евро.',
+      '<b>Сколько попадает в капитал.</b> Если со взноса возвращают налог по ставке r, то при своих X&nbsp;€ в месяц в договор можно платить <code>X ÷ (1 − r)</code>: разницу покрывает возврат. Комиссия со взноса f забирает свою часть, и в капитал идёт <code>X ÷ (1 − r) × (1 − f)</code>.',
+      '<b>Рост за год.</b> Рост капитала за год — это рост рынка минус комиссия в год, в процентах капитала; налог, который каждый год берут с капитала, входит в эту комиссию: <code>g = рост − комиссия</code>. Месячная ставка <code>i = (1 + g)^(1/12) − 1</code>: двенадцать месяцев подряд дают ровно g.',
+      '<b>Сложный процент.</b> Каждый месяц капитал растёт на i, потом приходит взнос V. Через n лет капитал равен <code>V × ((1 + g)^n − 1) ÷ i</code>. Если изъятия начинаются позже, чем кончаются взносы, капитал растёт дальше без взносов: <code>× (1 + g)^(годы ожидания)</code>.',
+      '<b>Пенсия.</b> В год снимается (у Нюрнбергера — выплачивается) заданный процент капитала на начало выплат, в месяц — двенадцатая часть: <code>капитал × изъятие ÷ 12</code>. Сумма одна и та же каждый год в сегодняшних деньгах. Из неё вычитается налог.',
+      '<b>Налог как с пенсии</b> — Rürup (Basisrente). Пенсия облагается вместе с гос. пенсией по шкале, налог на неё — разница: <code>налог(гос. пенсия + эта пенсия) − налог(гос. пенсия)</code>. Из дохода вычитаются медстраховка и уход, 102&nbsp;€ расходов на получение пенсии и 36&nbsp;€ особых расходов. Обе пенсии облагаются целиком — так будет с пенсиями, которые начнутся с 2058 года.',
+      '<b>Налог с прибыли</b> — ETF. С изъятия облагается только прибыль, у фонда акций — 70&nbsp;% её, и первые 1&nbsp;000&nbsp;€ прибыли в год без налога: <code>(изъятие × доля прибыли × 70&nbsp;% − 1&nbsp;000&nbsp;€) × 26,375&nbsp;%</code>. Если по шкале вместе с гос. пенсией выходит меньше, налоговая по заявлению в декларации берёт по шкале (Günstigerprüfung).',
+      '<b>Своя ставка.</b> Налог — заданная доля пенсии: <code>налог = пенсия × ставка</code>.',
+    ]),
+    hDefaults: 'Откуда числа по умолчанию',
+    defaults: li([
+      '<b>Гос. пенсия.</b> 40&nbsp;лет по 1,925 балла. Балл стоит 42,52&nbsp;€ в месяц — с 01.07.2026.',
+      '<b>Медстраховка.</b> По умолчанию — ПКВ, взносы из справки страховой для налоговой на 2026 год: 638&nbsp;€ в месяц за медстраховку, из них 349&nbsp;€ базовая часть, и 57&nbsp;€ за уход. Это полные взносы, вместе 695&nbsp;€ в месяц: возврат за год без счетов (Pauschalerstattung) из них не вычтен — на пенсии к врачам ходят чаще, и на него не рассчитываем. На пенсии из взноса за медстраховку выпадают больничные и надбавка 10&nbsp;% — по тарифам 2024 года это 15,7&nbsp;% взноса: остаётся 638 × 84,3&nbsp;% ≈ 538&nbsp;€, из них базовая часть 349 ÷ 1,1 ≈ 317&nbsp;€. Пенсионная касса доплачивает к взносу ПКВ 8,75&nbsp;% гос. пенсии, но не больше половины взноса за медстраховку. В больничной кассе пенсионер платит 12,35&nbsp;% гос. пенсии: половину общей ставки 14,6&nbsp;% и среднего дополнительного взноса 2,9&nbsp;%, это 7,3&nbsp;% + 1,45&nbsp;%, и весь взнос за уход 3,6&nbsp;%.',
+      '<b>Налог.</b> Шкала — §&nbsp;32a EStG на 2026 год, для одного человека (Grundtarif), без церковного налога; солидарный сбор — если налог больше 20&nbsp;350&nbsp;€. С прибыли фондов — 25&nbsp;% и солидарный сбор 5,5&nbsp;% от них, всего 26,375&nbsp;%; у фонда акций 30&nbsp;% прибыли без налога (Teilfreistellung), и ещё 1&nbsp;000&nbsp;€ прибыли в год без налога (Sparer-Pauschbetrag).',
+      '<b>Общие числа.</b> Взносы 37&nbsp;лет, изъятие сразу после них. Рост рынка 5&nbsp;% сверх инфляции.',
+      '<b>ETF.</b> Комиссия в год 0,48&nbsp;% капитала: 0,07&nbsp;% берёт фонд и 0,41&nbsp;% — налог на Vorabpauschale. Vorabpauschale равна 70&nbsp;% базовой ставки 3,2&nbsp;%, облагается 70&nbsp;% её по ставке 26,375&nbsp;%: 3,2&nbsp;% × 70&nbsp;% × 70&nbsp;% × 26,375&nbsp;% ≈ 0,41&nbsp;%. Изъятие 3,5&nbsp;% в год. Налог — с прибыли; прибыль считаем равной 49,5&nbsp;% изъятия.',
+      '<b>Нюрнбергер, все три.</b> Возврат налога 47&nbsp;% со взноса. Комиссия в год 0,77&nbsp;% капитала: 0,40&nbsp;% берёт сам договор и 0,37&nbsp;% — фонды. Выплата 2,94&nbsp;% капитала в год — растущая (динамическая) форма выплаты, средняя оценка. Налог — как с пенсии, по шкале вместе с гос. пенсией.',
+      '<b>Комиссия со взноса у Нюрнбергера.</b> Регулярный взнос — 4,5&nbsp;%, а пока по договору списываются расходы на заключение и сбыт (A+V, до 03.2030) — ещё 19,4&nbsp;%, итого 23,9&nbsp;%. С 2031 года, первого полного года без A+V, остаются 4,5&nbsp;%. Дополнительный взнос (Zuzahlung) — 7&nbsp;%.',
+    ]),
+    foot: 'Версия 3.0 от 07.12.2026. Всё считается в браузере, числа запоминаются в этом браузере. Это арифметика по заданным числам, а не инвестиционный совет.',
+    // An instrument's card, the status lines
+    fields: {own: 'Свои деньги в месяц, €', refund: 'Возврат налога со взноса, %', fee: 'Комиссия со взноса, %',
+             yearlyFee: 'Комиссия в год, % капитала', withdrawal: 'Изъятие в год, % капитала', profit: 'Доля прибыли в изъятии, %',
+             tax: 'Ставка налога, %'},
+    modes: {income: 'как с пенсии, по шкале', gain: 'с прибыли, как у ETF', manual: 'своя ставка'},
+    taxSelect: 'Налог с выплаты',
+    presets: {etf: 'ETF', regularNow: 'Нюрнбергер, регулярный сейчас', regular2031: 'Нюрнбергер, регулярный с 2031',
+              zuzahlung: 'Нюрнбергер, Zuzahlung'},
+    newName: n => `Инструмент ${n}`, copySuffix: ' (копия)', noName: 'Без названия', nameLabel: 'Название инструмента',
+    namePh: 'Название', copy: 'Сделать копию', remove: 'Убрать', undo: 'Вернуть как было', removed: x => `Убрано: «${x}».`,
+    sharedReset: 'Общие числа вернулись к исходным.', listReset: 'Инструменты вернулись к исходным.',
+    // Messages and results
+    planBad: a => `Проверьте: годы — целые от 0 до ${a.years}, рост рынка — от ${a.lo} до ${a.hi}.`,
+    startEarly: n => `Изъятия начинаются раньше, чем кончаются взносы: учитываем взносы только за ${ruYrs(n)}.`,
+    startLate: n => `Между последним взносом и началом изъятий ${ruYrs(n)}: капитал растёт без взносов.`,
+    stateLine: x => `Гос. пенсия: <b>${x}</b> в месяц`,
+    sharedBad: 'Проверьте общие числа, отмеченные красным.',
+    pensionHint: a => `Проверьте числа гос. пенсии и медстраховки, отмеченные красным: годы — целые от 0 до ${a.work}, `
+      + `баллы — от 0 до ${a.points}, стоимость балла — до ${a.value}, `
+      + (a.pkv ? `взнос за медстраховку — до ${a.premium}, базовая часть — не больше него, уход — до ${a.care} в месяц.`
+        : `медстраховка — до ${a.health}.`),
+    aloneRate: a => `Если есть только гос. пенсия, налог с неё в среднем <b>${a.rate}</b>: ${a.month} в месяц. `
+      + `Дополнительная пенсия ложится поверх неё: ставка на следующий евро — ${a.next}.`,
+    noState: x => `Гос. пенсии нет. Без налога остаются первые ${x} облагаемого дохода в год.`,
+    instNeedsShared: 'Проверьте общие числа наверху: без них не посчитать.', instBad: 'Проверьте числа, отмеченные красным.',
+    barBad: 'проверьте числа',
+    barLine: a => `до налога ${a.gross} − налог ${a.tax}${a.rate ? ` (${a.rate})` : ''} · капитал ${a.capital}`,
+    netTitle: 'Пенсия чистыми', aMonth: 'в месяц', beforeTax: (g, x) => `до налога ${g} − налог ${x}`,
+    intoCapital: (x, c) => `в капитал ${x} в месяц, к началу выплат накопится ${c}`, noPayout: 'выплаты нет — нет и налога',
+    taxNote: {income: r => `налог ${r} — по шкале вместе с гос. пенсией`,
+              gain: (r, tariff) => `налог ${r} — облагается только прибыль` + (tariff ? ', по шкале: так меньше' : ''),
+              manual: r => `налог ${r} — своя ставка`},
+    // The state pension and its tax, written out
+    item: 'Что считаем', taxOn: z => `Налог с ${z}`,
+    zone0: (x, free) => `${x}: доход не больше ${free}, налога нет`,
+    zoneProg: a => `${a.x}: ${a.n === 1 ? 'первая' : 'вторая'} зона прогрессии, ${a.calc}, налог = ${a.formula} = ${a.down}`,
+    zoneFlat: a => `${a.x}: зона ${a.rate}, налог = ${a.formula} = ${a.down}`,
+    roundDown: (raw, whole) => `${raw}, с округлением вниз до целого евро — ${whole}`,
+    soliNone: x => `Солидарного сбора нет: налог не больше ${x}.`,
+    soliSome: a => `Налог больше ${a.free}, поэтому солидарный сбор — меньшее из ${a.byRate} и ${a.byPhase}: ${a.soli}.`,
+    scaleTitle: '<b>Шкала 2026 года</b>, x — облагаемый доход в год:', scaleCols: ['Доход', 'Налог', 'Ставка на следующий евро, %'],
+    upTo: x => `до ${x}`, range: (lo, hi) => `${ruN.fmt(lo, 0)}–${ruN.eur0(hi)}`, from: x => `от ${x}`, noTax: 'налога нет',
+    where: x => `где ${x}`,
+    scaleSoli: a => `Солидарный сбор берут, если налог больше ${a.free}: ${a.phase} от налога сверх этой суммы, но не больше ${a.rate} всего налога. `
+      + `Поэтому примерно с ${a.start} облагаемого дохода ставка на следующий евро вместе со сбором — ${a.first}, а примерно с ${a.full} — ${a.second}.`,
+    stateHow: a => `<b>1.</b> Гос. пенсия: ${ruYrs(a.work)} × ${ruN.fmt(a.points, 0, 4)} ${ruPts(a.points)} × ${a.value} = ${a.month} в месяц, ${a.year} в год.`,
+    gkvHow: a => `<b>2.</b> Медстраховка и уход: ${a.rate} × ${a.base} × 12 = ${a.year} в год`
+      + (a.cap ? ` — взносы берут не больше чем с ${a.cap} в месяц` : '')
+      + '. Эти взносы вычитаются из дохода целиком. В больничной кассе пенсионеров (KVdR) с частной пенсии и с прибыли фонда взносов нет.',
+    pkvHow: a => `<b>2.</b> ПКВ: медстраховка и уход. Пенсионная касса доплачивает к взносу ${a.sub} гос. пенсии, но не больше половины взноса за медстраховку: `
+      + `меньшее из ${a.byPension} и ${a.half} — это ${a.subsidy} в месяц. `
+      + 'Доплата не облагается налогом, поэтому вычет уменьшается на её сумму. '
+      + `Базовая часть и уход за вычетом доплаты вычитаются целиком: ${a.basic}`
+      + (a.leftover ? ` — меньше нуля, то есть ${a.zero}; остаток доплаты, ${a.leftover} в год, уменьшает остальную часть взноса. ` : ` = ${a.basicYear} в год. `)
+      + `Остальная часть взноса, ${a.rest} = ${a.restYear} в год, вычитается, только пока всё вместе не больше ${a.cap} в год`
+      + (a.noSubsidy ? ' (без доплаты потолок выше)' : '')
+      + {over: ': базовая часть и уход уже больше, поэтому она не добавляется.', fills: `: она добирает вычет до ${a.cap}.`,
+         all: ': она добавляется целиком.'}[a.fit]
+      + ` Вычет — ${a.deduction} в год.`,
+    allowances: (a, s) => `Ещё по закону вычитаются ${a} расходов на получение пенсии и ${s} особых расходов.`,
+    taxableHow: a => `<b>3.</b> Облагаемый доход: ${a.calc} = ${a.income}` + (a.negative
+      ? `, но меньше нуля он не бывает — ${a.zve}; неиспользованные вычеты уменьшают доход от инструмента, если тот облагается по шкале.`
+      : `; с округлением вниз до целого евро — ${a.zve}.`),
+    stateTotal: a => `Всего ${a.total} в год: ${a.calc} = ${a.rate} гос. пенсии.`,
+    nextEuro: r => `Дополнительная пенсия ложится поверх гос. пенсии: ставка на следующий евро облагаемого дохода — ${r}. Шкала и солидарный сбор — внизу, в разделе «Как считаем».`,
+    // The capital, written out
+    capitalWord: 'капитал', contributionWord: 'взнос', hCapital: 'Капитал',
+    paidIn: a => `${a.st} В договор идёт ${a.calc} = ${a.paid} в месяц: разницу покрывает возврат налога.`,
+    ownIn: a => `${a.st} Вкладываются свои ${a.own} в месяц.`,
+    feeOn: a => `После комиссии со взноса в капитал идёт ${a.calc} = ${a.invested} в месяц.`,
+    noFee: 'Комиссии со взноса нет: в капитал идёт всё.',
+    growthLine: a => `${a.st} Рост капитала за год: ${a.year}. За месяц: ${a.month} — двенадцать таких месяцев подряд дают ровно ${a.g} за год.`,
+    noContrib: a => `${a.st} Взносов нет, капитал ${a.zero}.`,
+    capitalIntro: st => `${st} Капитал к концу взносов — это все взносы вместе с ростом: каждый растёт с того месяца, когда пришёл, до последнего взноса.`,
+    capitalLegend: a => [`взнос — сколько в месяц попадает в капитал: ${a.invested};`,
+      `${a.N} — число взносов, ${ruYrs(a.years)} по 12;`,
+      `${a.k} — сколько месяцев взнос пролежал в капитале: последний — 0, первый — ${a.last};`,
+      `${a.term} — во что за ${a.k} месяцев превращается ${a.one}; ${a.i} — рост за месяц.`],
+    zeroSum: a => `${a.st} Рост нулевой: каждое слагаемое ${a.term} равно 1, и ${a.n}${NB}${ruPl(a.n, 'взнос', 'взноса', 'взносов')} по ${a.one} — это просто ${a.sum}.`,
+    seriesIntro: a => `${a.st} Сумма — во что превращаются ${a.n}${NB}${ruPl(a.n, 'взнос', 'взноса', 'взносов')} по ${a.one}. Слагаемые образуют геометрическую прогрессию, а для её суммы есть готовая формула:`,
+    seriesLine: a => `${a.term} — рост за ${a.months}${NB}${ruPl(a.months, 'месяц', 'месяца', 'месяцев')}, то есть за ${ruYrs(a.years)}: ${a.grown}. Сумма — ${a.sum}`
+      + (a.gained ? `: ${a.paidIn} самих взносов и ${a.gained} роста.` : `, меньше самих взносов (${a.paidIn}): рост отрицательный.`),
+    capitalLine: a => `${a.st} Капитал: ${a.calc} = ${a.atStop}.` + (a.wait > 0 ? ` Ещё ${ruYrs(a.wait)} без взносов: ${a.later}, капитал ${a.capital}.` : ''),
+    origin: a => `${a.st} Откуда капитал: `
+      + (a.refund ? `в договор пришло ${a.contract} — свои ${a.own} и возврат налога ${a.refunded}. ` : `своих денег ${a.own}. `)
+      + (a.fee ? `Комиссия со взноса забрала ${a.fee}, в капитал попало ${a.invested}. ` : '')
+      + (a.growth === 0 ? 'Роста нет: капитал — ровно то, что в него попало.'
+        : a.growth > 0 ? `Остальные ${a.amount} капитала — рост.` : `Рост отрицательный: капитал на ${a.amount} меньше, чем в него попало.`),
+    // The pension and its tax, written out
+    hGross: 'Пенсия до налога', grossLine: a => `${a.st} В месяц ${a.calc} = ${a.month}, в год ${a.year}.`,
+    hIncome: 'Налог: по шкале вместе с гос. пенсией', noPension: st => `${st} Пенсии нет — нет и налога на неё.`,
+    incomeCols: ['Только гос. пенсия', 'С этой пенсией'],
+    rows: {state: 'Гос. пенсия', pension: 'Эта пенсия', health: 'Мед&shy;страховка и уход',
+           healthPkv: x => `ПКВ: вычитаемая часть после доплаты ${x} в месяц`, healthGkv: x => `${x} гос. пенсии`, allowances: 'Вычеты по закону',
+           taxable: 'Облагаемый доход', est: 'Подоходный налог', estSub: 'по шкале 2026 года', soli: 'Солидарный сбор',
+           soliSub: x => `если налог больше ${x}`, total: 'Налог за год'},
+    incomeIntro: st => `${st} Эта пенсия облагается вместе с гос. пенсией по шкале. Налог на неё — разница: налог с обеих пенсий минус налог с одной гос. пенсии. `
+      + 'Гос. пенсия, медстраховка и вычеты у всех инструментов общие; как они посчитаны — в разделе «Общее для всех инструментов».',
+    incomeDiff: a => `Налог на эту пенсию — разница: ${a.calc} = <b>${a.tax}</b> в год, ${a.share} = <b>${a.rate}</b>.`,
+    aloneTax: (zone, soli) => `Только с гос. пенсией — налог с ${zone}. ${soli}`,
+    bothTax: a => `С этой пенсией облагаемый доход ${a.calc} = ${a.income}, с округлением вниз — ${a.zve}. Налог с ${a.zone}. ${a.soli}`,
+    incomeTotal: a => `${a.st} Налог на эту пенсию: ${a.calc} = ${a.year} в год; ${a.share} = ${a.rate}. В месяц ${a.month}.`,
+    hGain: 'Налог: с прибыли', noWithdrawal: st => `${st} Изъятия нет — нет и налога.`, perYear: 'В год',
+    gainRows: {withdrawal: 'Изъятие', paidIn: 'Вложенные деньги', paidInSub: 'налога нет', gain: 'Прибыль', gainSub: x => `${x} изъятия`,
+               exempt: 'Без налога у фонда акций', exemptSub: x => `${x} прибыли`, allowance: 'Без налога каждый год',
+               allowanceSub: x => `до ${x} прибыли`, taxable: 'Облагается', flat: x => `Налог ${x}`, flatSub: x => `${x} и солидарный сбор`,
+               tariff: 'Налог по шкале', tariffSub: 'меньше — его и платим'},
+    gainNone: 'Облагаемой прибыли не остаётся — нет и налога.',
+    gainTariff: a => 'Но по шкале вместе с гос. пенсией налог меньше, а налоговая по заявлению в декларации (Günstigerprüfung) берёт меньший. '
+      + `Облагаемый доход ${a.calc} = ${a.income}, с округлением вниз — ${a.zve}, налог с него ${a.total}; `
+      + `из него на прибыль приходится ${a.share} = ${a.tariff} вместо ${a.flat} по фиксированной ставке — платим по шкале.`,
+    gainIntro: a => `${a.st} Из изъятия ${a.yearly} в год прибыль — ${a.profit}: ${a.gain}. Остальное — вложенные деньги, с них налога нет. `
+      + `У фонда акций ${a.exempt} прибыли без налога: облагается ${a.partial}. `
+      + `Ещё до ${a.allowance} прибыли в год не облагаются: остаётся ${a.taxable}. `
+      + `Налог — ${a.base} и солидарный сбор ${a.soli} от них, всего ${a.rate}: ${a.flat} в год.`,
+    gainTotal: a => `${a.st} Налог: ${a.year} в год; ${a.share} = ${a.rate}. В месяц ${a.month}.`,
+    hManual: 'Налог: своя ставка', manualLine: a => `${a.st} Налог — заданные ${a.rate} пенсии до налога: ${a.calc} = ${a.month} в месяц.`,
+    hNet: 'На руки', netLine: (calc, net) => `${calc} = <b>${net}</b> в месяц.`,
+    rounded: 'Промежуточные числа показаны округлёнными; сам расчёт идёт без округлений, кроме тех, что требует закон: вниз до целого евро или цента.',
+    // The chart
+    figAria: 'График ставки налога',
+    figNote: 'Горизонтальная ось у всех инструментов одна и та же. Наведите курсор на график или коснитесь его, чтобы увидеть ставку и налог в любой точке.',
+    incomeCaption: 'Линия — ставка налога на каждый следующий евро облагаемого дохода, площадь под ней — сам налог. Эта пенсия ложится поверх гос. пенсии, на верхние ставки; пунктир — её средняя ставка.',
+    gainCaption: f => 'Линия — ставка налога на каждый следующий евро облагаемого дохода. Облагаемая часть прибыли ложится поверх гос. пенсии: '
+      + `по шкале налог на неё — площадь под линией, по ставке ${f} — площадь под точечной линией. По шкале меньше, его и берут.`,
+    axis: 'облагаемый доход в год, €', average: r => `в среднем ${r}`,
+    bands: {state: 'гос. пенсия', gain: 'прибыль', pension: 'эта пенсия', soli: 'солидарный сбор'},
+    legend: {rate: 'ставка на следующий евро', state: x => `налог с гос. пенсии: ${x}`, pension: x => `налог с этой пенсии: ${x}`,
+             pensionAvg: r => `в среднем на неё: ${r}`, gain: x => `налог с прибыли по шкале: ${x}`, gainAvg: r => `в среднем на облагаемую прибыль: ${r}`,
+             flat: (r, x) => `по ставке ${r} было бы ${x}`},
+    chartAria: {
+      none: x => `График ставки налога на следующий евро. Облагаемый доход ${x}.`,
+      gain: a => `График ставки налога на следующий евро. Гос. пенсия даёт облагаемый доход до ${a.a}, облагаемая прибыль — от ${a.a} до ${a.z}. `
+        + `По шкале налог на неё ${a.tariff} — меньше, чем ${a.flatTax} по ставке ${a.flat}, его и берут.`,
+      income: a => `График ставки налога на следующий евро. Гос. пенсия даёт облагаемый доход до ${a.a}, эта пенсия — от ${a.a} до ${a.z}, в среднем на неё ${a.rate} налога.`},
+    tip: a => `<b>${a.rate}</b> налога со следующего евро<br>при облагаемом доходе ${a.v} в год`
+      + ({state: ', здесь — гос. пенсия', gain: ', здесь — облагаемая прибыль', pension: ', здесь — эта пенсия'}[a.part] || '')
+      + `<br>налог с ${a.v}: ${a.total}${a.avg ? `, в среднем ${a.avg}` : ''}`,
+  };
+
+  // ---- English ----
+  const enN = kit('en', 'en-GB', ',');
+  const enYrs = n => `${n}${NB}${n === 1 ? 'year' : 'years'}`;
+  const en = {
+    num: enN, title: 'Pension: a simple comparison', langs: 'Page language',
+    h1: 'Pensions from different investments: a simple calculation',
+    lede: 'You enter every number yourself, in real terms: market growth above inflation, amounts in today’s euros. The page works out the tax on the pension for you, separately for each investment, and shows all the arithmetic under “How it’s calculated”.',
+    hShared: 'Common to all investments', hPlan: 'Investing', years: 'Years of paying in', start: 'Years until payouts start',
+    market: 'Market growth a year, % above inflation', hState: 'State pension', work: 'Years worked', points: 'Pension points a year',
+    pointsHint: 'A year on average pay (€51,944 in 2026) earns one pension point (Entgeltpunkt). The most a year can earn is 1.95 points, on pay of €101,400 or more.',
+    rentenwert: 'Value of a point (Rentenwert), € a month', hHealth: 'Health insurance in retirement', gkv: 'Statutory (GKV)', pkv: 'Private (PKV)',
+    health: 'Health and long-term care, % of the state pension', premium: 'Health insurance premium, € a month',
+    basis: 'Of which basic cover, € a month', care: 'Long-term care premium, € a month',
+    pkvHint: 'Enter the premiums you will pay in retirement, in today’s euros: without the sick-pay cover (Krankentagegeld) and without the statutory 10% surcharge paid until age 60. Don’t deduct the no-claims refund (Pauschalerstattung): people see doctors more often in retirement. Your insurer shows the basic-cover part (Basisabsicherung) on its annual certificate for the tax office.',
+    howCalc: 'How it’s calculated', reset: 'Reset to defaults', hResult: 'Monthly pension after tax, in today’s euros',
+    hList: 'Investments', add: '+ Add an investment',
+    listLead: 'Each investment’s tax is worked out on its own, as if it were the only one on top of the state pension.',
+    hMethod: 'How we calculate',
+    method: li([
+      '<b>Everything in today’s money.</b> Market growth is entered above inflation: 7% growth with 2% inflation is about 5%. The contribution and the pension are in today’s euros, which assumes that in actual euros both rise with prices. Tax follows the 2026 rules, with its thresholds and allowances in today’s euros too.',
+      '<b>What reaches the capital.</b> If contributions earn a tax refund at rate r, then €X a month of your own money lets you pay <code>X ÷ (1 − r)</code> into the contract: the refund covers the difference. A fee f on contributions takes its share, and <code>X ÷ (1 − r) × (1 − f)</code> goes into the capital.',
+      '<b>Growth in a year.</b> Each year the capital grows by the market’s growth less the yearly fee, both as a percentage of the capital; any tax charged on the capital every year counts as part of that fee: <code>g = growth − fee</code>. The monthly rate is <code>i = (1 + g)^(1/12) − 1</code>, so that twelve months compound to exactly g.',
+      '<b>Compound growth.</b> Each month the capital grows by i, then the contribution V comes in. After n years the capital is <code>V × ((1 + g)^n − 1) ÷ i</code>. If withdrawals start later than contributions stop, the capital keeps growing without contributions: <code>× (1 + g)^(years of waiting)</code>.',
+      '<b>The pension.</b> Each year a set percentage of the capital at the start of payouts is withdrawn (or, with the Nürnberger contract, paid out), one twelfth of it each month: <code>capital × withdrawal ÷ 12</code>. The amount stays the same every year in today’s money. Tax is then deducted from it.',
+      '<b>Taxed as a pension</b> (the Rürup pension, also called Basisrente). The pension is taxed together with the state pension at income tax rates, and its tax is the difference: <code>tax(state pension + this pension) − tax(state pension)</code>. Health and long-term care contributions are deducted from income, along with standard allowances of €102 for the costs of receiving a pension and €36 for special expenses. Both pensions are taxed in full, as pensions starting in 2058 or later will be.',
+      '<b>Taxed on the gain</b> (ETF). Only the gain in each withdrawal is taxed (for an equity fund, only 70% of it), and the first €1,000 of gains a year is tax-free: <code>(withdrawal × gain share × 70% − €1,000) × 26.375%</code>. If the tax at income tax rates, together with the state pension, comes out lower, the tax office charges that instead when you claim it in your tax return (Günstigerprüfung).',
+      '<b>Taxed at your own rate.</b> The tax is a set share of the pension: <code>tax = pension × rate</code>.',
+    ]),
+    hDefaults: 'Where the default numbers come from',
+    defaults: li([
+      '<b>State pension.</b> 40 years at 1.925 points each. A point is worth €42.52 a month, from 1 July 2026.',
+      '<b>Health insurance.</b> By default private (PKV), with the premiums from the insurer’s 2026 certificate for the tax office: €638 a month for health insurance, of which €349 is basic cover, and €57 for long-term care. These are the full premiums, €695 a month in total: the no-claims refund (Pauschalerstattung) is not deducted, since people see doctors more often in retirement and it can’t be counted on. In retirement the sick-pay cover and the 10% surcharge drop out of the health premium; at 2024 rates they make up 15.7% of it, which leaves 638 × 84.3% ≈ €538, of which basic cover is 349 ÷ 1.1 ≈ €317. The Deutsche Rentenversicherung pays a subsidy of 8.75% of the state pension towards the PKV premium, but no more than half the health premium. In statutory insurance (GKV) a pensioner pays 12.35% of the state pension: half the general rate of 14.6% and half the average additional contribution of 2.9% (7.3% + 1.45%), plus the full long-term care contribution of 3.6%.',
+      '<b>Tax.</b> Income tax rates under §&nbsp;32a EStG for 2026, for one person (the basic tariff) and without church tax; the solidarity surcharge applies if the tax exceeds €20,350. On fund gains, the flat 25% (Abgeltungsteuer) plus a 5.5% solidarity surcharge on it, 26.375% in all; 30% of an equity fund’s gains are tax-free (Teilfreistellung), and so is another €1,000 of gains a year (Sparer-Pauschbetrag).',
+      '<b>Shared numbers.</b> Contributions for 37 years, withdrawals right after them. Market growth of 5% above inflation.',
+      '<b>ETF.</b> A yearly fee of 0.48% of capital: the fund takes 0.07%, and 0.41% is the tax on the Vorabpauschale. The Vorabpauschale is 70% of the base rate (Basiszins) of 3.2%, and 70% of it is taxed at 26.375%: 3.2% × 70% × 70% × 26.375% ≈ 0.41%. Withdrawals of 3.5% a year. Taxed on the gain, with the gain taken as 49.5% of each withdrawal.',
+      '<b>Nürnberger, all three.</b> A tax refund of 47% on contributions. A yearly fee of 0.77% of capital: 0.40% for the contract itself and 0.37% for the funds. A payout of 2.94% of capital a year: the contract’s rising (dynamic) pension option, a central estimate. Taxed as a pension, at income tax rates together with the state pension.',
+      '<b>Fee on Nürnberger contributions.</b> 4.5% on the regular contribution, plus another 19.4% while the acquisition and distribution costs (A+V) are being charged, until March 2030: 23.9% in all. From 2031, the first full year without A+V, 4.5% remains. On the top-up (Zuzahlung), 7%.',
+    ]),
+    foot: 'Version 3.0, 7 December 2026. Everything is calculated in your browser, which also stores the numbers you enter. This is arithmetic on those numbers, not investment advice.',
+    fields: {own: 'Your own money, € a month', refund: 'Tax refund on contributions, %', fee: 'Fee on contributions, %',
+             yearlyFee: 'Yearly fee, % of capital', withdrawal: 'Yearly payout, % of capital', profit: 'Gain share of each payout, %',
+             tax: 'Tax rate on the payout, %'},
+    modes: {income: 'As pension income', gain: 'As an ETF withdrawal', manual: 'At your own rate'},
+    taxSelect: 'Tax on the payout',
+    presets: {etf: 'ETF', regularNow: 'Nürnberger, regular contributions (now)', regular2031: 'Nürnberger, regular contributions (from 2031)',
+              zuzahlung: 'Nürnberger, top-up (Zuzahlung)'},
+    newName: n => `Investment ${n}`, copySuffix: ' (copy)', noName: 'Untitled', nameLabel: 'Investment name',
+    namePh: 'Name', copy: 'Duplicate', remove: 'Remove', undo: 'Undo', removed: x => `Removed “${x}”.`,
+    sharedReset: 'The shared numbers are back to their defaults.', listReset: 'The investments are back to their defaults.',
+    planBad: a => `Check: years must be whole numbers from 0 to ${a.years}, and market growth from ${a.lo}% to ${a.hi}.`,
+    startEarly: n => `Payouts start before contributions would end, so only ${enYrs(n)} of contributions are counted.`,
+    startLate: n => `Between the last contribution and the first payout, the capital grows for ${enYrs(n)} without contributions.`,
+    stateLine: x => `State pension: <b>${x}</b> a month`,
+    sharedBad: 'Check the shared numbers marked in red.',
+    pensionHint: a => `Check the state pension and health insurance numbers marked in red: years must be whole numbers from 0 to ${a.work}, `
+      + `points from 0 to ${a.points}, the value of a point at most ${a.value}, `
+      + (a.pkv ? `the health premium at most ${a.premium}, the basic cover no more than the premium, care at most ${a.care} a month.`
+        : `health and care at most ${a.health}.`),
+    aloneRate: a => `On its own, the state pension is taxed at an average of <b>${a.rate}</b>, or ${a.month} a month. `
+      + `Any extra pension sits on top of it, so the next euro is taxed at ${a.next}.`,
+    noState: x => `There is no state pension. The first ${x} of taxable income a year is tax-free.`,
+    instNeedsShared: 'Check the shared numbers at the top: nothing can be worked out without them.', instBad: 'Check the numbers marked in red.',
+    barBad: 'check the numbers',
+    barLine: a => `before tax ${a.gross} − tax ${a.tax}${a.rate ? ` (${a.rate})` : ''} · capital ${a.capital}`,
+    netTitle: 'Net pension', aMonth: 'a month', beforeTax: (g, x) => `before tax ${g} − tax ${x}`,
+    intoCapital: (x, c) => `${x} a month into the capital, which grows to ${c} by the time payouts start`, noPayout: 'no payout, so no tax',
+    taxNote: {income: r => `tax ${r}, at income tax rates with the state pension`,
+              gain: (r, tariff) => `tax ${r}, only the gain is taxed` + (tariff ? ' (at income tax rates, as that is lower)' : ''),
+              manual: r => `tax ${r}, at your own rate`},
+    item: 'Item', taxOn: z => `Tax on ${z}`,
+    zone0: (x, free) => `${x}: none, as the income does not exceed ${free}`,
+    zoneProg: a => `${a.x} (the ${a.n === 1 ? 'first' : 'second'} progression zone): ${a.calc}; tax = ${a.formula} = ${a.down}`,
+    zoneFlat: a => `${a.x} (the ${a.rate} zone): ${a.formula} = ${a.down}`,
+    roundDown: (raw, whole) => `${raw}, rounded down to ${whole}`,
+    soliNone: x => `No solidarity surcharge, as the tax does not exceed ${x}.`,
+    soliSome: a => `The tax exceeds ${a.free}, so the solidarity surcharge is the lesser of ${a.byRate} and ${a.byPhase}: ${a.soli}.`,
+    scaleTitle: '<b>The 2026 income tax rates</b>, where x is the taxable income for the year:', scaleCols: ['Income', 'Tax', 'Marginal rate, %'],
+    upTo: x => `up to ${x}`, range: (lo, hi) => `${enN.eur0(lo)}–${enN.eur0(hi)}`, from: x => `from ${x}`, noTax: 'no tax',
+    where: x => `where ${x}`,
+    scaleSoli: a => `The solidarity surcharge is charged if the tax exceeds ${a.free}: ${a.phase} of the tax above that amount, but no more than ${a.rate} of the income tax. `
+      + `So from a taxable income of about ${a.start} the marginal rate including the surcharge is ${a.first}, and from about ${a.full} it is ${a.second}.`,
+    stateHow: a => `<b>1.</b> State pension: ${enYrs(a.work)} × ${enN.fmt(a.points, 0, 4)} ${a.points === 1 ? 'point' : 'points'} × ${a.value} = ${a.month} a month, ${a.year} a year.`,
+    gkvHow: a => `<b>2.</b> Health and care: ${a.rate} × ${a.base} × 12 = ${a.year} a year`
+      + (a.cap ? `, since contributions are charged on no more than ${a.cap} a month` : '')
+      + '. These contributions are fully deductible. In the pensioners’ health insurance (KVdR), private pensions and fund gains are free of contributions.',
+    pkvHow: a => `<b>2.</b> Health and care in the PKV. The Deutsche Rentenversicherung pays a subsidy of ${a.sub} of the state pension towards the health premium, but no more than half of that premium. `
+      + `That is the lesser of ${a.byPension} and ${a.half}, so ${a.subsidy} a month. `
+      + 'The subsidy is tax-free, so it reduces the deduction. '
+      + 'The basic cover and care, less the subsidy, are deductible in full: '
+      + (a.leftover ? `${a.basic} is below zero, so ${a.zero}; the unused part of the subsidy, ${a.leftover} a year, is subtracted from the rest of the premium. ` : `${a.basic} = ${a.basicYear} a year. `)
+      + `The rest of the premium, ${a.rest} = ${a.restYear} a year, is deductible only up to a combined total of ${a.cap} a year`
+      + (a.noSubsidy ? ' (the cap is higher without a subsidy)' : '')
+      + {over: ': the basic cover and care already exceed that, so nothing more is added.', fills: `: it tops the deduction up to ${a.cap}.`,
+         all: ': it is added in full.'}[a.fit]
+      + ` The deduction is ${a.deduction} a year.`,
+    allowances: (a, s) => `Two standard allowances also apply by law: ${a} for the costs of receiving a pension and ${s} for special expenses.`,
+    taxableHow: a => `<b>3.</b> Taxable income: ${a.calc} = ${a.income}` + (a.negative ? `, which counts as zero when the state pension is taxed alone: ${a.zve}. The unused deductions reduce the income from an investment taxed at income tax rates.`
+      : `, rounded down to ${a.zve}.`),
+    stateTotal: a => `Total tax: ${a.total} a year, which is ${a.calc} = ${a.rate} of the state pension.`,
+    nextEuro: r => `Any extra pension sits on top of this, so the next euro of taxable income is taxed at ${r}. The tax rates and the solidarity surcharge are at the bottom of the page, under “How we calculate”.`,
+    capitalWord: 'capital', contributionWord: 'contribution', hCapital: 'Capital',
+    paidIn: a => `${a.st} The contract receives ${a.calc} = ${a.paid} a month: the tax refund covers the difference.`,
+    ownIn: a => `${a.st} You pay in ${a.own} a month of your own money.`,
+    feeOn: a => `After the fee on contributions, ${a.calc} = ${a.invested} a month reaches the capital.`,
+    noFee: 'There is no fee on contributions, so all of the money goes into the capital.',
+    growthLine: a => `${a.st} The capital’s growth in a year: ${a.year}. In a month: ${a.month}; twelve months at this rate compound to exactly ${a.g} a year.`,
+    noContrib: a => `${a.st} There are no contributions, so the capital is ${a.zero}.`,
+    capitalIntro: st => `${st} When contributions stop, the capital is the sum of all the contributions plus their growth: each one grows from the month it is paid in until the last contribution.`,
+    capitalLegend: a => [`contribution — what reaches the capital each month: ${a.invested};`,
+      `${a.N} — the number of contributions, 12 a year for ${enYrs(a.years)};`,
+      `${a.k} — how many months a contribution has been in the capital: 0 for the last one, ${a.last} for the first;`,
+      `${a.term} — what ${a.one} grows to in ${a.k} months; ${a.i} — the growth in a month.`],
+    zeroSum: a => `${a.st} The growth is zero: every term ${a.term} equals 1, and ${a.n} contributions of ${a.one} add up to just ${a.sum}.`,
+    seriesIntro: a => `${a.st} The sum is what ${a.n} contributions of ${a.one} grow to. It is a geometric series, and there is a standard formula for it:`,
+    seriesLine: a => `${a.term} — the growth over ${a.months} months, that is ${enYrs(a.years)}: ${a.grown}. The sum is ${a.sum}`
+      + (a.gained ? `: ${a.paidIn} from the contributions themselves and ${a.gained} from growth.` : `, less than the contributions themselves (${a.paidIn}): the growth is negative.`),
+    capitalLine: a => `${a.st} Capital: ${a.calc} = ${a.atStop}.` + (a.wait > 0 ? ` Then ${enYrs(a.wait)} without contributions: ${a.later}, so the capital is ${a.capital}.` : ''),
+    origin: a => `${a.st} Where the capital comes from: `
+      + (a.refund ? `the contract received ${a.contract}, made up of your own ${a.own} and ${a.refunded} of tax refunds. ` : `your own money, ${a.own}. `)
+      + (a.fee ? `The fee on contributions took ${a.fee}, and ${a.invested} reached the capital. ` : '')
+      + (a.growth === 0 ? 'There is no growth: the capital is exactly what went into it.'
+        : a.growth > 0 ? `The remaining ${a.amount} of the capital is growth.` : `The growth is negative: the capital is ${a.amount} less than what went into it.`),
+    hGross: 'Pension before tax', grossLine: a => `${a.st} The pension is ${a.calc} = ${a.month} a month, ${a.year} a year.`,
+    hIncome: 'Tax: at income tax rates, with the state pension', noPension: st => `${st} There is no pension, so there is no tax on it.`,
+    incomeCols: ['State pension only', 'With this pension'],
+    rows: {state: 'State pension', pension: 'This pension', health: 'Health and care',
+           healthPkv: x => `PKV: the deductible part, after the subsidy of ${x} a month`, healthGkv: x => `${x} of the state pension`, allowances: 'Standard allowances',
+           taxable: 'Taxable income', est: 'Income tax', estSub: '2026 rates', soli: 'Solidarity surcharge',
+           soliSub: x => `if the tax exceeds ${x}`, total: 'Tax for the year'},
+    incomeIntro: st => `${st} This pension is taxed together with the state pension at income tax rates. Its tax is the difference: the tax on both pensions minus the tax on the state pension alone. `
+      + 'The state pension, health insurance and allowances are the same for every investment; they are worked out under “Common to all investments”.',
+    incomeDiff: a => `The tax on this pension is the difference: ${a.calc} = <b>${a.tax}</b> a year, which is ${a.share} = <b>${a.rate}</b> of the pension.`,
+    aloneTax: (zone, soli) => `<b>State pension only.</b> Tax on ${zone}. ${soli}`,
+    bothTax: a => `<b>With this pension.</b> The taxable income is ${a.calc} = ${a.income}, or ${a.zve} in whole euros. Tax on ${a.zone}. ${a.soli}`,
+    incomeTotal: a => `${a.st} Tax on this pension: ${a.calc} = ${a.year} a year, which is ${a.share} = ${a.rate} of the pension, or ${a.month} a month.`,
+    hGain: 'Tax: on the gain', noWithdrawal: st => `${st} There is no withdrawal, so there is no tax.`, perYear: 'Per year',
+    gainRows: {withdrawal: 'Withdrawal', paidIn: 'Money paid in', paidInSub: 'not taxed', gain: 'Gain', gainSub: x => `${x} of the withdrawal`,
+               exempt: 'Partial exemption', exemptSub: x => `${x} of an equity fund’s gain (Teilfreistellung)`, allowance: 'Saver’s allowance',
+               allowanceSub: x => `up to ${x} of gains (Sparer-Pauschbetrag)`, taxable: 'Taxable', flat: x => `Tax at ${x}`, flatSub: x => `${x} plus solidarity surcharge`,
+               tariff: 'Tax at income tax rates', tariffSub: 'lower, so this is paid'},
+    gainNone: 'No taxable gain is left, so there is no tax.',
+    gainTariff: a => 'But at income tax rates, together with the state pension, the tax is lower, and the tax office charges the lower amount when you claim it in your tax return (Günstigerprüfung). '
+      + `The taxable income is ${a.calc} = ${a.income}, or ${a.zve} in whole euros, and the tax on it is ${a.total}. `
+      + `Of that, ${a.share} = ${a.tariff} falls on the gain, compared with ${a.flat} at the flat rate, so the income tax rates apply.`,
+    gainIntro: a => `${a.st} Of the ${a.yearly} withdrawn a year, ${a.profit} is gain: ${a.gain}. The rest is money paid in, which is not taxed. `
+      + `For an equity fund, ${a.exempt} of the gain is tax-free (Teilfreistellung), so ${a.partial} is taxable. `
+      + `Another ${a.allowance} of gains a year is tax-free (Sparer-Pauschbetrag), which leaves ${a.taxable}. `
+      + `The tax is ${a.base} plus a ${a.soli} solidarity surcharge on that, ${a.rate} in all: ${a.flat} a year.`,
+    gainTotal: a => `${a.st} Tax: ${a.year} a year, which is ${a.share} = ${a.rate} of the withdrawal, or ${a.month} a month.`,
+    hManual: 'Tax: at your own rate', manualLine: a => `${a.st} The tax is the ${a.rate} you entered, applied to the pension before tax: ${a.calc} = ${a.month} a month.`,
+    hNet: 'After tax', netLine: (calc, net) => `${calc} = <b>${net}</b> a month.`,
+    rounded: 'Intermediate numbers are shown rounded; the calculation itself does not round, except where the law rounds down to whole euros or cents.',
+    figAria: 'Chart of the marginal tax rate',
+    figNote: 'The horizontal scale is the same for every investment. Hover over or tap the chart to see the rate and the tax at any point.',
+    incomeCaption: 'The line is the marginal rate, the tax on each extra euro of taxable income, and the area under it is the tax itself. This pension sits on top of the state pension, so it is taxed at the higher rates; the dashed line is its average rate.',
+    gainCaption: f => 'The line is the marginal rate, the tax on each extra euro of taxable income. The taxable part of the gain sits on top of the state pension: '
+      + `at income tax rates its tax is the area under the line; at the flat ${f}, the area under the dotted line. Income tax rates give the lower tax, so they apply.`,
+    axis: 'taxable income a year, €', average: r => `average ${r}`,
+    bands: {state: 'state pension', gain: 'taxable gain', pension: 'this pension', soli: 'solidarity surcharge'},
+    legend: {rate: 'marginal rate', state: x => `tax on the state pension: ${x}`, pension: x => `tax on this pension: ${x}`,
+             pensionAvg: r => `its average rate: ${r}`, gain: x => `tax on the gain at income tax rates: ${x}`, gainAvg: r => `its average rate: ${r}`,
+             flat: (r, x) => `at the flat ${r} it would be ${x}`},
+    chartAria: {
+      none: x => `Chart of the marginal tax rate. Taxable income ${x}.`,
+      gain: a => `Chart of the marginal tax rate. The state pension brings taxable income to ${a.a}, and the taxable gain takes it from ${a.a} to ${a.z}. `
+        + `At income tax rates the tax on the gain is ${a.tariff}, less than ${a.flatTax} at the flat ${a.flat}, so that is what is charged.`,
+      income: a => `Chart of the marginal tax rate. The state pension brings taxable income to ${a.a}, and this pension takes it from ${a.a} to ${a.z}, taxed at ${a.rate} on average.`},
+    tip: a => `<b>${a.rate}</b> tax on the next euro<br>at a taxable income of ${a.v} a year`
+      + ({state: ' (from the state pension)', gain: ' (from the taxable gain)', pension: ' (from this pension)'}[a.part] || '')
+      + `<br>tax on ${a.v}: ${a.total}${a.avg ? ` (${a.avg} on average)` : ''}`,
+  };
+
+  // ---- Deutsch ----
+  const deN = kit('de', 'de-DE', '.');
+  const deYrs = n => `${n}${NB}${n === 1 ? 'Jahr' : 'Jahre'}`;
+  const de = {
+    num: deN, title: 'Rente: ein einfacher Vergleich', langs: 'Sprache der Seite',
+    h1: 'Rente aus mehreren Vorsorgeprodukten: einfach gerechnet',
+    lede: 'Alle Zahlen geben Sie selbst ein, und zwar bereits inflationsbereinigt: die Rendite über der Inflation, Beträge in heutigen Euro. Die Steuer auf die Rente berechnet die Seite selbst, für jedes Produkt einzeln, und zeigt die ganze Rechnung unter „Rechenweg“.',
+    hShared: 'Gemeinsame Werte für alle Produkte', hPlan: 'Ansparen', years: 'Einzahldauer in Jahren', start: 'Jahre bis zur ersten Entnahme',
+    market: 'Marktrendite im Jahr, % über der Inflation', hState: 'Gesetzliche Rente', work: 'Arbeitsjahre', points: 'Entgeltpunkte im Jahr',
+    pointsHint: 'Ein Jahr mit Durchschnittsentgelt bringt einen Entgeltpunkt; 2026 sind das 51.944&nbsp;€ brutto. Höchstens gibt es 1,95 Entgeltpunkte im Jahr, ab einem Bruttogehalt von 101.400&nbsp;€ (Beitragsbemessungsgrenze).',
+    rentenwert: 'Rentenwert je Entgeltpunkt, € im Monat', hHealth: 'Krankenversicherung im Ruhestand', gkv: 'gesetzlich (GKV)', pkv: 'privat (PKV)',
+    health: 'Kranken- und Pflegeversicherung, % der gesetzlichen Rente', premium: 'Beitrag zur Krankenversicherung, € im Monat',
+    basis: 'Davon Basisabsicherung, € im Monat', care: 'Beitrag zur Pflegeversicherung, € im Monat',
+    pkvHint: 'Beiträge im Ruhestand, in heutigen Euro: ohne Krankentagegeld und ohne den gesetzlichen Zuschlag von 10&nbsp;%, der bis zum Alter von 60&nbsp;Jahren gezahlt wird. Ziehen Sie die Pauschalerstattung für leistungsfreie Jahre nicht ab: Im Alter geht man öfter zum Arzt. Den Anteil der Basisabsicherung nennt der Versicherer in der jährlichen Beitragsbescheinigung für das Finanzamt.',
+    howCalc: 'Rechenweg', reset: 'Zurücksetzen', hResult: 'Rente im Monat nach Steuern, in heutigen Euro',
+    hList: 'Produkte', add: '+ Produkt hinzufügen',
+    listLead: 'Die Steuer wird für jedes Produkt einzeln berechnet, als käme nur dieses zur gesetzlichen Rente hinzu.',
+    hMethod: 'So wird gerechnet',
+    method: li([
+      '<b>Alles in heutigem Geld.</b> Die Marktrendite wird über der Inflation angegeben: 7&nbsp;% Rendite bei 2&nbsp;% Inflation sind etwa 5&nbsp;%. Beitrag und Rente sind in heutigen Euro: Angenommen wird, dass der Beitrag nominal mit den Preisen steigt und die Rente ihre Kaufkraft behält. Die Steuer folgt den Regeln von 2026; ihre Grenzen und Pauschbeträge gelten ebenfalls in heutigen Euro, steigen also mit den Preisen.',
+      '<b>Was im Kapital ankommt.</b> Erstattet das Finanzamt den Anteil r jedes Beitrags, kann man mit eigenen X&nbsp;€ im Monat <code>X ÷ (1 − r)</code> in den Vertrag zahlen: Die Erstattung deckt die Differenz. Davon gehen die Kosten ab, der Anteil f des Beitrags; ins Kapital fließt <code>X ÷ (1 − r) × (1 − f)</code>.',
+      '<b>Wachstum im Jahr.</b> Das Kapital wächst um die Marktrendite abzüglich der laufenden Kosten in Prozent des Kapitals; eine Steuer, die jedes Jahr auf das Kapital anfällt, gehört zu diesen Kosten: <code>g = Rendite − Kosten</code>. Das monatliche Wachstum ist <code>i = (1 + g)^(1/12) − 1</code>: Zwölf Monate hintereinander ergeben genau g.',
+      '<b>Zinseszins.</b> Jeden Monat wächst das Kapital um i, dann kommt der Beitrag V hinzu. Nach n Jahren beträgt das Kapital <code>V × ((1 + g)^n − 1) ÷ i</code>. Beginnt die Entnahme später, als die Beiträge enden, wächst das Kapital ohne Beiträge weiter: <code>× (1 + g)^(Wartejahre)</code>.',
+      '<b>Die Rente.</b> Jedes Jahr wird der angegebene Prozentsatz des Kapitals bei Auszahlungsbeginn entnommen (bei der Nürnberger: ausgezahlt), jeden Monat ein Zwölftel davon: <code>Kapital × Entnahme ÷ 12</code>. Der Betrag bleibt in heutigem Geld jedes Jahr gleich. Davon geht die Steuer ab.',
+      '<b>Steuer wie auf eine Rente</b> (Basisrente, auch Rürup-Rente). Die Rente wird zusammen mit der gesetzlichen Rente nach Tarif besteuert, ihre Steuer ist die Differenz: <code>Steuer(gesetzliche Rente + diese Rente) − Steuer(gesetzliche Rente)</code>. Vom Einkommen gehen die Beiträge zur Kranken- und Pflegeversicherung ab, der Werbungskosten-Pauschbetrag von 102&nbsp;€ und der Sonderausgaben-Pauschbetrag von 36&nbsp;€. Beide Renten werden voll besteuert (Besteuerungsanteil 100&nbsp;%), wie bei einem Rentenbeginn ab 2058.',
+      '<b>Steuer auf den Gewinn</b> (ETF). Bei einer Entnahme ist nur der Gewinn steuerpflichtig, bei einem Aktienfonds davon 70&nbsp;% (Teilfreistellung), und die ersten 1.000&nbsp;€ Gewinn im Jahr bleiben steuerfrei (Sparer-Pauschbetrag). Darauf fallen 25&nbsp;% Abgeltungsteuer und der Solidaritätszuschlag an, zusammen 26,375&nbsp;%: <code>(Entnahme × Gewinnanteil × 70&nbsp;% − 1.000&nbsp;€) × 26,375&nbsp;%</code>. Ist die Steuer nach Tarif zusammen mit der gesetzlichen Rente niedriger, gilt auf Antrag der Tarif (Günstigerprüfung).',
+      '<b>Eigener Steuersatz.</b> Die Steuer ist ein fester Anteil der Rente: <code>Steuer = Rente × Steuersatz</code>.',
+    ]),
+    hDefaults: 'Woher die Standardwerte stammen',
+    defaults: li([
+      '<b>Gesetzliche Rente.</b> 40 Jahre mit je 1,925 Entgeltpunkten. Aktueller Rentenwert ab dem 01.07.2026: 42,52&nbsp;€ im Monat je Entgeltpunkt.',
+      '<b>Krankenversicherung.</b> Voreingestellt ist die PKV, mit den Beiträgen aus der Beitragsbescheinigung des Versicherers für 2026: 638&nbsp;€ im Monat für die Krankenversicherung, davon 349&nbsp;€ Basisabsicherung, und 57&nbsp;€ für die Pflegeversicherung. Das sind die vollen Beiträge, zusammen 695&nbsp;€ im Monat. Die Pauschalerstattung ist nicht abgezogen: Im Alter geht man öfter zum Arzt, man kann also nicht mit ihr rechnen. Im Ruhestand entfallen beim Krankenversicherungsbeitrag das Krankentagegeld und der gesetzliche Zuschlag von 10&nbsp;%, nach den Tarifen von 2024 zusammen 15,7&nbsp;% des Beitrags: Es bleiben 638 × 84,3&nbsp;% ≈ 538&nbsp;€, davon Basisabsicherung 349 ÷ 1,1 ≈ 317&nbsp;€. Die Rentenversicherung zahlt einen Zuschuss zum PKV-Beitrag (§&nbsp;106 SGB&nbsp;VI) von 8,75&nbsp;% der gesetzlichen Rente, höchstens die Hälfte des Krankenversicherungsbeitrags. In der Krankenversicherung der Rentner (KVdR) zahlt ein Rentner 12,35&nbsp;% der gesetzlichen Rente: die Hälfte des allgemeinen Beitragssatzes von 14,6&nbsp;% und des durchschnittlichen Zusatzbeitrags von 2,9&nbsp;%, also 7,3&nbsp;% + 1,45&nbsp;%, dazu den vollen Beitrag zur Pflegeversicherung von 3,6&nbsp;%.',
+      '<b>Steuer.</b> Grundtarif nach §&nbsp;32a EStG für 2026, wie bei Einzelveranlagung, ohne Kirchensteuer; Solidaritätszuschlag, wenn die Einkommensteuer die Freigrenze von 20.350&nbsp;€ übersteigt. Auf Fondsgewinne 25&nbsp;% Abgeltungsteuer und darauf 5,5&nbsp;% Solidaritätszuschlag, zusammen 26,375&nbsp;%; bei einem Aktienfonds sind 30&nbsp;% des Gewinns steuerfrei (Teilfreistellung), und weitere 1.000&nbsp;€ Gewinn im Jahr bleiben steuerfrei (Sparer-Pauschbetrag).',
+      '<b>Ansparen.</b> Beiträge 37 Jahre lang, Entnahme direkt danach. Marktrendite 5&nbsp;% über der Inflation.',
+      '<b>ETF.</b> Laufende Kosten 0,48&nbsp;% des Kapitals im Jahr: 0,07&nbsp;% sind die Fondskosten (TER), 0,41&nbsp;% ist die Steuer auf die Vorabpauschale. Die Vorabpauschale beträgt 70&nbsp;% des Basiszinses von 3,2&nbsp;%, davon sind 70&nbsp;% mit 26,375&nbsp;% zu versteuern (Teilfreistellung): 3,2&nbsp;% × 70&nbsp;% × 70&nbsp;% × 26,375&nbsp;% ≈ 0,41&nbsp;%. Entnahme 3,5&nbsp;% im Jahr. Steuer auf den Gewinn; der Gewinnanteil wird mit 49,5&nbsp;% der Entnahme angesetzt.',
+      '<b>Nürnberger, alle drei Varianten.</b> Steuererstattung: 47&nbsp;% des Beitrags. Laufende Kosten 0,77&nbsp;% des Kapitals im Jahr: 0,40&nbsp;% für den Vertrag selbst und 0,37&nbsp;% für die Fonds. Auszahlung 2,94&nbsp;% des Kapitals im Jahr: die dynamische Rentenform des Vertrags, eine mittlere Schätzung. Besteuert wie eine Rente: nach Tarif zusammen mit der gesetzlichen Rente.',
+      '<b>Kosten auf die Beiträge bei der Nürnberger.</b> Auf den laufenden Beitrag 4,5&nbsp;%, dazu bis 03/2030 weitere 19,4&nbsp;% Abschluss- und Vertriebskosten (A+V), zusammen 23,9&nbsp;%. Ab 2031, dem ersten vollen Jahr ohne A+V, bleiben 4,5&nbsp;%. Auf Zuzahlungen 7&nbsp;%.',
+    ]),
+    foot: 'Version 3.0 vom 07.12.2026. Alles wird im Browser berechnet, die Zahlen werden in diesem Browser gespeichert. Die Seite rechnet nur mit den eingegebenen Zahlen und ist keine Anlageberatung.',
+    fields: {own: 'Eigenes Geld im Monat, €', refund: 'Steuererstattung, % des Beitrags', fee: 'Kosten, % des Beitrags',
+             yearlyFee: 'Laufende Kosten im Jahr, % des Kapitals', withdrawal: 'Entnahme im Jahr, % des Kapitals',
+             profit: 'Gewinnanteil an der Entnahme, %', tax: 'Steuersatz auf die Auszahlung, %'},
+    modes: {income: 'wie eine Rente (Tarif)', gain: 'wie ein ETF (Gewinn)', manual: 'mit eigenem Satz'},
+    taxSelect: 'Steuer',
+    presets: {etf: 'ETF', regularNow: 'Nürnberger, laufender Beitrag (jetzt)', regular2031: 'Nürnberger, laufender Beitrag (ab 2031)',
+              zuzahlung: 'Nürnberger, Zuzahlung'},
+    newName: n => `Produkt ${n}`, copySuffix: ' (Kopie)', noName: 'Ohne Namen', nameLabel: 'Name des Produkts',
+    namePh: 'Name', copy: 'Duplizieren', remove: 'Entfernen', undo: 'Rückgängig', removed: x => `„${x}“ entfernt.`,
+    sharedReset: 'Die gemeinsamen Werte sind zurückgesetzt.', listReset: 'Die Produkte sind zurückgesetzt.',
+    planBad: a => `Bitte prüfen Sie: Jahre ganzzahlig von 0 bis ${a.years}, Marktrendite von ${a.lo} bis ${a.hi}.`,
+    startEarly: n => `Die Entnahme beginnt, bevor die Beiträge enden: Gerechnet werden nur ${deYrs(n)} Beiträge.`,
+    startLate: n => `Zwischen dem letzten Beitrag und der ersten Entnahme wächst das Kapital ${deYrs(n)} lang ohne Beiträge.`,
+    stateLine: x => `Gesetzliche Rente: <b>${x}</b> im Monat`,
+    sharedBad: 'Bitte prüfen Sie die rot markierten gemeinsamen Werte.',
+    pensionHint: a => `Bitte prüfen Sie die rot markierten Werte zur gesetzlichen Rente und zur Krankenversicherung: Arbeitsjahre ganzzahlig von 0 bis ${a.work}, `
+      + `Entgeltpunkte von 0 bis ${a.points}, Rentenwert bis ${a.value}, `
+      + (a.pkv ? `Beitrag zur Krankenversicherung bis ${a.premium} im Monat, Basisabsicherung höchstens so hoch wie dieser Beitrag, Pflegeversicherung bis ${a.care} im Monat.`
+        : `Kranken- und Pflegeversicherung bis ${a.health}.`),
+    aloneRate: a => `Die gesetzliche Rente allein wird im Schnitt mit <b>${a.rate}</b> besteuert, das sind ${a.month} im Monat. `
+      + `Jede weitere Rente kommt zur gesetzlichen Rente hinzu: Der nächste Euro wird mit ${a.next} besteuert (Grenzsteuersatz).`,
+    noState: x => `Keine gesetzliche Rente. Die ersten ${x} des zu versteuernden Einkommens im Jahr bleiben steuerfrei (Grundfreibetrag).`,
+    instNeedsShared: 'Bitte prüfen Sie die gemeinsamen Werte oben: Ohne sie lässt sich nichts berechnen.',
+    instBad: 'Bitte prüfen Sie die rot markierten Werte.', barBad: 'Werte prüfen',
+    barLine: a => `vor Steuern ${a.gross} − Steuer ${a.tax}${a.rate ? ` (${a.rate})` : ''} · Kapital ${a.capital}`,
+    netTitle: 'Rente nach Steuern', aMonth: 'im Monat', beforeTax: (g, x) => `vor Steuern ${g} − Steuer ${x}`,
+    intoCapital: (x, c) => `ins Kapital ${x} im Monat; Kapital bei Auszahlungsbeginn ${c}`, noPayout: 'keine Auszahlung, also keine Steuer',
+    taxNote: {income: r => `Steuer ${r}, nach Tarif zusammen mit der gesetzlichen Rente`,
+              gain: (r, tariff) => `Steuer ${r}, besteuert wird nur der Gewinn` + (tariff ? ' (nach Tarif, weil das günstiger ist)' : ''),
+              manual: r => `Steuer ${r}, eigener Steuersatz`},
+    item: 'Posten', taxOn: z => `Steuer auf ${z}`,
+    zone0: (x, free) => `${x}: keine, da nicht über dem Grundfreibetrag von ${free}`,
+    zoneProg: a => `${a.x} (${a.n === 1 ? 'erste' : 'zweite'} Progressionszone): Mit ${a.calc} ist die Steuer ${a.formula} = ${a.down}`,
+    zoneFlat: a => `${a.x} (Proportionalzone mit ${a.rate}): ${a.formula} = ${a.down}`,
+    roundDown: (raw, whole) => `${raw}, auf volle Euro abgerundet: ${whole}`,
+    soliNone: x => `Kein Solidaritätszuschlag: Die Steuer liegt nicht über der Freigrenze von ${x}.`,
+    soliSome: a => `Die Steuer liegt über der Freigrenze von ${a.free}, deshalb ist der Solidaritätszuschlag der kleinere der beiden Beträge ${a.byRate} und ${a.byPhase}: ${a.soli}.`,
+    scaleTitle: '<b>Tarif 2026</b>, x ist das zu versteuernde Einkommen im Jahr:', scaleCols: ['Einkommen', 'Steuer', 'Grenzsteuersatz, %'],
+    upTo: x => `bis ${x}`, range: (lo, hi) => `${deN.fmt(lo, 0)} – ${deN.eur0(hi)}`, from: x => `ab ${x}`, noTax: 'keine Steuer',
+    where: x => `mit ${x}`,
+    scaleSoli: a => `Der Solidaritätszuschlag fällt an, wenn die Einkommensteuer die Freigrenze von ${a.free} übersteigt: ${a.phase} des Betrags über der Freigrenze, höchstens aber ${a.rate} der gesamten Steuer. `
+      + `Deshalb liegt der Grenzsteuersatz einschließlich Solidaritätszuschlag ab etwa ${a.start} zu versteuerndem Einkommen bei ${a.first} und ab etwa ${a.full} bei ${a.second}.`,
+    stateHow: a => `<b>1.</b> Gesetzliche Rente: ${deYrs(a.work)} × ${deN.fmt(a.points, 0, 4)} ${a.points === 1 ? 'Entgeltpunkt' : 'Entgeltpunkte'} × ${a.value} = ${a.month} im Monat, ${a.year} im Jahr.`,
+    gkvHow: a => `<b>2.</b> Kranken- und Pflegeversicherung: ${a.rate} × ${a.base} × 12 = ${a.year} im Jahr`
+      + (a.cap ? `, denn Beiträge fallen nur bis zur Beitragsbemessungsgrenze von ${a.cap} im Monat an` : '')
+      + '. Diese Beiträge sind voll als Sonderausgaben abziehbar. In der Krankenversicherung der Rentner (KVdR) fallen auf eine private Rente und auf Fondsgewinne keine Beiträge an.',
+    pkvHow: a => `<b>2.</b> Kranken- und Pflegeversicherung in der PKV. Die Rentenversicherung zahlt einen Zuschuss zur Krankenversicherung (§${NB}106 SGB${NB}VI) von ${a.sub} der gesetzlichen Rente, höchstens aber die Hälfte des Krankenversicherungsbeitrags: `
+      + `der kleinere der beiden Beträge ${a.byPension} und ${a.half}, also ${a.subsidy} im Monat. `
+      + 'Der Zuschuss ist steuerfrei, deshalb mindert er den Abzug. '
+      + `Die Beiträge zur Basisabsicherung und zur Pflegeversicherung sind abzüglich des Zuschusses voll abziehbar: ${a.basic}`
+      + (a.leftover ? ` ist weniger als null, also ${a.zero}; der Rest des Zuschusses, ${a.leftover} im Jahr, mindert den übrigen Beitrag. ` : ` = ${a.basicYear} im Jahr. `)
+      + `Der übrige Beitrag, ${a.rest} = ${a.restYear} im Jahr, ist nur abziehbar, soweit alles zusammen den Höchstbetrag nach §${NB}10 Abs.${NB}4 EStG nicht übersteigt, hier ${a.cap} im Jahr`
+      + (a.noSubsidy ? ' (ohne Zuschuss ist er höher)' : '')
+      + {over: ': Basisabsicherung und Pflegeversicherung liegen schon darüber, deshalb kommt nichts hinzu.', fills: `: Er füllt den Abzug bis ${a.cap} auf.`,
+         all: ': Er kommt voll hinzu.'}[a.fit]
+      + ` Abzug: ${a.deduction} im Jahr.`,
+    allowances: (a, s) => `Außerdem gehen automatisch der Werbungskosten-Pauschbetrag von ${a} und der Sonderausgaben-Pauschbetrag von ${s} ab.`,
+    taxableHow: a => `<b>3.</b> Zu versteuerndes Einkommen: ${a.calc} = ${a.income}` + (a.negative
+      ? `; für die gesetzliche Rente allein zählt es als null: ${a.zve}. Nicht ausgeschöpfte Abzüge werden mit den Einkünften aus einem Produkt verrechnet, das nach Tarif besteuert wird.`
+      : `, auf volle Euro abgerundet: ${a.zve}.`),
+    stateTotal: a => `Insgesamt ${a.total} im Jahr: ${a.calc} = ${a.rate} der gesetzlichen Rente.`,
+    nextEuro: r => `Jede weitere Rente kommt zur gesetzlichen Rente hinzu: Der nächste Euro des zu versteuernden Einkommens wird mit ${r} besteuert (Grenzsteuersatz). Tarif und Solidaritätszuschlag stehen unten unter „So wird gerechnet“.`,
+    capitalWord: 'Kapital', contributionWord: 'Beitrag', hCapital: 'Kapital',
+    paidIn: a => `${a.st} In den Vertrag fließen ${a.calc} = ${a.paid} im Monat: Die Steuererstattung deckt die Differenz.`,
+    ownIn: a => `${a.st} Eingezahlt werden die eigenen ${a.own} im Monat.`,
+    feeOn: a => `Nach Abzug der Kosten auf den Beitrag fließen ${a.calc} = ${a.invested} im Monat ins Kapital.`,
+    noFee: 'Keine Kosten auf den Beitrag: Alles fließt ins Kapital.',
+    growthLine: a => `${a.st} Wachstum des Kapitals im Jahr: ${a.year}. Im Monat: ${a.month}; zwölf solche Monate hintereinander ergeben genau ${a.g} im Jahr.`,
+    noContrib: a => `${a.st} Keine Beiträge, also ist das Kapital ${a.zero}.`,
+    capitalIntro: st => `${st} Das Kapital am Ende der Einzahlungen ist die Summe aller Beiträge samt Wachstum: Jeder Beitrag wächst ab dem Monat seiner Zahlung bis zum letzten Beitrag.`,
+    capitalLegend: a => [`Beitrag – was im Monat ins Kapital fließt: ${a.invested};`,
+      `${a.N} – die Zahl der Beiträge, 12 im Jahr, ${deYrs(a.years)} lang;`,
+      `${a.k} – wie viele Monate ein Beitrag im Kapital liegt: beim letzten 0, beim ersten ${a.last};`,
+      `${a.term} – was aus ${a.one} in ${a.k} Monaten wird; ${a.i} – das Wachstum im Monat.`],
+    zeroSum: a => `${a.st} Das Wachstum ist null: Jeder Summand ${a.term} ist 1, und ${a.n} Beiträge zu je ${a.one} ergeben einfach ${a.sum}.`,
+    seriesIntro: a => `${a.st} Die Summe gibt an, was aus ${a.n} Beiträgen zu je ${a.one} wird. Das ist eine geometrische Reihe, für die es eine bekannte Formel gibt:`,
+    seriesLine: a => `${a.term} – der Wachstumsfaktor für ${a.months} Monate, also für ${deYrs(a.years)}: ${a.grown}. Die Summe ist ${a.sum}`
+      + (a.gained ? `: ${a.paidIn} aus den Beiträgen selbst und ${a.gained} aus dem Wachstum.` : `, weniger als die Beiträge selbst (${a.paidIn}): Das Wachstum ist negativ.`),
+    capitalLine: a => `${a.st} Kapital: ${a.calc} = ${a.atStop}.` + (a.wait > 0 ? ` Dann ${deYrs(a.wait)} ohne Beiträge: ${a.later}, das Kapital beträgt ${a.capital}.` : ''),
+    origin: a => `${a.st} Woher das Kapital kommt: `
+      + (a.refund ? `In den Vertrag flossen ${a.contract}, davon eigenes Geld ${a.own} und Steuererstattungen ${a.refunded}. ` : `eigenes Geld, ${a.own}. `)
+      + (a.fee ? `Die Kosten auf die Beiträge betrugen ${a.fee}, ins Kapital flossen ${a.invested}. ` : '')
+      + (a.growth === 0 ? 'Kein Wachstum: Das Kapital ist genau das, was hineingeflossen ist.'
+        : a.growth > 0 ? `Die übrigen ${a.amount} des Kapitals sind Wachstum.` : `Das Wachstum ist negativ: Das Kapital ist um ${a.amount} kleiner als das, was hineingeflossen ist.`),
+    hGross: 'Rente vor Steuern', grossLine: a => `${a.st} Rente: ${a.calc} = ${a.month} im Monat, ${a.year} im Jahr.`,
+    hIncome: 'Steuer: nach Tarif zusammen mit der gesetzlichen Rente', noPension: st => `${st} Keine Rente, also auch keine Steuer darauf.`,
+    incomeCols: ['Nur gesetzliche Rente', 'Mit dieser Rente'],
+    rows: {state: 'Gesetzliche Rente', pension: 'Diese Rente', health: 'Kranken- und Pflege&shy;versicherung',
+           healthPkv: x => `PKV, abziehbarer Teil nach Zuschuss von ${x} im Monat`, healthGkv: x => `${x} der gesetzlichen Rente`, allowances: 'Pausch&shy;beträge',
+           taxable: 'Zu ver&shy;steuerndes Einkommen', est: 'Einkommen&shy;steuer', estSub: 'Tarif 2026', soli: 'Solidaritäts&shy;zuschlag',
+           soliSub: x => `wenn die Steuer ${x} übersteigt`, total: 'Steuer im Jahr'},
+    incomeIntro: st => `${st} Diese Rente wird zusammen mit der gesetzlichen Rente nach Tarif besteuert. Ihre Steuer ist die Differenz: die Steuer auf beide Renten minus die Steuer auf die gesetzliche Rente allein. `
+      + 'Gesetzliche Rente, Kranken- und Pflegeversicherung sowie Pauschbeträge sind für alle Produkte gleich; wie sie berechnet werden, steht im Rechenweg unter „Gemeinsame Werte für alle Produkte“.',
+    incomeDiff: a => `Die Steuer auf diese Rente ist die Differenz: ${a.calc} = <b>${a.tax}</b> im Jahr, ${a.share} = <b>${a.rate}</b>.`,
+    aloneTax: (zone, soli) => `<b>Nur gesetzliche Rente.</b> Steuer auf ${zone}. ${soli}`,
+    bothTax: a => `<b>Mit dieser Rente.</b> Das zu versteuernde Einkommen beträgt ${a.calc} = ${a.income}, auf volle Euro abgerundet ${a.zve}. Steuer auf ${a.zone}. ${a.soli}`,
+    incomeTotal: a => `${a.st} Steuer auf diese Rente: ${a.calc} = ${a.year} im Jahr; ${a.share} = ${a.rate}. Im Monat ${a.month}.`,
+    hGain: 'Steuer: auf den Gewinn', noWithdrawal: st => `${st} Keine Entnahme, also keine Steuer.`, perYear: 'Im Jahr',
+    gainRows: {withdrawal: 'Entnahme', paidIn: 'Eingezahltes Geld', paidInSub: 'steuerfrei', gain: 'Gewinn', gainSub: x => `${x} der Entnahme`,
+               exempt: 'Steuerfrei beim Aktienfonds', exemptSub: x => `${x} des Gewinns (Teilfreistellung)`, allowance: 'Jährlich steuerfrei',
+               allowanceSub: x => `bis ${x} Gewinn (Sparer-Pauschbetrag)`, taxable: 'Steuerpflichtig', flat: x => `Abgeltungsteuer ${x}`,
+               flatSub: x => `${x} zuzüglich Solidaritätszuschlag`, tariff: 'Steuer nach Tarif', tariffSub: 'niedriger, daher gilt sie (Günstigerprüfung)'},
+    gainNone: 'Es bleibt kein steuerpflichtiger Gewinn, also keine Steuer.',
+    gainTariff: a => 'Nach Tarif zusammen mit der gesetzlichen Rente ist die Steuer aber niedriger, und auf Antrag setzt das Finanzamt die niedrigere an (Günstigerprüfung). '
+      + `Zu versteuerndes Einkommen: ${a.calc} = ${a.income}, auf volle Euro abgerundet ${a.zve}; Steuer darauf ${a.total}. `
+      + `Davon entfallen auf den Gewinn ${a.share} = ${a.tariff} statt ${a.flat} Abgeltungsteuer, also gilt der Tarif.`,
+    gainIntro: a => `${a.st} Von den ${a.yearly}, die im Jahr entnommen werden, sind ${a.profit} Gewinn: ${a.gain}. Der Rest ist eingezahltes Geld, darauf fällt keine Steuer an. `
+      + `Beim Aktienfonds sind ${a.exempt} des Gewinns steuerfrei (Teilfreistellung), steuerpflichtig sind ${a.partial}. `
+      + `Weitere ${a.allowance} Gewinn im Jahr sind steuerfrei (Sparer-Pauschbetrag), es bleiben ${a.taxable}. `
+      + `Die Abgeltungsteuer beträgt ${a.base}, dazu kommen ${a.soli} Solidaritätszuschlag auf die Steuer, zusammen ${a.rate}: ${a.flat} im Jahr.`,
+    gainTotal: a => `${a.st} Steuer: ${a.year} im Jahr; ${a.share} = ${a.rate}. Im Monat ${a.month}.`,
+    hManual: 'Steuer: eigener Steuersatz', manualLine: a => `${a.st} Die Steuer beträgt die angegebenen ${a.rate} der Rente vor Steuern: ${a.calc} = ${a.month} im Monat.`,
+    hNet: 'Nach Steuern', netLine: (calc, net) => `${calc} = <b>${net}</b> im Monat.`,
+    rounded: 'Zwischenergebnisse werden gerundet angezeigt; gerechnet wird ohne Rundung, außer bei den gesetzlichen Abrundungen auf volle Euro und Cent.',
+    figAria: 'Grafik des Grenzsteuersatzes',
+    figNote: 'Die waagerechte Achse hat bei allen Produkten denselben Maßstab. Zeigen Sie auf die Grafik oder tippen Sie darauf, um Grenzsteuersatz und Steuer an jeder Stelle zu sehen.',
+    incomeCaption: 'Die Linie zeigt den Grenzsteuersatz, also die Steuer auf jeden weiteren Euro des zu versteuernden Einkommens; die Fläche darunter ist die Steuer selbst. Diese Rente schließt rechts an die gesetzliche Rente an, wo die Sätze höher sind; die gestrichelte Linie ist ihr Durchschnittssatz.',
+    gainCaption: f => 'Die Linie zeigt den Grenzsteuersatz, also die Steuer auf jeden weiteren Euro des zu versteuernden Einkommens. Der steuerpflichtige Teil des Gewinns schließt rechts an die gesetzliche Rente an: '
+      + `Nach Tarif ist die Steuer darauf die Fläche unter der Linie, mit der Abgeltungsteuer von ${f} die Fläche unter der gepunkteten Linie. Nach Tarif ist die Steuer niedriger, also gilt der Tarif.`,
+    axis: 'zu versteuerndes Einkommen im Jahr, €', average: r => `im Schnitt ${r}`,
+    bands: {state: 'Gesetzliche Rente', gain: 'Gewinn', pension: 'Diese Rente', soli: 'Solidaritätszuschlag'},
+    legend: {rate: 'Grenzsteuersatz', state: x => `Steuer auf die gesetzliche Rente: ${x}`, pension: x => `Steuer auf diese Rente: ${x}`,
+             pensionAvg: r => `Durchschnittssatz dieser Rente: ${r}`, gain: x => `Steuer auf den Gewinn nach Tarif: ${x}`, gainAvg: r => `Durchschnittssatz auf den steuerpflichtigen Gewinn: ${r}`,
+             flat: (r, x) => `Mit der Abgeltungsteuer von ${r} wären es ${x}`},
+    chartAria: {
+      none: x => `Grafik des Grenzsteuersatzes. Zu versteuerndes Einkommen ${x}.`,
+      gain: a => `Grafik des Grenzsteuersatzes. Die gesetzliche Rente ergibt ein zu versteuerndes Einkommen bis ${a.a}, der steuerpflichtige Gewinn reicht von ${a.a} bis ${a.z}. `
+        + `Nach Tarif beträgt die Steuer darauf ${a.tariff}, weniger als ${a.flatTax} mit der Abgeltungsteuer von ${a.flat}, also gilt der Tarif.`,
+      income: a => `Grafik des Grenzsteuersatzes. Die gesetzliche Rente ergibt ein zu versteuerndes Einkommen bis ${a.a}, diese Rente reicht von ${a.a} bis ${a.z}, im Schnitt mit ${a.rate} Steuer.`},
+    tip: a => `<b>${a.rate}</b> Steuer auf den nächsten Euro<br>bei ${a.v} zu versteuerndem Einkommen im Jahr`
+      + ({state: ', hier: gesetzliche Rente', gain: ', hier: steuerpflichtiger Gewinn', pension: ', hier: diese Rente'}[a.part] || '')
+      + `<br>Steuer auf ${a.v}: ${a.total}${a.avg ? `, im Schnitt ${a.avg}` : ''}`,
+  };
+  // Russian typography: the abbreviation «гос.» stays on one line with the word after it.
+  const bindRu = x => (typeof x === 'string' ? x.replace(/([Гг]ос\.) /g, `$1${NB}`)
+    : typeof x === 'function' ? (...a) => bindRu(x(...a))
+    : Array.isArray(x) ? x.map(bindRu)
+    : x && typeof x === 'object' && x !== ruN ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, bindRu(v)])) : x);
+  return {ru: bindRu(ru), en, de};
+})();
+</script>
+<script id="explain">
+// What the page writes out, in one language: the shared numbers and their tax, each instrument's card, bar and
+// «How it's calculated», the chart's words. No document here: everything comes back as text for the page to place.
+const EXPLAIN = code => {
+  const M = MODEL, T = M.TAX, t = TEXT[code], K = t.num, NB = '\u00a0';
+  const {fmt, eur0, eur2, n2, n4, pc, pcg, pc4, pc1, pc2, pcs} = K;
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+  const neg = x => (x > 0 ? '−' + eur0(x) : eur0(0));
+  const row = (name, sub, cells, cls) => `<tr${cls ? ` class="${cls}"` : ''}><td>${name}${sub ? `<span class="sub">${sub}</span>` : ''}</td>`
+    + cells.map(c => `<td>${c}</td>`).join('') + '</tr>';
+  const head = cols => `<div class="tw"><table class="tt"><thead><tr><th scope="col"><span class="vh">${t.item}</span></th>`
+    + cols.map(c => `<th scope="col">${c}</th>`).join('') + '</tr></thead><tbody>';
+  const TEN = fmt(10000, 0);
+
+  // ---- The tax on a year's taxable income, written out ----
+  const zoneHow = x => {
+    const r = T.TARIFF, z = T.zone(x), raw = T.tariff(x), down = t.roundDown(eur2(raw), eur0(Math.floor(raw)));
+    if (z === 0) return t.zone0(eur0(x), eur0(r.free));
+    if (z === 1) return t.zoneProg({x: eur0(x), n: 1, calc: `y = (${fmt(x, 0)} − ${fmt(r.free, 0)}) ÷ ${TEN} = ${n4((x - r.free) / 10000)}`,
+                                    formula: `(${n2(r.a1)} × y + ${fmt(r.b1, 0)}) × y`, down});
+    if (z === 2) return t.zoneProg({x: eur0(x), n: 2, calc: `z = (${fmt(x, 0)} − ${fmt(r.end1, 0)}) ÷ ${TEN} = ${n4((x - r.end1) / 10000)}`,
+                                    formula: `(${n2(r.a2)} × z + ${fmt(r.b2, 0)}) × z + ${n2(r.c2)}`, down});
+    const [rate, off] = z === 3 ? [r.rate3, r.off3] : [r.rate4, r.off4];
+    return t.zoneFlat({x: eur0(x), rate: pcs(rate), formula: `${n2(rate)} × ${fmt(x, 0)} − ${n2(off)}`, down});
+  };
+  // The surcharge drops cent fractions, so both candidates are shown that way and the lesser one is the result.
+  const cents = x => Math.floor(x * 100) / 100;
+  const soliHow = est => (est <= T.SOLI.free ? t.soliNone(eur0(T.SOLI.free))
+    : t.soliSome({free: eur0(T.SOLI.free), byRate: `${pcs(T.SOLI.rate)} × ${eur0(est)} = ${eur2(cents(T.SOLI.rate * est))}`,
+                  byPhase: `${pcs(T.SOLI.phase)} × (${fmt(est, 0)} − ${fmt(T.SOLI.free, 0)}) = ${eur2(cents(T.SOLI.phase * (est - T.SOLI.free)))}`,
+                  soli: eur2(T.soli(est))}));
+  const scaleHtml = () => {
+    const r = T.TARIFF, s = T.SOLI, at = x => fmt(T.marginal(x) * 100, 0, 2), below = x => fmt(T.marginal(x - 1e-6) * 100, 0, 2);
+    const rows = [
+      [t.upTo(eur0(r.free)), t.noTax, '0'],
+      [t.range(r.free + 1, r.end1), `(${n2(r.a1)} × y + ${fmt(r.b1, 0)}) × y, ${t.where(`y = (x − ${fmt(r.free, 0)}) ÷ ${TEN}`)}`, `${at(r.free)} → ${below(r.end1)}`],
+      [t.range(r.end1 + 1, r.end2), `(${n2(r.a2)} × z + ${fmt(r.b2, 0)}) × z + ${n2(r.c2)}, ${t.where(`z = (x − ${fmt(r.end1, 0)}) ÷ ${TEN}`)}`, `${at(r.end1)} → ${below(r.end2)}`],
+      [t.range(r.end2 + 1, r.end3), `${n2(r.rate3)} × x − ${n2(r.off3)}`, fmt(r.rate3 * 100, 0)],
+      [t.from(eur0(r.end3 + 1)), `${n2(r.rate4)} × x − ${n2(r.off4)}`, fmt(r.rate4 * 100, 0)],
+    ];
+    return `<p>${t.scaleTitle}</p><div class="tw"><table class="tt sc"><thead><tr>${t.scaleCols.map(c => `<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>`
+      + rows.map(x => `<tr><td>${x[0]}</td><td>${x[1]}</td><td>${x[2]}</td></tr>`).join('') + '</tbody></table></div>'
+      + `<p>${t.scaleSoli({free: eur0(s.free), phase: pcs(s.phase), rate: pcs(s.rate),
+                           start: eur0(Math.round(T.SOLI_START / 100) * 100), full: eur0(Math.round(T.SOLI_FULL / 100) * 100),
+                           first: `${pcs(r.rate3)} × ${fmt(1 + s.phase, 3)} = ${pc1(r.rate3 * (1 + s.phase))}`,
+                           second: `${pcs(r.rate3)} × ${fmt(1 + s.rate, 3)} = ${pc1(r.rate3 * (1 + s.rate))}`})}</p>`;
+  };
+
+  // ---- What every instrument shares ----
+  const healthHow = (s, b) => {
+    if (s.mode !== 'pkv') return t.gkvHow({rate: pc(s.health), base: eur2(b.healthBase), year: eur2(b.healthYear),
+                                           cap: b.healthBase < b.state ? eur2(T.HEALTH_CAP) : ''});
+    return t.pkvHow({sub: pcs(T.SUBSIDY), byPension: `${pcs(T.SUBSIDY)} × ${eur2(b.state)} = ${eur2(b.state * T.SUBSIDY)}`,
+      half: `${eur2(s.premium)} ÷ 2 = ${eur2(s.premium / 2)}`, subsidy: eur2(b.subsidy),
+      basic: `(${n2(s.basis)} + ${n2(s.care)} − ${n2(b.subsidy)}) × 12`, basicYear: eur2(b.basicYear), zero: eur0(0),
+      leftover: b.leftover > 0 ? eur2(b.leftover) : '',
+      rest: `(${n2(s.premium)} − ${n2(s.basis)}) × 12` + (b.leftover > 0 ? ` − ${n2(b.leftover)}` : ''), restYear: eur2(b.restYear),
+      cap: eur0(b.cap), noSubsidy: !(b.subsidy > 0),
+      fit: b.basicYear >= b.cap ? 'over' : b.basicYear + b.restYear > b.cap ? 'fills' : 'all', deduction: eur2(b.healthYear)});
+  };
+  const sharedHow = (s, b) => [
+    t.stateHow({work: s.work, points: s.points, value: eur2(s.rentenwert), month: eur2(b.state), year: eur2(b.stateYear)}),
+    healthHow(s, b) + ' ' + t.allowances(eur0(T.ALLOWANCE), eur0(T.SPECIAL)),
+    t.taxableHow({calc: `${n2(b.stateYear)} − ${n2(b.healthYear)} − ${fmt(T.ALLOWANCE, 0)} − ${fmt(T.SPECIAL, 0)}`,
+                  income: eur2(b.aloneIncome), negative: b.aloneIncome < 0, zve: eur0(b.alone.zve)}),
+    `<b>4.</b> ${t.taxOn(zoneHow(b.alone.zve))}. ${soliHow(b.alone.est)}`
+      + (b.stateYear > 0 ? ' ' + t.stateTotal({total: eur2(b.alone.total), calc: `${n2(b.alone.total)} ÷ ${n2(b.stateYear)}`, rate: pc2(b.aloneRate)}) : ''),
+    t.nextEuro(pc1(b.next)),
+  ].map(x => `<p>${x}</p>`).join('');
+  const planNote = (s, planOk) => (!planOk ? t.planBad({years: M.LIMITS.years[1], lo: fmt(M.LIMITS.market[0], 0), hi: pc(M.LIMITS.market[1])})
+    : s.start < s.years ? t.startEarly(s.start) : s.start > s.years ? t.startLate(s.start - s.years) : '');
+  const stateLine = b => (b ? t.stateLine(eur0(b.state)) : '');
+  const sharedResult = (s, b, planOk) => (!b
+    ? (planOk ? t.pensionHint({pkv: s.mode === 'pkv', work: M.LIMITS.work[1], points: fmt(M.LIMITS.points[1], 0),
+                               value: eur0(M.LIMITS.rentenwert[1]), premium: eur0(M.LIMITS.premium[1]), care: eur0(M.LIMITS.care[1]),
+                               health: pc(M.LIMITS.health[1])})
+      : t.sharedBad)
+    : b.stateYear > 0 ? t.aloneRate({rate: pc1(b.aloneRate), month: eur0(b.alone.total / 12), next: pc1(b.next)})
+    : t.noState(eur0(T.TARIFF.free)));
+
+  // ---- One instrument: the capital ----
+  // The capital's two formulas, in MathML: the browser sets the Σ with its limits, the powers and the fraction.
+  const mrow = (...x) => `<mrow>${x.join('')}</mrow>`, mi = x => `<mi>${x}</mi>`, mn = x => `<mn>${x}</mn>`, mo = x => `<mo>${x}</mo>`;
+  const mpow = (base, exp) => `<msup>${base}${exp}</msup>`, ONE_I = mrow(mo('('), mn(1), mo('+'), mi('i'), mo(')'));
+  const SUM = `<munderover>${mo('∑')}${mrow(mi('k'), mo('='), mn(0))}${mrow(mi('N'), mo('−'), mn(1))}</munderover>${mpow(ONE_I, mi('k'))}`;
+  const formula = (...x) => `<div class="fm"><math displaystyle="true">${x.join('')}</math></div>`;
+  const CAPITAL_FM = formula(`<mtext>${t.capitalWord}</mtext>`, mo('='), `<mtext>${t.contributionWord}</mtext>`,
+                             '<mo lspace="0.3em" rspace="0.3em">×</mo>', SUM);   // a word needs more room than a letter
+  const SERIES_FM = formula(SUM, mo('='), `<mfrac>${mrow(mpow(ONE_I, mi('N')), mo('−'), mn(1))}${mi('i')}</mfrac>`);
+  // Each numbered step of an instrument's «How it's calculated» takes the next number from `st`.
+  const growthHow = (s, inst, r, st) => {
+    const p = [], out = () => p.map(x => x.startsWith('<div') || x.startsWith('<ul') ? x : `<p>${x}</p>`).join('');   // formulas and lists stand alone
+    const g1 = r.growth < 0 ? `(1 − ${pcg(-r.growth)})` : `(1 + ${pcg(r.growth)})`;   // 1 + g, a loss with a real minus
+    const i = '<i>i</i>', k = '<i>k</i>', N = '<i>N</i>', up = x => `<sup>${x}</sup>`;
+    const q = `(1${NB}+${NB}${i})`;                                                  // a line breaks between the terms, not inside one
+    p.push(inst.refund > 0 ? t.paidIn({st: st(), calc: `${eur2(inst.own)} ÷ (1 − ${pc(inst.refund)})`, paid: eur2(r.paid)})
+      : t.ownIn({st: st(), own: eur2(inst.own)}));
+    p.push(inst.fee > 0 ? t.feeOn({calc: `${n2(r.paid)} × (1 − ${pc(inst.fee)})`, invested: eur2(r.invested)}) : t.noFee);
+    const minus = inst.yearlyFee !== 0 ? ' − ' + pc(inst.yearlyFee) : '';
+    p.push(t.growthLine({st: st(), year: pc(s.market) + (minus ? minus + ' = ' + pcg(r.growth) : ''),
+                         month: `${i} = ${g1}${up('1/12')} − 1 = ${pc4(r.monthly)}`, g: pcg(r.growth)}));
+    const n = r.payYears, months = 12 * n, last = months - 1;
+    if (n === 0) { p.push(t.noContrib({st: st(), zero: eur0(0)})); return out(); }
+    // What the capital is: every contribution with the growth of the months it has lain, summed.
+    const one = eur0(1), term = `${q}${up(k)}`, gained = r.perEuro - months;
+    p.push(t.capitalIntro(st()));
+    p.push(CAPITAL_FM);
+    p.push('<ul class="lg">' + t.capitalLegend({invested: eur2(r.invested), N: `${N}${NB}=${NB}${months}`, years: n, k, last, term, one,
+                                                i: `${i}${NB}=${NB}${pc4(r.monthly)}`}).map(x => `<li>${x}</li>`).join('') + '</ul>');
+    // How the sum is found: it is a geometric series, and the series has a formula.
+    if (r.monthly === 0) p.push(t.zeroSum({st: st(), term, n: months, one, sum: eur2(r.perEuro)}));
+    else {
+      const iNum = r.monthly < 0 ? `(${pc4(r.monthly)})` : pc4(r.monthly);
+      p.push(t.seriesIntro({st: st(), n: months, one}));
+      p.push(SERIES_FM);
+      p.push(t.seriesLine({term: `${q}${up(N)}`, months, years: n, grown: `${g1}${up(n)} = ${n4(r.grown)}`,
+                           sum: `(${n4(r.grown)} − 1) ÷ ${iNum} = ${eur2(r.perEuro)}`, paidIn: eur0(months), gained: gained >= 0 ? eur2(gained) : ''}));
+    }
+    p.push(t.capitalLine({st: st(), calc: `${n2(r.invested)} × ${n2(r.perEuro)}`, atStop: eur0(r.atStop), wait: r.wait,
+                          later: `× ${g1}${up(r.wait)} = × ${n4(r.later)}`, capital: eur0(r.capital)}));
+    // Where the capital comes from: own money, the refund, the fee on contributions, the growth.
+    const contract = r.paid * months, invested = r.invested * months, growth = r.capital - invested;
+    p.push(t.origin({st: st(), refund: inst.refund > 0, contract: `${n2(r.paid)} × ${months} = ${eur0(contract)}`,
+                     own: inst.refund > 0 ? eur0(r.ownTotal) : `${n2(inst.own)} × ${months} = ${eur0(r.ownTotal)}`,
+                     refunded: eur0(contract - r.ownTotal), fee: inst.fee > 0 ? eur0(contract - invested) : '', invested: eur0(invested),
+                     growth: Math.abs(growth) < 0.5 ? 0 : growth > 0 ? 1 : -1, amount: eur0(Math.abs(growth))}));
+    return out();
+  };
+
+  // ---- One instrument: the tax on its payout ----
+  const figure = caption => `<figure class="tfig"><ul class="tleg"></ul><svg class="tsvg" tabindex="0" role="img" aria-label="${esc(t.figAria)}"></svg>`
+    + `<div class="ttip" hidden></div><figcaption>${caption} ${t.figNote}</figcaption></figure>`;
+  const INCOME_FIG = figure(t.incomeCaption);
+  const GAIN_FIG = figure(t.gainCaption(pcs(T.GAIN.rate)));
+  const incomeHow = (s, b, r, st) => {
+    const a = b.alone, c = r.both, fixed = T.ALLOWANCE + T.SPECIAL, R = t.rows;
+    if (!(r.yearly > 0)) return `<h3>${t.hIncome}</h3><p>${t.noPension(st())}</p>`;
+    const table = head(t.incomeCols)
+      + row(R.state, `${eur0(b.state)} × 12`, [eur0(b.stateYear), eur0(b.stateYear)])
+      + row(R.pension, `${eur0(r.gross)} × 12`, ['—', eur0(r.yearly)])
+      + row(R.health, s.mode === 'pkv' ? R.healthPkv(eur0(b.subsidy)) : R.healthGkv(pc(s.health)), [neg(b.healthYear), neg(b.healthYear)])
+      + row(R.allowances, `${eur0(T.ALLOWANCE)} + ${eur0(T.SPECIAL)}`, [neg(fixed), neg(fixed)])
+      + row(R.taxable, '', [eur0(a.zve), eur0(c.zve)], 'tot')
+      + row(R.est, R.estSub, [eur0(a.est), eur0(c.est)])
+      + row(R.soli, R.soliSub(eur0(T.SOLI.free)), [eur0(a.soli), eur0(c.soli)])
+      + row(R.total, '', [eur0(a.total), eur0(c.total)], 'tot')
+      + '</tbody></table></div>';
+    return `<h3>${t.hIncome}</h3><p>${t.incomeIntro(st())}</p>`
+      + `<div class="tx"><div>${table}<p class="tdiff">${t.incomeDiff({calc: `${eur0(c.total)} − ${eur0(a.total)}`, tax: eur0(r.taxYear),
+                                                                      share: `${eur0(r.taxYear)} ÷ ${eur0(r.yearly)}`, rate: pc1(r.rate)})}</p></div>${INCOME_FIG}</div>`
+      + `<p>${t.aloneTax(zoneHow(a.zve), soliHow(a.est))}</p>`
+      + `<p>${t.bothTax({calc: `${n2(b.aloneIncome)} + ${n2(r.yearly)}`, income: eur2(r.bothIncome), zve: eur0(c.zve),
+                         zone: zoneHow(c.zve), soli: soliHow(c.est)})}</p>`
+      + `<p>${t.incomeTotal({st: st(), calc: `${n2(c.total)} − ${n2(a.total)}`, year: eur2(r.taxYear),
+                             share: `${n2(r.taxYear)} ÷ ${n2(r.yearly)}`, rate: pc2(r.rate), month: eur2(r.tax)})}</p>`;
+  };
+  const gainHow = (b, inst, r, st) => {
+    const G = T.GAIN, free = r.partial - r.taxable, R = t.gainRows;
+    if (!(r.yearly > 0)) return `<h3>${t.hGain}</h3><p>${t.noWithdrawal(st())}</p>`;
+    const table = head([t.perYear])
+      + row(R.withdrawal, `${eur0(r.gross)} × 12`, [eur0(r.yearly)])
+      + row(R.paidIn, R.paidInSub, [neg(r.yearly - r.gain)])
+      + row(R.gain, R.gainSub(pc(inst.profit)), [eur0(r.gain)], 'tot')
+      + row(R.exempt, R.exemptSub(pcs(G.exempt)), [neg(r.exempt)])
+      + row(R.allowance, R.allowanceSub(eur0(G.allowance)), [neg(free)])
+      + row(R.taxable, '', [eur0(r.taxable)], 'tot')
+      + row(R.flat(pcs(G.rate)), R.flatSub(pcs(0.25)), [eur0(r.flat)], r.byTariff ? '' : 'tot')
+      + (r.byTariff ? row(R.tariff, R.tariffSub, [eur0(r.tariffTax)], 'tot') : '')
+      + '</tbody></table></div>';
+    // The flat rate is a fund's rule. The tariff, its numbers and its chart appear only where the tax office takes it
+    // because it comes out lower (§32d Abs. 6 EStG); otherwise the flat arithmetic is all there is.
+    const note = !(r.taxable > 0) ? t.gainNone
+      : r.byTariff ? t.gainTariff({calc: `${n2(b.aloneIncome)} + ${n2(r.taxable)}`, income: eur2(r.bothIncome), zve: eur0(r.both.zve),
+                                   total: eur0(r.both.total), share: `${eur0(r.both.total)} − ${eur0(b.alone.total)}`,
+                                   tariff: eur0(r.tariffTax), flat: eur0(r.flat)})
+      : '';
+    return `<h3>${t.hGain}</h3>`
+      + `<p>${t.gainIntro({st: st(), yearly: eur2(r.yearly), profit: pc(inst.profit), gain: eur2(r.gain), exempt: pcs(G.exempt),
+                           partial: `${n2(r.gain)} × ${pcs(1 - G.exempt)} = ${eur2(r.partial)}`, allowance: eur0(G.allowance),
+                           taxable: eur2(r.taxable), base: pcs(0.25), soli: pcs(T.SOLI.rate), rate: pcs(G.rate),
+                           flat: `${n2(r.taxable)} × ${pcs(G.rate)} = ${eur2(r.flat)}`})}</p>`
+      + `<div class="tx"><div>${table}${note ? `<p class="tdiff">${note}</p>` : ''}</div>${r.byTariff ? GAIN_FIG : ''}</div>`
+      + `<p>${t.gainTotal({st: st(), year: eur2(r.taxYear), share: `${n2(r.taxYear)} ÷ ${n2(r.yearly)}`, rate: pc2(r.rate), month: eur2(r.tax)})}</p>`;
+  };
+  const manualHow = (inst, r, st) => `<h3>${t.hManual}</h3>`
+    + `<p>${t.manualLine({st: st(), rate: pc(inst.tax), calc: `${n2(r.gross)} × ${pc(inst.tax)}`, month: eur2(r.tax)})}</p>`;
+  const instHow = (s, b, inst, r) => {
+    let k = 0;
+    const st = () => `<b>${++k}.</b>`;   // the steps are numbered in the order they are written
+    return `<h3>${t.hCapital}</h3>` + growthHow(s, inst, r, st)
+      + `<h3>${t.hGross}</h3><p>${t.grossLine({st: st(), calc: `${eur0(r.capital)} × ${pc(inst.withdrawal)} ÷ 12`, month: eur2(r.gross), year: eur2(r.yearly)})}</p>`
+      + (inst.taxMode === 'income' ? incomeHow(s, b, r, st) : inst.taxMode === 'gain' ? gainHow(b, inst, r, st) : manualHow(inst, r, st))
+      + `<h3>${t.hNet}</h3><p>${t.netLine(`${n2(r.gross)} − ${n2(r.tax)}`, eur2(r.net))}</p>`
+      + `<p class="n">${t.rounded}</p>`;
+  };
+
+  // ---- One instrument: its card and its bar ----
+  const FIELDS = ['own', 'refund', 'fee', 'yearlyFee', 'withdrawal'], MODE_FIELDS = [['gain', 'profit'], ['manual', 'tax']];
+  const fieldHtml = (it, k, mode) => {
+    const id = `f${it.id}-${k}`, only = mode ? ` data-mode="${mode}"${it.v.taxMode === mode ? '' : ' hidden'}` : '';
+    return `<div class="fl"${only}><label for="${id}">${t.fields[k]}</label>`
+      + `<input id="${id}" class="num" data-k="${k}" inputmode="decimal" autocomplete="off" value="${esc(it.v[k])}"></div>`;
+  };
+  const instHtml = (it, open, removable) => {
+    const sel = `f${it.id}-taxMode`;
+    const opts = M.TAX_MODES.map(m => `<option value="${m}"${it.v.taxMode === m ? ' selected' : ''}>${t.modes[m]}</option>`).join('');
+    return `<article class="inst" data-id="${it.id}"><div class="ihead">`
+      + `<input class="nm" type="text" data-k="name" aria-label="${esc(t.nameLabel)}" placeholder="${esc(t.namePh)}" autocomplete="off" value="${esc(it.name)}">`
+      + `<div class="cb"><button type="button" data-act="copy">${t.copy}</button><button type="button" data-act="del"${removable ? '' : ' disabled'}>${t.remove}</button></div></div>`
+      + `<div class="ibody"><div class="ifields">${FIELDS.map(k => fieldHtml(it, k)).join('')}`
+      + `<div class="fl sel"><label for="${sel}">${t.taxSelect}</label><select id="${sel}" data-k="taxMode">${opts}</select></div>`
+      + MODE_FIELDS.map(([mode, k]) => fieldHtml(it, k, mode)).join('')
+      + '</div><div class="isum"></div></div>'
+      + `<details class="calc"${open ? ' open' : ''}><summary>${t.howCalc}</summary><div class="hw"></div></details></article>`;
+  };
+  const rateOf = (inst, r) => (inst.taxMode === 'manual' ? pc(inst.tax) : pc1(r.rate));
+  const modeNote = (inst, r) => (!(r.yearly > 0) ? t.noPayout : t.taxNote[inst.taxMode](rateOf(inst, r), r.byTariff));
+  const sumHtml = (inst, r) => `<p class="sk">${t.netTitle}</p><p class="sv">${eur0(r.net)} <small>${t.aMonth}</small></p>`
+    + `<p class="ss">${t.beforeTax(eur0(r.gross), eur0(r.tax))}<br>${modeNote(inst, r)}<br>${t.intoCapital(eur2(r.invested), eur0(r.capital))}</p>`;
+  const instNote = good => `<p class="ss">${good ? t.instNeedsShared : t.instBad}</p>`;
+  const barHtml = (it, inst, r, max) => {
+    const name = `<div class="bn"><button type="button" class="lnk" data-go="${it.id}">${esc(it.name || t.noName)}</button></div>`;
+    if (!r) return `${name}<div class="bt"></div><div class="bv">—</div><div class="bs">${t.barBad}</div>`;
+    const w = max > 0 ? Math.max(0, r.net) / max * 100 : 0;
+    return `${name}<div class="bt" aria-hidden="true"><i style="width:${w.toFixed(2)}%"></i></div><div class="bv">${eur0(r.net)}</div>`
+      + `<div class="bs">${t.barLine({gross: eur0(r.gross), tax: eur0(r.tax), rate: r.yearly > 0 ? rateOf(inst, r) : '', capital: eur0(r.capital)})}</div>`;
+  };
+
+  // ---- The chart's words ----
+  const chart = {
+    y: v => pc(v), x: v => fmt(v, 0), axis: t.axis, average: r => t.average(pc1(r)), bands: t.bands,
+    legend: (d, has, gain) => {
+      const L = t.legend, leg = [`<li><span class="lk"></span>${L.rate}</li>`];
+      if (d.a > 0) leg.push(`<li><span class="sw a"></span>${L.state(eur0(d.aloneTotal))}</li>`);
+      if (has && !gain) leg.push(`<li><span class="sw b"></span>${L.pension(eur0(d.taxYear))}</li>`,
+        `<li><span class="lk av"></span>${L.pensionAvg(pc1(d.rate))}</li>`);
+      if (has && gain) leg.push(`<li><span class="sw b"></span>${L.gain(eur0(d.tariffTax))}</li>`,
+        `<li><span class="lk av"></span>${L.gainAvg(pc1(d.rate))}</li>`, `<li><span class="lk fx"></span>${L.flat(pcs(d.flat), eur0(d.flatTax))}</li>`);
+      return leg.join('');
+    },
+    aria: (d, has, gain) => (!has ? t.chartAria.none(eur0(d.a))
+      : gain ? t.chartAria.gain({a: eur0(d.a), z: eur0(d.b), tariff: eur0(d.tariffTax), flatTax: eur0(d.flatTax), flat: pcs(d.flat)})
+      : t.chartAria.income({a: eur0(d.a), z: eur0(d.b), rate: pc1(d.rate)})),
+    tip: (v, part) => {   // part: 'state', 'gain', 'pension' or '' past them
+      const tax = T.year(v);
+      return t.tip({rate: pc1(T.marginal(v)), v: eur0(v), part, total: eur0(tax.total), avg: v > 0 ? pc1(tax.total / v) : ''});
+    },
+  };
+  return {t, K, esc, scaleHtml, sharedHow, planNote, stateLine, sharedResult, instHtml, instHow, sumHtml, instNote, barHtml, chart};
+};
+</script>
 <script id="ui">
 {
-const M = MODEL, T = M.TAX, L = 'ru-RU', NB = '\u00a0';
+const M = MODEL, T = M.TAX, LANGS = Object.keys(TEXT);
 const STORE = 'pension-simple-v3', OLD_STORE = 'pension-simple-v2';   // v2 kept the tax by hand on every card
 const $ = s => document.querySelector(s);
-const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
-const fmt = (x, d0, d1 = d0) => {
-  if (!Number.isFinite(x)) return '—';
-  if (Math.abs(x) < 0.5 * Math.pow(10, -d1)) x = 0;
-  return x.toLocaleString(L, {minimumFractionDigits: d0, maximumFractionDigits: d1});
-};
-const eur0 = x => fmt(x, 0) + NB + '€', eur2 = x => fmt(x, 2) + NB + '€';
-const n2 = x => fmt(x, 2), n4 = x => fmt(x, 4);
-const pc = x => fmt(x, 0, 2) + NB + '%';          // a percentage as typed
-const pcg = x => fmt(x * 100, 0, 4) + NB + '%';   // a computed yearly rate
-const pc4 = x => fmt(x * 100, 4) + NB + '%';      // the monthly rate
-const pc1 = x => fmt(x * 100, 1) + NB + '%', pc2 = x => fmt(x * 100, 2) + NB + '%';   // computed shares
-const pcs = x => fmt(x * 100, 0, 3) + NB + '%';   // a rate set by law
-const inStr = x => x.toLocaleString(L, {useGrouping: false, maximumFractionDigits: 4});
-const parse = s => {
-  s = String(s).replace(/[\s\u00a0\u202f]/g, '').replace(',', '.');
-  if (s === '' || s === '-' || s === '.') return NaN;
-  const v = Number(s);
-  return Number.isFinite(v) ? v : NaN;
-};
-const value = (key, s) => {
-  const x = parse(s), [lo, hi, whole] = M.LIMITS[key];
-  return Number.isFinite(x) && x >= lo && x <= hi && (!whole || Number.isInteger(x)) ? x : NaN;
-};
-const plural = (n, one, few, many) => {
-  const a = Math.abs(n) % 100, b = a % 10;
-  return a > 10 && a < 20 ? many : b === 1 ? one : b >= 2 && b <= 4 ? few : many;
-};
-const yrs = n => n + NB + plural(n, 'год', 'года', 'лет');
-const pts = n => (Number.isInteger(n) ? plural(n, 'балл', 'балла', 'баллов') : 'балла');
-const FIELDS = [['own', 'Свои деньги в месяц, €'], ['refund', 'Возврат налога со взноса, %'], ['fee', 'Комиссия со взноса, %'],
-  ['yearlyFee', 'Комиссия в год, % капитала'], ['withdrawal', 'Изъятие в год, % капитала']];
-const MODE_FIELDS = [['gain', 'profit', 'Прибыль в изъятии, %'], ['manual', 'tax', 'Налог с выплаты, %']];
-const MODE_NAMES = {income: 'как пенсия, по шкале', gain: 'с прибыли, как ETF', manual: 'своя ставка'};
 const MODES = [...document.querySelectorAll('input[name="s-mode"]')];
 const listEl = $('#list');
 
+// The language: its words (t), its way with numbers (K) and everything written out in it (E).
+let lang, t, K, E;
+const setLang = code => { lang = code; E = EXPLAIN(code); t = E.t; K = E.K; };
+const value = (key, s) => {
+  const x = K.parse(s), [lo, hi, whole] = M.LIMITS[key];
+  return Number.isFinite(x) && x >= lo && x <= hi && (!whole || Number.isInteger(x)) ? x : NaN;
+};
+
 let seq = 0, undo = null, sharedUndo = null;
-const openCalc = new Set();     // the instruments whose «Как посчитано» is open
+let listMsg = null, sharedMsg = null;   // the status lines, kept as what they say so that a new language can say it again
+const openCalc = new Set();     // the instruments whose «How it's calculated» is open
 const chartData = new Map();    // instrument id → what its chart draws
 const charts = new WeakMap();   // a chart's figure → its geometry and the point shown
 
-const sharedDefaults = () => ({...Object.fromEntries(M.SHARED_KEYS.map(k => [k, inStr(M.SHARED[k])])), mode: M.SHARED.mode});
-const fresh = p => ({id: ++seq, name: p.name, v: {...Object.fromEntries(M.KEYS.map(k => [k, inStr(p[k])])), taxMode: p.taxMode}});
-const defaults = () => ({shared: sharedDefaults(), list: M.PRESETS.map(fresh)});
+// ---- What is kept in this browser ----
+// The numbers are kept as typed, in the language they were typed in, which is kept with them. A save without a
+// language was made by the Russian-only page; with no save the browser's language picks one, English if none fits.
+const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } };
+const valid = d => Boolean(d && d.shared && typeof d.shared === 'object' && Array.isArray(d.list) && d.list.length);
+const browserLang = () => {
+  for (const l of (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''])) {
+    const c = String(l).slice(0, 2).toLowerCase();
+    if (LANGS.includes(c)) return c;
+  }
+  return 'en';
+};
+const saved = read(STORE);
+setLang(valid(saved) ? (LANGS.includes(saved.lang) ? saved.lang : 'ru') : read(OLD_STORE) ? 'ru' : browserLang());
+
+const sharedDefaults = () => ({...Object.fromEntries(M.SHARED_KEYS.map(k => [k, K.inStr(M.SHARED[k])])), mode: M.SHARED.mode});
+const fresh = (p, name) => ({id: ++seq, name, v: {...Object.fromEntries(M.KEYS.map(k => [k, K.inStr(p[k])])), taxMode: p.taxMode}});
+const presets = () => M.PRESETS.map(p => fresh(p, t.presets[p.key]));
+const defaults = () => ({shared: sharedDefaults(), list: presets()});
 const str = x => (typeof x === 'string' ? x : '');
-const cleanShared = sh => ({...Object.fromEntries(M.SHARED_KEYS.map(k => [k, typeof sh[k] === 'string' ? sh[k] : inStr(M.SHARED[k])])),
+const cleanShared = sh => ({...Object.fromEntries(M.SHARED_KEYS.map(k => [k, typeof sh[k] === 'string' ? sh[k] : K.inStr(M.SHARED[k])])),
                             mode: sh.mode === 'gkv' || sh.mode === 'pkv' ? sh.mode : M.SHARED.mode});
 const cleanInst = it => {
   const v = it && it.v && typeof it.v === 'object' ? it.v : {};
@@ -443,223 +1266,29 @@ const cleanInst = it => {
 // Saved by version 1, which kept the state pension in a tax calculator of its own and the tax by hand on every card.
 // Its plan, state pension and cards carry over: a card's 9.1 % (the ETF's default) becomes the tax on gains, 40 % (the
 // Nürnbergers') the tax by the tariff, any other rate stays a rate of its own. Saved before 1.6, the calculator still
-// began on the statutory insurance with example premiums: those give way to the new defaults.
+// began on the statutory insurance with example premiums: those give way to the new defaults. It was Russian only.
 const fromV2 = d => {
   if (!d || !d.plan || !Array.isArray(d.list) || !d.list.length) return null;
-  const tax = d.tax && typeof d.tax === 'object' ? d.tax : {}, now = d.taxv === 2;
+  const ru = TEXT.ru.num, tax = d.tax && typeof d.tax === 'object' ? d.tax : {}, now = d.taxv === 2;
   const old = now ? {} : {premium: '600', basis: '450', care: '60'};
   const kept = Object.fromEntries(Object.entries(tax).filter(([k, x]) => k !== 'mode' && k !== 'extra' && x !== old[k]));
   return {shared: cleanShared({...d.plan, ...kept, mode: now ? tax.mode : M.SHARED.mode}),
           list: d.list.map(it => {
             const v = it && it.v && typeof it.v === 'object' ? it.v : {}, rate = str(v.tax);
-            const taxMode = rate === inStr(9.1) ? 'gain' : rate === inStr(40) ? 'income' : 'manual';
-            return cleanInst({name: it && it.name, v: {...v, taxMode, profit: inStr(49.5), tax: rate}});
+            const taxMode = rate === ru.inStr(9.1) ? 'gain' : rate === ru.inStr(40) ? 'income' : 'manual';
+            return cleanInst({name: it && it.name, v: {...v, taxMode, profit: ru.inStr(49.5), tax: rate}});
           })};
 };
 const load = () => {
   try {
-    const d = JSON.parse(localStorage.getItem(STORE));
-    if (d && d.shared && typeof d.shared === 'object' && Array.isArray(d.list) && d.list.length)
-      return {shared: cleanShared(d.shared), list: d.list.map(cleanInst)};
-    return fromV2(JSON.parse(localStorage.getItem(OLD_STORE)));
+    if (valid(saved)) return {shared: cleanShared(saved.shared), list: saved.list.map(cleanInst)};
+    return fromV2(read(OLD_STORE));
   } catch (e) { return null; }
 };
 const save = () => {
-  try { localStorage.setItem(STORE, JSON.stringify({shared: S.shared, list: S.list.map(it => ({name: it.name, v: it.v}))})); } catch (e) { /* no storage here */ }
+  try { localStorage.setItem(STORE, JSON.stringify({lang, shared: S.shared, list: S.list.map(it => ({name: it.name, v: it.v}))})); } catch (e) { /* no storage here */ }
 };
 let S = load() || defaults();
-
-// ---- The arithmetic written out ----
-const neg = x => (x > 0 ? '−' + eur0(x) : eur0(0));
-const row = (name, sub, cells, cls) => `<tr${cls ? ` class="${cls}"` : ''}><td>${name}${sub ? `<span class="sub">${sub}</span>` : ''}</td>`
-  + cells.map(c => `<td>${c}</td>`).join('') + '</tr>';
-const head = cols => '<table class="tt"><thead><tr><th scope="col"><span class="vh">Что считаем</span></th>'
-  + cols.map(c => `<th scope="col">${c}</th>`).join('') + '</tr></thead><tbody>';
-const zoneHow = x => {
-  const t = T.TARIFF, z = T.zone(x), raw = T.tariff(x), down = `${eur2(raw)}, до целого евро вниз — ${eur0(Math.floor(raw))}`;
-  if (z === 0) return `${eur0(x)}: не больше ${eur0(t.free)}, налога нет`;
-  if (z === 1) return `${eur0(x)}: первая зона прогрессии, y = (${fmt(x, 0)} − ${fmt(t.free, 0)}) ÷ 10${NB}000 = ${n4((x - t.free) / 10000)}, налог = (${n2(t.a1)} × y + ${fmt(t.b1, 0)}) × y = ${down}`;
-  if (z === 2) return `${eur0(x)}: вторая зона прогрессии, z = (${fmt(x, 0)} − ${fmt(t.end1, 0)}) ÷ 10${NB}000 = ${n4((x - t.end1) / 10000)}, налог = (${n2(t.a2)} × z + ${fmt(t.b2, 0)}) × z + ${n2(t.c2)} = ${down}`;
-  const [rate, off] = z === 3 ? [t.rate3, t.off3] : [t.rate4, t.off4];
-  return `${eur0(x)}: зона ${pcs(rate)}, налог = ${n2(rate)} × ${fmt(x, 0)} − ${n2(off)} = ${down}`;
-};
-const soliHow = est => (est <= T.SOLI.free
-  ? `Солидарного сбора нет: налог не больше ${eur0(T.SOLI.free)}.`
-  : `Налог больше ${eur0(T.SOLI.free)}, поэтому солидарный сбор — меньшее из ${pcs(T.SOLI.rate)} × ${eur0(est)} = ${eur2(T.SOLI.rate * est)} `
-    + `и ${pcs(T.SOLI.phase)} × (${fmt(est, 0)} − ${fmt(T.SOLI.free, 0)}) = ${eur2(T.SOLI.phase * (est - T.SOLI.free))}: ${eur2(T.soli(est))}.`);
-const scaleHtml = () => {
-  const t = T.TARIFF, s = T.SOLI, at = x => fmt(T.marginal(x) * 100, 0, 2), below = x => fmt(T.marginal(x - 1e-6) * 100, 0, 2);
-  const rows = [
-    [`до ${eur0(t.free)}`, 'налога нет', '0'],
-    [`${fmt(t.free + 1, 0)} – ${eur0(t.end1)}`, `(${n2(t.a1)} × y + ${fmt(t.b1, 0)}) × y, где y = (x − ${fmt(t.free, 0)}) ÷ 10${NB}000`, `${at(t.free)} → ${below(t.end1)}`],
-    [`${fmt(t.end1 + 1, 0)} – ${eur0(t.end2)}`, `(${n2(t.a2)} × z + ${fmt(t.b2, 0)}) × z + ${n2(t.c2)}, где z = (x − ${fmt(t.end1, 0)}) ÷ 10${NB}000`, `${at(t.end1)} → ${below(t.end2)}`],
-    [`${fmt(t.end2 + 1, 0)} – ${eur0(t.end3)}`, `${n2(t.rate3)} × x − ${n2(t.off3)}`, fmt(t.rate3 * 100, 0)],
-    [`от ${eur0(t.end3 + 1)}`, `${n2(t.rate4)} × x − ${n2(t.off4)}`, fmt(t.rate4 * 100, 0)],
-  ];
-  return '<p><b>Шкала 2026 года</b>, x — облагаемый доход в год:</p><table class="tt sc"><thead><tr><th scope="col">Доход</th>'
-    + '<th scope="col">Налог</th><th scope="col">Ставка на следующий евро, %</th></tr></thead><tbody>'
-    + rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('') + '</tbody></table>'
-    + `<p>Солидарный сбор берут, если налог больше ${eur0(s.free)}: ${pcs(s.phase)} от налога сверх этой суммы, но не больше ${pcs(s.rate)} всего налога. `
-    + `Поэтому примерно с ${eur0(Math.round(T.SOLI_START / 100) * 100)} облагаемого дохода ставка на следующий евро — ${pcs(t.rate3)} × ${fmt(1 + s.phase, 3)} = ${pc1(t.rate3 * (1 + s.phase))}, `
-    + `а примерно с ${eur0(Math.round(T.SOLI_FULL / 100) * 100)} — ${pcs(t.rate3)} × ${fmt(1 + s.rate, 3)} = ${pc1(t.rate3 * (1 + s.rate))}.</p>`;
-};
-const healthHow = (s, b) => {
-  if (s.mode !== 'pkv') return `<b>2.</b> Медстраховка и уход: ${pc(s.health)} × ${eur2(b.healthBase)} × 12 = ${eur2(b.healthYear)} в год`
-    + (b.healthBase < b.state ? ` — взносы берут не больше чем с ${eur2(T.HEALTH_CAP)} в месяц` : '')
-    + '. Эти взносы вычитаются из дохода целиком; с частной пенсии и с прибыли фонда их нет.';
-  const rest = `(${n2(s.premium)} − ${n2(s.basis)}) × 12` + (b.leftover > 0 ? ` − ${n2(b.leftover)}` : '');
-  return `<b>2.</b> Медстраховка и уход в ПКВ. Пенсионная касса доплачивает к взносу ${pcs(T.SUBSIDY)} гос. пенсии, но не больше половины взноса за медстраховку: `
-    + `меньшее из ${pcs(T.SUBSIDY)} × ${eur2(b.state)} = ${eur2(b.state * T.SUBSIDY)} и ${eur2(s.premium)} ÷ 2 = ${eur2(s.premium / 2)} — это ${eur2(b.subsidy)} в месяц. `
-    + 'Доплата не облагается налогом, поэтому вычет на неё меньше. '
-    + `Базовая часть и уход вычитаются целиком: (${n2(s.basis)} + ${n2(s.care)} − ${n2(b.subsidy)}) × 12 = `
-    + (b.leftover > 0 ? `меньше нуля, то есть 0${NB}€; остаток доплаты, ${eur2(b.leftover)} в год, уменьшает остальную часть взноса. ` : `${eur2(b.basicYear)} в год. `)
-    + `Остальная часть взноса, ${rest} = ${eur2(b.restYear)} в год, вычитается, только пока всё вместе не больше ${eur0(b.cap)} в год`
-    + (b.subsidy > 0 ? '' : ' — без доплаты потолок выше')
-    + (b.basicYear >= b.cap ? ': базовая часть и уход уже больше, поэтому она не добавляется.'
-      : b.basicYear + b.restYear > b.cap ? `: она добирает вычет до ${eur0(b.cap)}.` : ': она добавляется целиком.')
-    + ` Вычет — ${eur2(b.healthYear)} в год.`;
-};
-const sharedHow = (s, b) => [
-  `<b>1.</b> Гос. пенсия: ${yrs(s.work)} × ${fmt(s.points, 0, 4)} ${pts(s.points)} × ${eur2(s.rentenwert)} = ${eur2(b.state)} в месяц, ${eur2(b.stateYear)} в год.`,
-  healthHow(s, b) + ` Ещё по закону вычитаются ${eur0(T.ALLOWANCE)} расходов на получение пенсии и ${eur0(T.SPECIAL)} особых расходов.`,
-  `<b>3.</b> Облагаемый доход: ${n2(b.stateYear)} − ${n2(b.healthYear)} − ${fmt(T.ALLOWANCE, 0)} − ${fmt(T.SPECIAL, 0)} = ${eur2(b.aloneIncome)}`
-    + (b.aloneIncome < 0 ? ', но меньше нуля он не бывает' : '') + `; до целого евро вниз — ${eur0(b.alone.zve)}.`,
-  `<b>4.</b> Налог с ${zoneHow(b.alone.zve)}. ${soliHow(b.alone.est)}`
-    + (b.stateYear > 0 ? ` Всего ${eur2(b.alone.total)} в год: ${n2(b.alone.total)} ÷ ${n2(b.stateYear)} = ${pc2(b.aloneRate)} гос. пенсии.` : ''),
-  `Пенсия сверху ложится поверх: следующий евро облагаемого дохода облагается по ставке ${pc1(b.next)}. Шкала и солидарный сбор — внизу, в «Как считаем».`,
-].map(x => `<p>${x}</p>`).join('');
-// The capital's two formulas, in MathML: the browser sets the Σ with its limits, the powers and the fraction.
-const mrow = (...x) => `<mrow>${x.join('')}</mrow>`, mi = x => `<mi>${x}</mi>`, mn = x => `<mn>${x}</mn>`, mo = x => `<mo>${x}</mo>`;
-const mpow = (base, exp) => `<msup>${base}${exp}</msup>`, ONE_I = mrow(mo('('), mn(1), mo('+'), mi('i'), mo(')'));
-const SUM = `<munderover>${mo('∑')}${mrow(mi('k'), mo('='), mn(0))}${mrow(mi('N'), mo('−'), mn(1))}</munderover>${mpow(ONE_I, mi('k'))}`;
-const formula = (...x) => `<div class="fm"><math displaystyle="true">${x.join('')}</math></div>`;
-const CAPITAL_FM = formula('<mtext>капитал</mtext>', mo('='), '<mtext>взнос</mtext>', '<mo lspace="0.3em" rspace="0.3em">×</mo>', SUM);   // a word needs more room than a letter
-const SERIES_FM = formula(SUM, mo('='), `<mfrac>${mrow(mpow(ONE_I, mi('N')), mo('−'), mn(1))}${mi('i')}</mfrac>`);
-// Each numbered step of an instrument's «Как посчитано» takes the next number from `st`.
-const growthHow = (s, inst, r, st) => {
-  const p = [], out = () => p.map(x => x.startsWith('<div') || x.startsWith('<ul') ? x : `<p>${x}</p>`).join('');   // formulas and lists stand alone
-  const g1 = r.growth < 0 ? `(1 − ${pcg(-r.growth)})` : `(1 + ${pcg(r.growth)})`;   // 1 + g, a loss with a real minus
-  const i = '<i>i</i>', k = '<i>k</i>', N = '<i>N</i>', up = x => `<sup>${x}</sup>`;
-  const q = `(1${NB}+${NB}${i})`;                                                  // a line breaks between the terms, not inside one
-  p.push(inst.refund > 0
-    ? `${st()} ${eur2(inst.own)} ÷ (1 − ${pc(inst.refund)}) = ${eur2(r.paid)} в месяц идёт в контракт: разницу покрывает возврат налога.`
-    : `${st()} В контракт идут свои ${eur2(inst.own)} в месяц.`);
-  p.push(inst.fee > 0
-    ? `Комиссия со взноса: ${n2(r.paid)} × (1 − ${pc(inst.fee)}) = ${eur2(r.invested)} в месяц остаётся в капитале.`
-    : 'Комиссии со взноса нет: в капитал идёт всё.');
-  const minus = inst.yearlyFee !== 0 ? ' − ' + pc(inst.yearlyFee) : '';
-  p.push(`${st()} Рост капитала за год: ${pc(s.market)}${minus ? minus + ' = ' + pcg(r.growth) : ''}. `
-    + `За месяц: ${i} = ${g1}${up('1/12')} − 1 = ${pc4(r.monthly)} — двенадцать таких месяцев подряд дают ровно ${pcg(r.growth)} за год.`);
-  const n = r.payYears, months = 12 * n, last = months - 1;
-  if (n === 0) { p.push(`${st()} Взносов нет, капитал 0${NB}€.`); return out(); }
-  // What the capital is: every contribution with the growth of the months it has lain, summed.
-  const count = `${months}${NB}${plural(months, 'взнос', 'взноса', 'взносов')}`, gained = r.perEuro - months;
-  p.push(`${st()} Капитал к концу взносов — это все взносы вместе с ростом: каждый растёт с того месяца, когда пришёл, до последнего взноса.`);
-  p.push(CAPITAL_FM);
-  p.push('<ul class="lg">'
-    + `<li>взнос — сколько в месяц попадает в капитал: ${eur2(r.invested)};</li>`
-    + `<li>${N}${NB}=${NB}${months} — число взносов, ${yrs(n)} по 12;</li>`
-    + `<li>${k} — сколько месяцев взнос пролежал в капитале: последний — 0, первый — ${last};</li>`
-    + `<li>${q}${up(k)} — во что за ${k} месяцев превращается 1${NB}€; ${i}${NB}=${NB}${pc4(r.monthly)} — рост за месяц.</li></ul>`);
-  // How the sum is found: it is a geometric series, and the series has a formula.
-  if (r.monthly === 0) p.push(`${st()} Рост нулевой: каждое слагаемое ${q}${up(k)} равно 1, и ${count} по 1${NB}€ — это просто ${eur2(r.perEuro)}.`);
-  else {
-    const iNum = r.monthly < 0 ? `(${pc4(r.monthly)})` : pc4(r.monthly);
-    p.push(`${st()} Сумма — во что превращаются ${count} по 1${NB}€. Это геометрическая прогрессия, её считают по готовой формуле:`);
-    p.push(SERIES_FM);
-    p.push(`${q}${up(N)} — рост за ${months}${NB}${plural(months, 'месяц', 'месяца', 'месяцев')}, то есть за ${yrs(n)}: ${g1}${up(n)} = ${n4(r.grown)}. `
-      + `Сумма — (${n4(r.grown)} − 1) ÷ ${iNum} = ${eur2(r.perEuro)}`
-      + (gained >= 0 ? `: ${eur0(months)} самих взносов и ${eur2(gained)} роста.` : `, меньше самих взносов (${eur0(months)}): рост отрицательный.`));
-  }
-  p.push(`${st()} Капитал: ${n2(r.invested)} × ${n2(r.perEuro)} = ${eur0(r.atStop)}.`
-    + (r.wait > 0 ? ` Ещё ${yrs(r.wait)} без взносов: × ${g1}${up(r.wait)} = × ${n4(r.later)}, капитал ${eur0(r.capital)}.` : ''));
-  // Where the capital comes from: own money, the refund, the fee on contributions, the growth.
-  const contract = r.paid * months, invested = r.invested * months, growth = r.capital - invested;
-  p.push(`${st()} Откуда капитал: `
-    + (inst.refund > 0 ? `в контракт пришло ${n2(r.paid)} × ${months} = ${eur0(contract)} — свои ${eur0(r.ownTotal)} и возврат налога ${eur0(contract - r.ownTotal)}. `
-      : `своих денег ${n2(inst.own)} × ${months} = ${eur0(r.ownTotal)}. `)
-    + (inst.fee > 0 ? `Комиссия со взноса забрала ${eur0(contract - invested)}, в капитал попало ${eur0(invested)}. ` : '')
-    + (Math.abs(growth) < 0.5 ? 'Роста нет: капитал — ровно то, что в него попало.'
-      : growth > 0 ? `Остальные ${eur0(growth)} капитала — рост.` : `Рост отрицательный: капитал на ${eur0(-growth)} меньше, чем в него попало.`));
-  return out();
-};
-const figure = caption => '<figure class="tfig"><ul class="tleg"></ul><svg class="tsvg" tabindex="0" role="img" aria-label="График ставки налога"></svg>'
-  + `<div class="ttip" hidden></div><figcaption>${caption} Шкала по горизонтали у всех инструментов одна. `
-  + 'Наведите на график, чтобы увидеть ставку и налог в любой точке.</figcaption></figure>';
-const INCOME_FIG = figure('Линия — ставка налога на каждый следующий евро облагаемого дохода, площадь под ней — сам налог. '
-  + 'Эта пенсия ложится поверх гос. пенсии, на верхние ставки; пунктир — её средняя ставка.');
-const GAIN_FIG = figure('Линия — ставка налога на каждый следующий евро облагаемого дохода. Облагаемая часть прибыли ложится поверх гос. пенсии: '
-  + `по шкале налог на неё — площадь под линией, по ставке ${pcs(T.GAIN.rate)} — площадь под точечной линией. По шкале меньше, его и берут.`);
-const incomeHow = (s, b, r, st) => {
-  const a = b.alone, c = r.both, fixed = T.ALLOWANCE + T.SPECIAL;
-  if (!(r.yearly > 0)) return `<h3>Налог: по шкале вместе с гос. пенсией</h3><p>${st()} Пенсии нет — нет и налога на неё.</p>`;
-  const table = head(['Только гос. пенсия', 'С этой пенсией'])
-    + row('Гос. пенсия', `${eur0(b.state)} × 12`, [eur0(b.stateYear), eur0(b.stateYear)])
-    + row('Эта пенсия', `${eur0(r.gross)} × 12`, ['—', eur0(r.yearly)])
-    + row('Медстраховка и уход', s.mode === 'pkv' ? `ПКВ, за вычетом доплаты ${eur0(b.subsidy)} в месяц` : `${pc(s.health)} гос. пенсии`,
-      [neg(b.healthYear), neg(b.healthYear)])
-    + row('Вычеты по закону', `${eur0(T.ALLOWANCE)} + ${eur0(T.SPECIAL)}`, [neg(fixed), neg(fixed)])
-    + row('Облагаемый доход', '', [eur0(a.zve), eur0(c.zve)], 'tot')
-    + row('Подоходный налог', 'по шкале 2026 года', [eur0(a.est), eur0(c.est)])
-    + row('Солидарный сбор', `если налог больше ${eur0(T.SOLI.free)}`, [eur0(a.soli), eur0(c.soli)])
-    + row('Налог за год', '', [eur0(a.total), eur0(c.total)], 'tot')
-    + '</tbody></table>';
-  return '<h3>Налог: по шкале вместе с гос. пенсией</h3>'
-    + `<p>${st()} Эта пенсия облагается вместе с гос. пенсией по шкале. Налог на неё — разница: налог с обеими пенсиями минус налог с одной гос. пенсией. `
-    + 'Гос. пенсия, медстраховка и вычеты — общие для всех инструментов, как они посчитаны — в «Общем для всех инструментов».</p>'
-    + `<div class="tx"><div>${table}<p class="tdiff">Налог на эту пенсию — разница: ${eur0(c.total)} − ${eur0(a.total)} = <b>${eur0(r.taxYear)}</b> в год, `
-    + `${eur0(r.taxYear)} ÷ ${eur0(r.yearly)} = <b>${pc1(r.rate)}</b>.</p></div>${INCOME_FIG}</div>`
-    + `<p>Только с гос. пенсией — налог с ${zoneHow(a.zve)}. ${soliHow(a.est)}</p>`
-    + `<p>С этой пенсией облагаемый доход ${n2(b.aloneIncome)} + ${n2(r.yearly)} = ${eur2(r.bothIncome)}, то есть ${eur0(c.zve)}. Налог с ${zoneHow(c.zve)}. ${soliHow(c.est)}</p>`
-    + `<p>${st()} Налог на эту пенсию: ${n2(c.total)} − ${n2(a.total)} = ${eur2(r.taxYear)} в год; ${n2(r.taxYear)} ÷ ${n2(r.yearly)} = ${pc2(r.rate)}. В месяц ${eur2(r.tax)}.</p>`;
-};
-const gainHow = (b, inst, r, st) => {
-  const G = T.GAIN, free = r.partial - r.taxable;
-  if (!(r.yearly > 0)) return `<h3>Налог: с прибыли</h3><p>${st()} Изъятия нет — нет и налога.</p>`;
-  const table = head(['В год'])
-    + row('Изъятие', `${eur0(r.gross)} × 12`, [eur0(r.yearly)])
-    + row('Вложенные деньги', 'налога нет', [neg(r.yearly - r.gain)])
-    + row('Прибыль', `${pc(inst.profit)} изъятия`, [eur0(r.gain)], 'tot')
-    + row('Без налога у фонда акций', `${pcs(G.exempt)} прибыли`, [neg(r.exempt)])
-    + row('Без налога каждый год', `до ${eur0(G.allowance)} прибыли`, [neg(free)])
-    + row('Облагается', '', [eur0(r.taxable)], 'tot')
-    + row(`Налог ${pcs(G.rate)}`, `25${NB}% и солидарный сбор`, [eur0(r.flat)], r.byTariff ? '' : 'tot')
-    + (r.byTariff ? row('Налог по шкале', 'меньше — его и платим', [eur0(r.tariffTax)], 'tot') : '')
-    + '</tbody></table>';
-  // The flat rate is a fund's rule. The tariff, its numbers and its chart appear only where the tax office takes it
-  // because it comes out lower (§32d Abs. 6 EStG); otherwise the flat arithmetic is all there is.
-  const note = !(r.taxable > 0) ? 'Облагаемой прибыли не остаётся — нет и налога.'
-    : r.byTariff ? 'Но по шкале вместе с гос. пенсией налог меньше, а налоговая берёт меньшее. '
-      + `Облагаемый доход ${n2(b.aloneIncome)} + ${n2(r.taxable)} = ${eur2(r.bothIncome)}, то есть ${eur0(r.both.zve)}, налог с него ${eur0(r.both.total)}; `
-      + `на прибыль из них ${eur0(r.both.total)} − ${eur0(b.alone.total)} = ${eur0(r.tariffTax)} вместо ${eur0(r.flat)} по ставке — платим по шкале.`
-    : '';
-  return '<h3>Налог: с прибыли</h3>'
-    + `<p>${st()} Из изъятия ${eur2(r.yearly)} в год прибыль — ${pc(inst.profit)}: ${eur2(r.gain)}. Остальное — вложенные деньги, с них налога нет. `
-    + `У фонда акций ${pcs(G.exempt)} прибыли без налога: облагается ${n2(r.gain)} × ${pcs(1 - G.exempt)} = ${eur2(r.partial)}. `
-    + `Ещё до ${eur0(G.allowance)} прибыли в год не облагаются: остаётся ${eur2(r.taxable)}. `
-    + `Налог — 25${NB}% и солидарный сбор 5,5${NB}% от них, всего ${pcs(G.rate)}: ${n2(r.taxable)} × ${pcs(G.rate)} = ${eur2(r.flat)} в год.</p>`
-    + `<div class="tx"><div>${table}${note ? `<p class="tdiff">${note}</p>` : ''}</div>${r.byTariff ? GAIN_FIG : ''}</div>`
-    + `<p>${st()} Налог: ${eur2(r.taxYear)} в год; ${n2(r.taxYear)} ÷ ${n2(r.yearly)} = ${pc2(r.rate)}. В месяц ${eur2(r.tax)}.</p>`;
-};
-const manualHow = (inst, r, st) => '<h3>Налог: своя ставка</h3>'
-  + `<p>${st()} Налог — заданные ${pc(inst.tax)} пенсии до налога: ${n2(r.gross)} × ${pc(inst.tax)} = ${eur2(r.tax)} в месяц.</p>`;
-const instHow = (s, b, inst, r) => {
-  let k = 0;
-  const st = () => `<b>${++k}.</b>`;   // the steps are numbered in the order they are written
-  return '<h3>Капитал</h3>' + growthHow(s, inst, r, st)
-  + `<h3>Пенсия до налога</h3><p>${st()} ${eur0(r.capital)} × ${pc(inst.withdrawal)} ÷ 12 = ${eur2(r.gross)} в месяц, ${eur2(r.yearly)} в год.</p>`
-  + (inst.taxMode === 'income' ? incomeHow(s, b, r, st) : inst.taxMode === 'gain' ? gainHow(b, inst, r, st) : manualHow(inst, r, st))
-  + `<h3>На руки</h3><p>${n2(r.gross)} − ${n2(r.tax)} = <b>${eur2(r.net)}</b> в месяц.</p>`
-  + '<p class="n">Промежуточные числа показаны округлёнными, итог считается без округлений.</p>';
-};
-const rateOf = (inst, r) => (inst.taxMode === 'manual' ? pc(inst.tax) : pc1(r.rate));
-const modeNote = (inst, r) => (!(r.yearly > 0) ? 'выплаты нет — нет и налога'
-  : inst.taxMode === 'income' ? `налог ${rateOf(inst, r)} — по шкале вместе с гос. пенсией`
-  : inst.taxMode === 'gain' ? `налог ${rateOf(inst, r)} — с прибыли` + (r.byTariff ? ', по шкале: так меньше' : '')
-  : `налог ${rateOf(inst, r)} — своя ставка`);
-const sumHtml = (inst, r) => `<p class="sk">Пенсия чистыми</p><p class="sv">${eur0(r.net)} <small>в месяц</small></p>`
-  + `<p class="ss">до налога ${eur0(r.gross)} − налог ${eur0(r.tax)}<br>${modeNote(inst, r)}<br>`
-  + `в капитал ${eur2(r.invested)} в месяц, к началу выплат ${eur0(r.capital)}</p>`;
 
 // ---- The chart: the rate on the next euro over the taxable income; the areas under it are the taxes ----
 const niceCeil = v => {
@@ -678,8 +1307,9 @@ const hideTip = fig => {
   for (const el of fig.querySelectorAll('.xh, .dot')) el.setAttribute('visibility', 'hidden');
 };
 const drawChart = (fig, d) => {
-  if (!fig.clientWidth) return;                 // not laid out: its «Как посчитано» is closed
+  if (!fig.clientWidth) return;                 // not laid out: its «How it's calculated» is closed
   const svg = fig.querySelector('.tsvg'), a = d.a, z = d.b, has = z > a, gain = d.kind === 'gain';   // a fund's chart: the tariff was lower
+  const C = E.chart;
   hideTip(fig);
   const W = Math.max(280, Math.round(fig.clientWidth)), H = W < 560 ? 240 : 300;
   const m = {l: 42, r: 12, t: 12, b: 44}, pw = W - m.l - m.r, ph = H - m.t - m.b;
@@ -691,14 +1321,14 @@ const drawChart = (fig, d) => {
   let s = '';
   for (let k = 0; k <= 5; k++) {
     const y = f1(Y(k / 10));
-    s += `<line class="gl" x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}"/><text x="${m.l - 6}" y="${y}" dy="0.32em" text-anchor="end">${k * 10}${NB}%</text>`;
+    s += `<line class="gl" x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}"/><text x="${m.l - 6}" y="${y}" dy="0.32em" text-anchor="end">${C.y(k * 10)}</text>`;
   }
   const step = niceStep(x1, Math.max(2, Math.floor(pw / 80)));
   for (let k = 0; k * step <= x1 * (1 + 1e-9); k++) {
     const anchor = k === 0 ? 'start' : (k + 1) * step > x1 * (1 + 1e-9) ? 'end' : 'middle';
-    s += `<text x="${f1(X(k * step))}" y="${H - m.b + 18}" text-anchor="${anchor}">${fmt(k * step, 0)}</text>`;
+    s += `<text x="${f1(X(k * step))}" y="${H - m.b + 18}" text-anchor="${anchor}">${C.x(k * step)}</text>`;
   }
-  s += `<text x="${W - m.r}" y="${H - 6}" text-anchor="end">облагаемый доход в год, €</text>`;
+  s += `<text x="${W - m.r}" y="${H - 6}" text-anchor="end">${C.axis}</text>`;
   const level = (cls, v) => `<line class="${cls}" x1="${f1(X(a))}" x2="${f1(X(z))}" y1="${f1(Y(v))}" y2="${f1(Y(v))}"/>`;
   if (a > 0) s += `<path class="ba" d="${area(0, a)}"/>`;
   if (has) s += `<path class="bb" d="${area(a, z)}"/>`;
@@ -717,17 +1347,17 @@ const drawChart = (fig, d) => {
     s += `<text class="lb" x="${f1(x)}" y="${f1(y)}" text-anchor="${anchor}">${text}</text>`;
   };
   if (has) {
-    const text = `в среднем ${pc1(d.rate)}`, x = X(a) + 6;
+    const text = C.average(d.rate), x = X(a) + 6;
     if (x + width(text) <= X(z) && T.marginal(invX(x + width(text))) <= d.rate) label(x, Y(d.rate) - 7, text, 'start');
   }
   const band = (u, v, text) => {
     const from = Math.max(u, T.TARIFF.free);
     if (X(v) - X(from) >= width(text) + 12) label((X(from) + X(v)) / 2, Y(0) - 8, text, 'middle');
   };
-  if (a > 0) band(0, a, 'гос. пенсия');
-  if (has) band(a, z, gain ? 'прибыль' : 'эта пенсия');
+  if (a > 0) band(0, a, C.bands.state);
+  if (has) band(a, z, gain ? C.bands.gain : C.bands.pension);
   if (T.SOLI_START < x1) {
-    const u = T.SOLI_START, v = Math.min(T.SOLI_FULL, x1), text = 'солидарный сбор';
+    const u = T.SOLI_START, v = Math.min(T.SOLI_FULL, x1), text = C.bands.soli;
     if (X(v) - X(u) >= width(text) + 8) label((X(u) + X(v)) / 2, Y(T.marginal((u + v) / 2)) - 7, text, 'middle');
   }
   s += `<line class="xh" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" visibility="hidden"/>`
@@ -737,32 +1367,21 @@ const drawChart = (fig, d) => {
   svg.innerHTML = s;
   const was = charts.get(fig);
   charts.set(fig, {geo: {W, H, m, pw, x1, X, Y, a, b: z, gain}, focusV: was ? was.focusV : z});
-  const leg = ['<li><span class="lk"></span>ставка на следующий евро</li>'];
-  if (a > 0) leg.push(`<li><span class="sw a"></span>налог с гос. пенсии: ${eur0(d.aloneTotal)}</li>`);
-  if (has && !gain) leg.push(`<li><span class="sw b"></span>налог с этой пенсии: ${eur0(d.taxYear)}</li>`,
-    `<li><span class="lk av"></span>в среднем на неё: ${pc1(d.rate)}</li>`);
-  if (has && gain) leg.push(`<li><span class="sw b"></span>налог с прибыли по шкале: ${eur0(d.tariffTax)}</li>`,
-    `<li><span class="lk av"></span>в среднем: ${pc1(d.rate)}</li>`, `<li><span class="lk fx"></span>по ставке ${pcs(d.flat)} было бы ${eur0(d.flatTax)}</li>`);
-  fig.querySelector('.tleg').innerHTML = leg.join('');
-  svg.setAttribute('aria-label', !has ? `График ставки налога на следующий евро. Облагаемый доход ${eur0(a)}.`
-    : gain ? `График ставки налога на следующий евро. Гос. пенсия даёт облагаемый доход до ${eur0(a)}, облагаемая прибыль — от ${eur0(a)} до ${eur0(z)}. `
-      + `По шкале налог на неё ${eur0(d.tariffTax)} — меньше, чем ${eur0(d.flatTax)} по ставке ${pcs(d.flat)}, его и берут.`
-    : `График ставки налога на следующий евро. Гос. пенсия даёт облагаемый доход до ${eur0(a)}, эта пенсия — от ${eur0(a)} до ${eur0(z)}, в среднем на неё ${pc1(d.rate)} налога.`);
+  fig.querySelector('.tleg').innerHTML = C.legend(d, has, gain);
+  svg.setAttribute('aria-label', C.aria(d, has, gain));
 };
 const showAt = (fig, v) => {
   const st = charts.get(fig);
   if (!st) return;
   const g = st.geo, svg = fig.querySelector('.tsvg'), tip = fig.querySelector('.ttip');
   v = Math.min(Math.max(0, v), g.x1);
-  const x = g.X(v), rate = T.marginal(v), tax = T.year(v);
+  const x = g.X(v), rate = T.marginal(v);
   for (const [sel, attrs] of [['.xh', {x1: x, x2: x}], ['.dot', {cx: x, cy: g.Y(rate)}]]) {
     const el = svg.querySelector(sel);
     for (const [k, val] of Object.entries(attrs)) el.setAttribute(k, val.toFixed(1));
     el.setAttribute('visibility', 'visible');
   }
-  const part = v < g.a ? ', здесь — гос. пенсия' : v < g.b ? (g.gain ? ', здесь — облагаемая прибыль' : ', здесь — эта пенсия') : '';
-  tip.innerHTML = `<b>${pc1(rate)}</b> налога со следующего евро<br>при облагаемом доходе ${eur0(v)} в год${part}`
-    + `<br>налог с ${eur0(v)}: ${eur0(tax.total)}${v > 0 ? `, в среднем ${pc1(tax.total / v)}` : ''}`;
+  tip.innerHTML = E.chart.tip(v, v < g.a ? 'state' : v < g.b ? (g.gain ? 'gain' : 'pension') : '');
   tip.hidden = false;
   const box = svg.getBoundingClientRect(), frame = fig.getBoundingClientRect();   // an svg has no offsetTop
   const scale = box.width / g.W || 1, px = box.left - frame.left + x * scale, tw = tip.offsetWidth;
@@ -777,49 +1396,32 @@ const drawOpen = () => {
 };
 
 // ---- Rendering ----
+const applyStatic = () => {           // the words that stay put: headings, labels, the method, the defaults
+  document.documentElement.lang = lang;
+  document.title = t.title;
+  for (const el of document.querySelectorAll('[data-t]')) el.innerHTML = t[el.dataset.t];
+  const group = $('.langs');
+  group.setAttribute('aria-label', t.langs);
+  for (const btn of group.querySelectorAll('button')) btn.setAttribute('aria-pressed', String(btn.dataset.lang === lang));
+  $('#scale').innerHTML = E.scaleHtml();
+};
 const renderShared = () => {
   for (const k of M.SHARED_KEYS) $('#s-' + k).value = S.shared[k];
   for (const el of MODES) el.checked = el.value === S.shared.mode;
   $('#s-gkv').hidden = S.shared.mode === 'pkv';
   $('#s-pkv').hidden = S.shared.mode !== 'pkv';
 };
-const fieldHtml = (it, k, label, mode) => {
-  const id = `f${it.id}-${k}`, only = mode ? ` data-mode="${mode}"${it.v.taxMode === mode ? '' : ' hidden'}` : '';
-  return `<div class="fl"${only}><label for="${id}">${label}</label>`
-    + `<input id="${id}" class="num" data-k="${k}" inputmode="decimal" autocomplete="off" value="${esc(it.v[k])}"></div>`;
-};
-const instHtml = it => {
-  const sel = `f${it.id}-taxMode`;
-  const opts = M.TAX_MODES.map(m => `<option value="${m}"${it.v.taxMode === m ? ' selected' : ''}>${MODE_NAMES[m]}</option>`).join('');
-  return `<article class="inst" data-id="${it.id}"><div class="ihead">`
-    + `<input class="nm" type="text" data-k="name" aria-label="Название инструмента" placeholder="Название" autocomplete="off" value="${esc(it.name)}">`
-    + `<div class="cb"><button type="button" data-act="copy">Копия</button><button type="button" data-act="del"${S.list.length < 2 ? ' disabled' : ''}>Убрать</button></div></div>`
-    + `<div class="ibody"><div class="ifields">${FIELDS.map(([k, label]) => fieldHtml(it, k, label)).join('')}`
-    + `<div class="fl sel"><label for="${sel}">Налог с выплаты</label><select id="${sel}" data-k="taxMode">${opts}</select></div>`
-    + MODE_FIELDS.map(([mode, k, label]) => fieldHtml(it, k, label, mode)).join('')
-    + '</div><div class="isum"></div></div>'
-    + `<details class="calc"${openCalc.has(it.id) ? ' open' : ''}><summary>Как посчитано</summary><div class="hw"></div></details></article>`;
-};
-const pensionHint = mode => `Проверьте числа гос. пенсии и медстраховки, отмеченные красным: годы — целые от 0 до ${M.LIMITS.work[1]}, `
-  + `баллы — от 0 до ${fmt(M.LIMITS.points[1], 0)}, стоимость балла — до ${eur0(M.LIMITS.rentenwert[1])}, `
-  + (mode === 'pkv' ? `взнос за медстраховку — до ${eur0(M.LIMITS.premium[1])}, базовая часть — не больше него, уход — до ${eur0(M.LIMITS.care[1])} в месяц.`
-    : `медстраховка — до ${pc(M.LIMITS.health[1])}.`);
 const update = () => {
   const s = {mode: S.shared.mode}, used = M.SHARED_USES[s.mode];
   for (const k of M.SHARED_KEYS) s[k] = used.includes(k) ? value(k, S.shared[k]) : NaN;
   const wrong = k => used.includes(k) && (!Number.isFinite(s[k]) || (k === 'basis' && s.basis > s.premium));
   for (const k of M.SHARED_KEYS) $('#s-' + k).classList.toggle('bad', wrong(k));
   const planOk = !M.PLAN_KEYS.some(wrong), ok = !M.SHARED_KEYS.some(wrong);
-  $('#ch').textContent = !planOk ? `Проверьте: годы — целые от 0 до 80, рост рынка — от −50 до 50${NB}%.`
-    : s.start < s.years ? `Изымать начинаем раньше, чем кончаются взносы: считаем взносы только ${yrs(s.start)}.`
-    : s.start > s.years ? `Между последним взносом и началом изъятия ${yrs(s.start - s.years)}: капитал растёт без взносов.` : '';
+  $('#ch').textContent = E.planNote(s, planOk);
   const b = ok ? T.base(s) : null;
-  $('#sstate').innerHTML = b ? `Гос. пенсия: <b>${eur0(b.state)}</b> в месяц` : '';
-  $('#sres').innerHTML = !b ? (planOk ? pensionHint(s.mode) : 'Проверьте общие числа, отмеченные красным.')
-    : b.stateYear > 0 ? `Гос. пенсия одна облагается в среднем на <b>${pc1(b.aloneRate)}</b>: ${eur0(b.alone.total / 12)} в месяц. `
-      + `Пенсия сверху ложится поверх неё: следующий евро облагается по ставке ${pc1(b.next)}.`
-    : `Гос. пенсии нет. Без налога остаются первые ${eur0(T.TARIFF.free)} облагаемого дохода в год.`;
-  $('#shw').innerHTML = b ? sharedHow(s, b) : '';
+  $('#sstate').innerHTML = E.stateLine(b);
+  $('#sres').innerHTML = E.sharedResult(s, b, planOk);
+  $('#shw').innerHTML = b ? E.sharedHow(s, b) : '';
   const rows = S.list.map(it => {
     const art = listEl.querySelector(`.inst[data-id="${it.id}"]`), need = M.USES[it.v.taxMode], inst = {taxMode: it.v.taxMode};
     let good = true;
@@ -830,9 +1432,8 @@ const update = () => {
       if (bad) good = false;
     }
     const r = good && b ? M.compute(s, inst) : null;
-    art.querySelector('.isum').innerHTML = r ? sumHtml(inst, r)
-      : `<p class="ss">${good ? 'Проверьте общие числа наверху: без них не посчитать.' : 'Проверьте числа, отмеченные красным.'}</p>`;
-    art.querySelector('.hw').innerHTML = r ? instHow(s, b, inst, r) : '';
+    art.querySelector('.isum').innerHTML = r ? E.sumHtml(inst, r) : E.instNote(good);
+    art.querySelector('.hw').innerHTML = r ? E.instHow(s, b, inst, r) : '';
     return {it, inst, r};
   });
   // Every chart on the same scale, so that the instruments can be compared by eye.
@@ -845,37 +1446,71 @@ const update = () => {
        aloneTotal: b.alone.total, tariffTax: r.tariffTax, flatTax: r.flat, x1});
   drawOpen();
   const max = Math.max(0, ...rows.map(x => (x.r ? x.r.net : 0)));
-  $('#bars').innerHTML = rows.map(({it, inst, r}) => {
-    const name = `<div class="bn"><button type="button" class="lnk" data-go="${it.id}">${esc(it.name || 'Без названия')}</button></div>`;
-    if (!r) return `${name}<div class="bt"></div><div class="bv">—</div><div class="bs">проверьте числа</div>`;
-    const w = max > 0 ? Math.max(0, r.net) / max * 100 : 0;
-    return `${name}<div class="bt" aria-hidden="true"><i style="width:${w.toFixed(2)}%"></i></div><div class="bv">${eur0(r.net)}</div>`
-      + `<div class="bs">до налога ${eur0(r.gross)} − налог ${eur0(r.tax)}${r.yearly > 0 ? ` (${rateOf(inst, r)})` : ''} · капитал ${eur0(r.capital)}</div>`;
-  }).join('');
+  $('#bars').innerHTML = rows.map(({it, inst, r}) => E.barHtml(it, inst, r, max)).join('');
   save();
 };
-const renderList = () => { listEl.innerHTML = S.list.map(instHtml).join(''); update(); };
-const focusName = id => { const el = listEl.querySelector(`.inst[data-id="${id}"] .nm`); if (el) { el.focus(); el.select(); } };
-const status = text => {
-  const el = $('#status');
-  if (!text) { el.innerHTML = ''; undo = null; return; }
-  el.innerHTML = `<span>${esc(text)}</span><button type="button" id="undo">Вернуть как было</button>`;
-  $('#undo').addEventListener('click', () => { if (undo) { S.list = undo; undo = null; renderList(); } status(''); });
+const renderList = () => {
+  listEl.innerHTML = S.list.map(it => E.instHtml(it, openCalc.has(it.id), S.list.length > 1)).join('');
+  update();
 };
-const sharedStatus = text => {
+const focusName = id => { const el = listEl.querySelector(`.inst[data-id="${id}"] .nm`); if (el) { el.focus(); el.select(); } };
+const listStatus = msg => {           // {kind: 'removed', name} or {kind: 'reset'}; nothing clears it and its undo
+  const el = $('#status');
+  listMsg = msg;
+  if (!msg) { el.innerHTML = ''; undo = null; return; }
+  const text = msg.kind === 'removed' ? t.removed(msg.name || t.noName) : t.listReset;
+  el.innerHTML = `<span>${E.esc(text)}</span><button type="button" id="undo">${t.undo}</button>`;
+  $('#undo').addEventListener('click', () => { if (undo) { S.list = undo; undo = null; renderList(); } listStatus(null); });
+};
+const sharedStatus = msg => {         // {kind: 'reset'}; nothing clears it and its undo
   const el = $('#sstatus');
-  if (!text) { el.innerHTML = ''; sharedUndo = null; return; }
-  el.innerHTML = `<span>${esc(text)}</span><button type="button" id="sundo">Вернуть как было</button>`;
-  $('#sundo').addEventListener('click', () => { if (sharedUndo) { S.shared = sharedUndo; sharedUndo = null; renderShared(); update(); } sharedStatus(''); });
+  sharedMsg = msg;
+  if (!msg) { el.innerHTML = ''; sharedUndo = null; return; }
+  el.innerHTML = `<span>${E.esc(t.sharedReset)}</span><button type="button" id="sundo">${t.undo}</button>`;
+  $('#sundo').addEventListener('click', () => { if (sharedUndo) { S.shared = sharedUndo; sharedUndo = null; renderShared(); update(); } sharedStatus(null); });
 };
 const remember = () => { undo = JSON.parse(JSON.stringify(S.list)); };
 
+// ---- Another language ----
+// Every number typed is rewritten the new language's way, a number that does not read stays as typed. A name the
+// page gave (a preset, a new instrument, a copy of one) takes the new language's words; a name of one's own stays.
+const switchLang = code => {
+  if (code === lang || !LANGS.includes(code)) return;
+  const from = t, fromK = K;
+  setLang(code);
+  const num = x => { const v = fromK.parse(x); return Number.isFinite(v) ? K.inStr(v) : x; };
+  const nameIn = name => {
+    const p = M.PRESETS.find(q => from.presets[q.key] === name);
+    if (p) return t.presets[p.key];
+    if (name.length > from.copySuffix.length && name.endsWith(from.copySuffix)) return nameIn(name.slice(0, -from.copySuffix.length)) + t.copySuffix;
+    const n = /\d+$/.exec(name);
+    return n && from.newName(Number(n[0])) === name ? t.newName(Number(n[0])) : name;
+  };
+  const shared = sh => { if (sh) for (const k of M.SHARED_KEYS) if (typeof sh[k] === 'string') sh[k] = num(sh[k]); };
+  const list = l => {
+    if (l) for (const it of l) {
+      it.name = nameIn(it.name);
+      for (const k of M.KEYS) if (typeof it.v[k] === 'string') it.v[k] = num(it.v[k]);
+    }
+  };
+  shared(S.shared);
+  shared(sharedUndo);
+  list(S.list);
+  list(undo);
+  if (listMsg && listMsg.kind === 'removed') listMsg.name = nameIn(listMsg.name);
+  applyStatic();
+  renderShared();
+  renderList();
+  listStatus(listMsg);
+  sharedStatus(sharedMsg);
+};
+
 // ---- Events ----
 const onField = e => {
-  const t = e.target, art = t.closest('.inst'), it = art && S.list.find(x => x.id === Number(art.dataset.id));
-  if (!it || !t.dataset.k) return;
-  if (t.dataset.k === 'name') it.name = t.value; else it.v[t.dataset.k] = t.value;
-  if (t.dataset.k === 'taxMode') for (const el of art.querySelectorAll('[data-mode]')) el.hidden = el.dataset.mode !== t.value;
+  const el = e.target, art = el.closest('.inst'), it = art && S.list.find(x => x.id === Number(art.dataset.id));
+  if (!it || !el.dataset.k) return;
+  if (el.dataset.k === 'name') it.name = el.value; else it.v[el.dataset.k] = el.value;
+  if (el.dataset.k === 'taxMode') for (const f of art.querySelectorAll('[data-mode]')) f.hidden = f.dataset.mode !== el.value;
   update();
 };
 listEl.addEventListener('input', onField);
@@ -886,20 +1521,20 @@ listEl.addEventListener('click', e => {
   const i = S.list.findIndex(x => x.id === Number(btn.closest('.inst').dataset.id));
   if (i < 0) return;
   if (btn.dataset.act === 'copy') {
-    const src = S.list[i], copy = {id: ++seq, name: src.name + ' (копия)', v: {...src.v}};
+    const src = S.list[i], copy = {id: ++seq, name: src.name + t.copySuffix, v: {...src.v}};
     S.list.splice(i + 1, 0, copy);
-    status('');
+    listStatus(null);
     renderList();
     focusName(copy.id);
   } else if (btn.dataset.act === 'del' && S.list.length > 1) {
     remember();
-    const name = S.list[i].name || 'Без названия';
+    const name = S.list[i].name;
     S.list.splice(i, 1);
     renderList();
-    status(`Убрано: «${name}».`);
+    listStatus({kind: 'removed', name});
   }
 });
-// «Как посчитано»: remembered while the page is open; a chart is drawn once it can be seen.
+// «How it's calculated»: remembered while the page is open; a chart is drawn once it can be seen.
 listEl.addEventListener('toggle', e => {
   const d = e.target;
   if (!(d instanceof HTMLDetailsElement) || !d.classList.contains('calc')) return;
@@ -939,7 +1574,7 @@ listEl.addEventListener('keydown', e => {
   st.focusV = Math.min(Math.max(0, st.focusV), st.geo.x1);
   showAt(fig, st.focusV);
 });
-$('#bars').addEventListener('click', e => {          // a bar's name opens its instrument's «Как посчитано»
+$('#bars').addEventListener('click', e => {          // a bar's name opens its instrument's «How it's calculated»
   const btn = e.target.closest('button[data-go]'), art = btn && listEl.querySelector(`.inst[data-id="${btn.dataset.go}"]`);
   if (!art) return;
   art.querySelector('details.calc').open = true;
@@ -952,27 +1587,28 @@ $('#sreset').addEventListener('click', () => {
   S.shared = sharedDefaults();
   renderShared();
   update();
-  sharedStatus('Общие числа вернулись к исходным.');
+  sharedStatus({kind: 'reset'});
 });
 $('#add').addEventListener('click', () => {
-  const it = fresh({...M.BLANK, name: 'Инструмент ' + (S.list.length + 1)});
+  const it = fresh(M.BLANK, t.newName(S.list.length + 1));
   S.list.push(it);
-  status('');
+  listStatus(null);
   renderList();
   focusName(it.id);
 });
 $('#reset').addEventListener('click', () => {
   remember();
-  S.list = M.PRESETS.map(fresh);
+  S.list = presets();
   renderList();
-  status('Инструменты вернулись к исходным.');
+  listStatus({kind: 'reset'});
 });
+$('.langs').addEventListener('click', e => { const btn = e.target.closest('button[data-lang]'); if (btn) switchLang(btn.dataset.lang); });
 if (window.ResizeObserver) {
   let seenW = 0;
   new ResizeObserver(() => { const w = listEl.clientWidth; if (w && w !== seenW) { seenW = w; drawOpen(); } }).observe(listEl);
 }
 
-$('#scale').innerHTML = scaleHtml();
+applyStatic();
 renderShared();
 renderList();
 }
