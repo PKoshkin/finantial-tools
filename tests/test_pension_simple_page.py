@@ -6,8 +6,9 @@ a pension paid on top of the state pension. Four layers:
 - the formula the page uses is the month-by-month growth it describes;
 - the page's JavaScript model gives the same numbers as the Python formula below, on the
   defaults (pinned) and on random inputs (needs node; skipped without it);
-- the calculator's tariff, Soli and health deduction are those of src/model/german_tax.py, its tax
-  is the big page's once the health deduction is left out, and the area under its chart's line is the tax;
+- the calculator's tariff, Soli and health deduction (KVdR, or private insurance less the pension
+  fund's subsidy) are those of src/model/german_tax.py, its tax is the big page's once the health
+  deduction is left out, and the area under its chart's line is the tax;
 - the defaults are the four instruments asked for, and the page's text names the same numbers.
 """
 from __future__ import annotations
@@ -23,7 +24,8 @@ from pathlib import Path
 
 import pytest
 
-from src.model.german_tax import TaxSystem, income_tax, retiree_contributions, solidarity_surcharge
+from src.model.german_tax import (TaxSystem, income_tax, pension_subsidy, private_deductible, retiree_contributions,
+                                  solidarity_surcharge)
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = ROOT / "pages" / "pension_simple.html"
@@ -197,21 +199,27 @@ class TestTheText:
 
     def test_the_page_stands_alone(self):
         assert "<script src" not in HTML and "<link" not in HTML and "http" not in HTML
-        assert "Версия 1.3 от 07.12.2026" in HTML
+        assert "Версия 1.4 от 07.12.2026" in HTML
         assert "Налог в год" not in HTML                        # one yearly field since version 1.1
 
     def test_the_page_mentions_no_other_page(self):
-        assert not re.search(r"больш\w* страниц|странице сравнения|big page", HTML)
+        assert not re.search(r"больш\w* страниц|странице сравнения|big (page|comparison)", HTML)
         assert "Что упрощено" not in HTML and 'id="hs"' not in HTML   # dropped in version 1.3
 
 
 # --- The tax calculator --------------------------------------------------------------------------------
 
-TAX_DEFAULTS = {"work": 40, "points": 1.925, "rentenwert": 42.52, "health": 12.35, "extra": 3700}
-TAX_KEYS = ["work", "points", "rentenwert", "health", "extra"]
+TAX_DEFAULTS = {"work": 40, "points": 1.925, "rentenwert": 42.52, "mode": "gkv", "health": 12.35,
+                "premium": 600, "basis": 450, "care": 60, "extra": 3700}
+TAX_KEYS = ["work", "points", "rentenwert", "health", "premium", "basis", "care", "extra"]
+TAX_USES = {"gkv": ["work", "points", "rentenwert", "health", "extra"],
+            "pkv": ["work", "points", "rentenwert", "premium", "basis", "care", "extra"]}
+PKV = {**TAX_DEFAULTS, "mode": "pkv"}
 FREE, END1, END2, END3 = 12_348, 17_799, 69_878, 277_825
 SOLI_RATE, SOLI_PHASE, SOLI_FREE = 0.055, 0.119, 20_350
 HEALTH_CAP = 69_750 / 12
+SUBSIDY = (0.146 + 0.029) / 2      # §106 SGB VI, a share of the state pension
+CAP, CAP_ALONE = 1_900, 2_800      # §10 Abs. 4, with a subsidy toward the premium and without one
 
 
 def tariff(x: float) -> float:
@@ -250,13 +258,23 @@ def tax_calc(p: dict) -> dict:
     """The calculator's arithmetic, as its «Как посчитано» writes it."""
     state = p["work"] * p["points"] * p["rentenwert"]
     state_year, extra_year = 12 * state, 12 * p["extra"]
-    health_base = min(state, HEALTH_CAP)
-    health_year = 12 * health_base * p["health"] / 100
+    health_base = subsidy = basic_year = leftover = rest_year = cap = math.nan
+    if p["mode"] == "pkv":
+        subsidy = min(state * SUBSIDY, p["premium"] / 2)                 # a month, tax-free
+        basic_year = 12 * max(0, p["basis"] + p["care"] - subsidy)       # deducted in full
+        leftover = 12 * max(0, subsidy - p["basis"] - p["care"])
+        rest_year = max(0, 12 * (p["premium"] - p["basis"]) - leftover)  # the rest of the health premium
+        cap = CAP if subsidy > 0 else CAP_ALONE
+        health_year = max(basic_year, min(basic_year + rest_year, cap))
+    else:
+        health_base = min(state, HEALTH_CAP)
+        health_year = 12 * health_base * p["health"] / 100
     deductions = health_year + 102 + 36
     alone_income, both_income = state_year - deductions, state_year + extra_year - deductions
     alone, both = year_tax(alone_income), year_tax(both_income)
     extra_tax = both["total"] - alone["total"]
     return {"state": state, "stateYear": state_year, "extraYear": extra_year, "healthBase": health_base,
+            "subsidy": subsidy, "basicYear": basic_year, "leftover": leftover, "restYear": rest_year, "cap": cap,
             "healthYear": health_year, "deductions": deductions, "aloneIncome": alone_income,
             "bothIncome": both_income, "alone": alone, "both": both, "extraTax": extra_tax,
             "rate": extra_tax / extra_year if extra_year > 0 else math.nan,
@@ -270,10 +288,13 @@ def unrounded(x: float) -> float:
 
 
 def random_tax_case(rng: random.Random) -> dict:
+    premium = rng.choice([0, 600, round(rng.uniform(0, 1_500), 2)])
     return {"work": rng.randint(0, 50), "points": rng.choice([1.0, round(rng.uniform(0, 2.5), 3)]),
             "rentenwert": rng.choice([42.52, round(rng.uniform(20, 80), 2)]),
             "health": rng.choice([0, 12.35, round(rng.uniform(0, 20), 2)]),
-            "extra": rng.choice([0, round(rng.uniform(0, 20_000), 2)])}
+            "extra": rng.choice([0, round(rng.uniform(0, 20_000), 2)]),
+            "mode": rng.choice(["gkv", "pkv"]), "premium": premium, "basis": round(rng.uniform(0, premium), 2),
+            "care": round(rng.uniform(0, 150), 2)}
 
 
 class TestTheTaxFormula:
@@ -293,6 +314,34 @@ class TestTheTaxFormula:
             paid = retiree_contributions(pension, system, n_children=1)
             assert math.isclose(paid.health + paid.care, min(pension, HEALTH_CAP) * TAX_DEFAULTS["health"] / 100, rel_tol=1e-12)
 
+    def test_the_private_deduction_is_the_models(self):
+        system, rng = TaxSystem(), random.Random(17)
+        assert SUBSIDY == (system.kv_base_rate + system.kv_extra_rate) / 2
+        assert (CAP, CAP_ALONE) == (system.other_vorsorge_cap, system.other_vorsorge_cap_unsubsidised)
+        for _ in range(500):
+            p = {**random_tax_case(rng), "mode": "pkv"}
+            r = tax_calc(p)
+            assert r["subsidy"] == pension_subsidy(r["state"], p["premium"], system)
+            if p["premium"] > 0:   # the model takes the basic part as a share of the premium
+                model = private_deductible(p["premium"], p["care"], p["basis"] / p["premium"], system, subsidy=r["subsidy"])
+                assert math.isclose(r["basicYear"], model, rel_tol=1e-12, abs_tol=1e-9), (p, r["basicYear"], model)
+
+    def test_the_rest_of_the_premium_counts_up_to_the_cap(self):
+        def health(**pkv):
+            r = tax_calc({**PKV, **pkv})
+            return round(r["basicYear"], 2), round(r["restYear"], 2), r["cap"], round(r["healthYear"], 2)
+        assert health() == (2_682.26, 1_800, 1_900, 2_682.26)                            # the basic part alone is above the cap
+        assert health(basis=300, care=50) == (762.26, 3_600, 1_900, 1_900)               # the rest fills it up
+        assert health(premium=200, basis=150, care=20) == (840, 600, 1_900, 1_440)       # all of it stays under
+        assert health(basis=200, care=50) == (0, 4_362.26, 1_900, 1_900)                 # the subsidy is bigger than both
+        assert health(work=0, premium=300, basis=100, care=20) == (1_440, 2_400, 2_800, 2_800)   # no pension, no subsidy
+
+    def test_pinned_private_defaults(self):
+        r = tax_calc(PKV)
+        assert round(r["subsidy"], 2) == 286.48 and round(r["healthYear"], 2) == 2_682.26
+        assert (r["alone"]["zve"], r["both"]["zve"]) == (36_468, 80_868)
+        assert round(r["extraTax"], 2) == 17_009.88 and round(r["rate"] * 100, 1) == 38.3
+
     def test_without_the_health_deduction_it_is_the_big_pages_tax(self):
         rng = random.Random(11)
         assert ref.DEDUCTIONS == 102 + 36 and ref.RENTENWERT == TAX_DEFAULTS["rentenwert"]
@@ -300,7 +349,7 @@ class TestTheTaxFormula:
         assert ref.DEFAULTS["state"]["years_before"] + ref.DEFAULTS["state"]["years_from"] == TAX_DEFAULTS["work"]
         for _ in range(500):
             state, extra = round(rng.uniform(0, 4_000), 2), round(rng.uniform(0, 8_000), 2)
-            r = tax_calc({"work": 1, "points": 1, "rentenwert": state, "health": 0, "extra": extra})
+            r = tax_calc({"work": 1, "points": 1, "rentenwert": state, "mode": "gkv", "health": 0, "extra": extra})
             assert r["alone"]["total"] == ref.year_tax(state)["total"]
             assert abs(r["both"]["total"] - ref.year_tax(state + extra)["total"]) <= 1   # 12 × (a + b) against 12a + 12b
 
@@ -324,7 +373,8 @@ def run_tax_js(cases: list[dict], xs: list[float]) -> dict:
     model = re.search(r'<script id="model">(.*?)</script>', HTML, re.S).group(1)
     harness = """
 const req = JSON.parse(require('fs').readFileSync(0, 'utf8')), T = MODEL.TAX;
-process.stdout.write(JSON.stringify({defaults: T.DEFAULTS, keys: T.KEYS, limits: T.LIMITS, breaks: T.BREAKS,
+process.stdout.write(JSON.stringify({defaults: T.DEFAULTS, keys: T.KEYS, uses: T.USES, limits: T.LIMITS, breaks: T.BREAKS,
+  subsidy: T.SUBSIDY, caps: [T.CAP, T.CAP_ALONE],
   soliStart: T.SOLI_START, soliFull: T.SOLI_FULL, healthCap: T.HEALTH_CAP,
   results: req.cases.map(c => T.calc(c)), curves: req.xs.map(x => T.curve(0, x)),
   marginals: req.xs.map(x => T.marginal(x))}));
@@ -337,7 +387,7 @@ process.stdout.write(JSON.stringify({defaults: T.DEFAULTS, keys: T.KEYS, limits:
 @pytest.fixture(scope="module")
 def tax_js():
     rng = random.Random(20261207)
-    cases = [TAX_DEFAULTS] + [random_tax_case(rng) for _ in range(300)]
+    cases = [TAX_DEFAULTS, PKV] + [random_tax_case(rng) for _ in range(400)]
     xs = [FREE, END1, END2, END3, 100_000.0] + [rng.uniform(0, 400_000) for _ in range(400)]
     return cases, xs, run_tax_js(cases, xs)
 
@@ -389,6 +439,8 @@ class TestTheTaxJavaScript:
         out = tax_js[2]
         assert out["defaults"] == TAX_DEFAULTS and out["keys"] == TAX_KEYS
         assert set(out["limits"]) == set(TAX_KEYS) and out["limits"]["work"][2]
+        assert out["uses"] == TAX_USES and out["subsidy"] == SUBSIDY and out["caps"] == [CAP, CAP_ALONE]
+        assert out["limits"]["basis"] == out["limits"]["premium"]   # and the page keeps the basic part within the premium
 
 
 class TestTheTaxText:
@@ -401,6 +453,21 @@ class TestTheTaxText:
         for want in ["40 лет", "1,925", "42,52&nbsp;€", "12,35&nbsp;%", "3&nbsp;700&nbsp;€", f"{rate}&nbsp;%"]:
             assert want in text, want
         assert round(14.6 / 2 + 2.9 / 2 + 3.6, 2) == TAX_DEFAULTS["health"]   # the split the text gives
+
+    def test_the_defaults_section_names_the_private_insurance_defaults(self):
+        text = section("hd")
+        assert ru(round(SUBSIDY * 100, 2)) in text and round(14.6 / 2 + 2.9 / 2, 2) == round(SUBSIDY * 100, 2)
+        for k in ["premium", "basis", "care"]:
+            assert f"{TAX_DEFAULTS[k]}&nbsp;€" in text, k
+
+    def test_the_mode_switch_holds_both_sets_of_fields(self):
+        assert re.findall(r'name="t-mode" value="(\w+)"', HTML) == list(TAX_USES)
+        for k in TAX_KEYS:
+            assert f'id="t-{k}"' in HTML, k
+        gkv = re.search(r'<div id="t-gkv">(.*?)</div></div>', HTML, re.S).group(1)
+        pkv = re.search(r'<div id="t-pkv" hidden>(.*?)\n        </div>', HTML, re.S).group(1)
+        assert re.findall(r'id="t-(\w+)"', gkv) == ["health"]
+        assert re.findall(r'id="t-(\w+)"', pkv) == ["premium", "basis", "care"]
 
     def test_the_defaults_section_names_the_calculators_range_for_the_nuernberger_pensions(self):
         rates = [tax_calc({**TAX_DEFAULTS, "extra": compute(PLAN, p)["gross"]})["rate"] * 100 for p in PRESETS[1:]]

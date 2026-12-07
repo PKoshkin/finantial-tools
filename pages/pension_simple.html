@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Пенсия: простое сравнение</title>
 <style>
-/* VOICE: the big comparison's plain sibling: numbers typed by hand, the arithmetic written out, nothing hidden.
+/* VOICE: plain: numbers typed by hand, the arithmetic written out, nothing hidden.
    IDEA: a sheet of squared paper: one column per option, each sum written out beneath it.
    PICTURE: one horizontal bar per instrument: the monthly pension after tax, in today's euros. Above them the tax on a
    pension on top of the state pension: the rate on the next euro over the taxable income, each pension's tax the area under it.
@@ -70,6 +70,11 @@ code{font-family:inherit;background:var(--wash);border-radius:3px;padding:0 4px;
 .tsum{font-size:15px;margin:0 0 12px;font-variant-numeric:tabular-nums}
 .tin .hint{margin:4px 0 10px}
 .tin .btns{margin-bottom:12px}
+.tmode{border:0;padding:0;margin:0 0 6px}
+.tmode legend{padding:0;font-size:14px}
+.tmode .opts{display:flex;flex-wrap:wrap;gap:0 18px}
+.tmode label{display:inline-flex;align-items:center;gap:8px;min-height:40px;font-size:15px;cursor:pointer}
+.tmode input{width:18px;height:18px;margin:0;padding:0;accent-color:var(--id)}
 .tk{font-size:15px;margin:0}
 .tv{font-size:46px;font-weight:600;line-height:1.1;margin:2px 0 6px}
 .ts{margin:0 0 14px}
@@ -124,11 +129,21 @@ figcaption{font-size:13px;color:var(--mut);margin-top:8px;max-width:80ch}
       <div class="tin">
         <div class="fl"><label for="t-work">Работали, лет</label><input id="t-work" class="num" inputmode="numeric" autocomplete="off"></div>
         <div class="fl"><label for="t-points">Баллов в год</label><input id="t-points" class="num" inputmode="decimal" autocomplete="off"></div>
+        <p class="hint">Один балл — год со средней зарплатой: 51&nbsp;944&nbsp;€ в 2026 году. Больше всего за год — 1,95 балла, с зарплаты от 101&nbsp;400&nbsp;€.</p>
         <div class="fl"><label for="t-rentenwert">Стоимость балла, € в месяц</label><input id="t-rentenwert" class="num" inputmode="decimal" autocomplete="off"></div>
         <p class="tsum" id="tstate"></p>
-        <div class="fl"><label for="t-health">Медстраховка и уход, % гос. пенсии</label><input id="t-health" class="num" inputmode="decimal" autocomplete="off"></div>
+        <fieldset class="tmode"><legend>Медстраховка на пенсии</legend><div class="opts">
+          <label><input type="radio" name="t-mode" value="gkv">больничная касса</label>
+          <label><input type="radio" name="t-mode" value="pkv">частная, ПКВ</label>
+        </div></fieldset>
+        <div id="t-gkv"><div class="fl"><label for="t-health">Медстраховка и уход, % гос. пенсии</label><input id="t-health" class="num" inputmode="decimal" autocomplete="off"></div></div>
+        <div id="t-pkv" hidden>
+          <div class="fl"><label for="t-premium">Взнос за медстраховку, € в месяц</label><input id="t-premium" class="num" inputmode="decimal" autocomplete="off"></div>
+          <div class="fl"><label for="t-basis">Из него базовая часть, € в месяц</label><input id="t-basis" class="num" inputmode="decimal" autocomplete="off"></div>
+          <div class="fl"><label for="t-care">Взнос за уход, € в месяц</label><input id="t-care" class="num" inputmode="decimal" autocomplete="off"></div>
+          <p class="hint">Взносы — на пенсии, в сегодняшних евро: без больничных (Krankentagegeld) и без надбавки 10&nbsp;%, которую платят до 60 лет. Базовую часть (Basisabsicherung) страховая пишет в ежегодной справке для налоговой.</p>
+        </div>
         <div class="fl"><label for="t-extra">Пенсия сверх государственной до налога, € в месяц</label><input id="t-extra" class="num" inputmode="decimal" autocomplete="off"></div>
-        <p class="hint">Один балл — год со средней зарплатой: 51&nbsp;944&nbsp;€ в 2026 году. Больше всего за год — 1,95 балла, с зарплаты от 101&nbsp;400&nbsp;€.</p>
         <div class="btns"><button id="treset" type="button">Вернуть исходные</button></div>
         <div class="status" id="tstatus" role="status"></div>
       </div>
@@ -173,7 +188,8 @@ figcaption{font-size:13px;color:var(--mut);margin-top:8px;max-width:80ch}
   <section aria-labelledby="hd">
     <h2 id="hd">Откуда числа по умолчанию</h2>
     <ul>
-      <li><b>Налог.</b> 40 лет по 1,925 балла. Балл стоит 42,52&nbsp;€ в месяц — с 01.07.2026. Медстраховка и уход 12,35&nbsp;% гос. пенсии — столько платит пенсионер в больничной кассе: половину общей ставки 14,6&nbsp;% и среднего дополнительного взноса 2,9&nbsp;%, это 7,3 + 1,45&nbsp;%, и весь взнос за уход 3,6&nbsp;%. Пенсия сверху 3&nbsp;700&nbsp;€ в месяц — примерно пенсия до налога у Нюрнбергера «регулярный сейчас» ниже. Шкала — §32a EStG на 2026 год; солидарный сбор — если налог больше 20&nbsp;350&nbsp;€.</li>
+      <li><b>Налог.</b> 40 лет по 1,925 балла. Балл стоит 42,52&nbsp;€ в месяц — с 01.07.2026. Пенсия сверху 3&nbsp;700&nbsp;€ в месяц — примерно пенсия до налога у Нюрнбергера «регулярный сейчас» ниже. Шкала — §32a EStG на 2026 год; солидарный сбор — если налог больше 20&nbsp;350&nbsp;€.</li>
+      <li><b>Медстраховка.</b> В больничной кассе пенсионер платит 12,35&nbsp;% гос. пенсии: половину общей ставки 14,6&nbsp;% и среднего дополнительного взноса 2,9&nbsp;%, это 7,3 + 1,45&nbsp;%, и весь взнос за уход 3,6&nbsp;%. В ПКВ пенсионная касса доплачивает к взносу 8,75&nbsp;% гос. пенсии, но не больше половины взноса за медстраховку. Взносы ПКВ по умолчанию — пример: 600&nbsp;€ в месяц за медстраховку, из них 450&nbsp;€ базовая часть, и 60&nbsp;€ за уход.</li>
       <li><b>Общие.</b> Взносы 37 лет, изъятие сразу после них. Рост рынка 5&nbsp;% сверх инфляции.</li>
       <li><b>ETF.</b> Комиссия в год 0,48&nbsp;% капитала: 0,07&nbsp;% берёт фонд и 0,41&nbsp;% — налог на Vorabpauschale. Vorabpauschale равна 70&nbsp;% базовой ставки 3,2&nbsp;%, облагается 70&nbsp;% её по ставке 26,375&nbsp;%: 3,2 × 70&nbsp;% × 70&nbsp;% × 26,375&nbsp;% ≈ 0,41&nbsp;%. Изъятие 3,5&nbsp;% в год. Налог с изъятия 9,1&nbsp;%: прибыль считаем равной 49,5&nbsp;% изъятия, облагается 70&nbsp;% прибыли по ставке 26,375&nbsp;%: 49,5 × 70&nbsp;% × 26,375&nbsp;% ≈ 9,1&nbsp;%.</li>
       <li><b>Нюрнбергер, все три.</b> Возврат налога 47&nbsp;% со взноса. Издержки договора 0,77&nbsp;% в год: 0,40&nbsp;% сам договор и 0,37&nbsp;% фонды. Выплата 2,94&nbsp;% капитала в год — растущая форма договора, средняя оценка. Налог на пенсию 40&nbsp;% — чуть выше, чем даёт калькулятор налога наверху для пенсий этих трёх вариантов: от 37,5&nbsp;% до 39,4&nbsp;%.</li>
@@ -181,7 +197,7 @@ figcaption{font-size:13px;color:var(--mut);margin-top:8px;max-width:80ch}
     </ul>
   </section>
 </main>
-<footer class="foot">Версия 1.3 от 07.12.2026. Всё считается в браузере, числа запоминаются в этом браузере. Это арифметика по заданным числам, а не инвестиционный совет.</footer>
+<footer class="foot">Версия 1.4 от 07.12.2026. Всё считается в браузере, числа запоминаются в этом браузере. Это арифметика по заданным числам, а не инвестиционный совет.</footer>
 
 <script id="model">
 const MODEL = (() => {
@@ -219,17 +235,25 @@ const MODEL = (() => {
   // The tax calculator: the income tax on a pension paid on top of the state pension, for one person, in today's
   // money. §32a EStG 2026 and the Solidaritätszuschlag, as in src/model/german_tax.py: the
   // tariff's borders grow with prices, so in today's euros the 2026 tariff stays. Both pensions are taxed in full
-  // (a Rentenbeginn from 2058 on). The health and care contributions a KVdR pensioner pays on the state pension are
-  // deducted in full; a private pension owes none.
+  // (a Rentenbeginn from 2058 on). Health and care: in the KVdR (`gkv`) the contributions on the state pension are
+  // deducted in full, a private pension owes none. With private insurance (`pkv`) the basic share of the health premium
+  // and the care premium are deducted in full, less the pension fund's tax-free subsidy (§106 SGB VI); the rest of the
+  // health premium only as far as all of it stays under the §10 Abs. 4 cap (german_tax.py leaves that rest out).
   const TAX = (() => {
-    const DEFAULTS = {work: 40, points: 1.925, rentenwert: 42.52, health: 12.35, extra: 3700};
-    const KEYS = ['work', 'points', 'rentenwert', 'health', 'extra'];
-    const LIMITS = {work: [0, 70, true], points: [0, 3], rentenwert: [0, 200], health: [0, 30], extra: [0, 1e6]};
+    const DEFAULTS = {work: 40, points: 1.925, rentenwert: 42.52, mode: 'gkv', health: 12.35, premium: 600, basis: 450,
+                      care: 60, extra: 3700};
+    const KEYS = ['work', 'points', 'rentenwert', 'health', 'premium', 'basis', 'care', 'extra'];   // the numbers typed
+    const USES = {gkv: ['work', 'points', 'rentenwert', 'health', 'extra'],                       // what each mode reads
+                  pkv: ['work', 'points', 'rentenwert', 'premium', 'basis', 'care', 'extra']};
+    const LIMITS = {work: [0, 70, true], points: [0, 3], rentenwert: [0, 200], health: [0, 30], premium: [0, 5000],
+                    basis: [0, 5000], care: [0, 1000], extra: [0, 1e6]};
     const TARIFF = {free: 12348, end1: 17799, end2: 69878, end3: 277825, a1: 914.51, b1: 1400, a2: 173.10, b2: 2397,
                     c2: 1034.87, rate3: 0.42, off3: 11135.63, rate4: 0.45, off4: 19470.38};
     const SOLI = {rate: 0.055, phase: 0.119, free: 20350};
     const ALLOWANCE = 102, SPECIAL = 36;       // Werbungskosten-Pauschbetrag on pensions, Sonderausgaben-Pauschbetrag
     const HEALTH_CAP = 69750 / 12;             // the contributions' ceiling, 5,812.50 € a month
+    const SUBSIDY = (0.146 + 0.029) / 2;       // §106 SGB VI: half the general rate and of the average Zusatzbeitrag
+    const CAP = 1900, CAP_ALONE = 2800;        // §10 Abs. 4: with a tax-free subsidy toward the premium, without one
     const tariff = x => {                      // §32a Abs. 1 on a whole-euro income, before the tax is floored
       const t = TARIFF;
       if (x <= t.free) return 0;
@@ -276,18 +300,28 @@ const MODEL = (() => {
     const calc = p => {
       const state = p.work * p.points * p.rentenwert;        // the state pension a month
       const stateYear = 12 * state, extraYear = 12 * p.extra;
-      const healthBase = Math.min(state, HEALTH_CAP);
-      const healthYear = 12 * healthBase * p.health / 100;   // KVdR contributions, deducted in full
+      let healthBase = NaN, subsidy = NaN, basicYear = NaN, leftover = NaN, restYear = NaN, cap = NaN, healthYear;
+      if (p.mode === 'pkv') {
+        subsidy = Math.min(state * SUBSIDY, p.premium / 2);             // a month, tax-free
+        basicYear = 12 * Math.max(0, p.basis + p.care - subsidy);       // the basic share and care, deducted in full
+        leftover = 12 * Math.max(0, subsidy - p.basis - p.care);        // a subsidy beyond them lowers the rest
+        restYear = Math.max(0, 12 * (p.premium - p.basis) - leftover);  // the rest of the health premium
+        cap = subsidy > 0 ? CAP : CAP_ALONE;
+        healthYear = Math.max(basicYear, Math.min(basicYear + restYear, cap));
+      } else {
+        healthBase = Math.min(state, HEALTH_CAP);
+        healthYear = 12 * healthBase * p.health / 100;                  // KVdR contributions, deducted in full
+      }
       const deductions = healthYear + ALLOWANCE + SPECIAL;
       const aloneIncome = stateYear - deductions, bothIncome = stateYear + extraYear - deductions;
       const alone = year(aloneIncome), both = year(bothIncome);
       const extraTax = both.total - alone.total;
-      return {state, stateYear, extraYear, healthBase, healthYear, deductions, aloneIncome, bothIncome, alone, both,
-              extraTax, rate: extraYear > 0 ? extraTax / extraYear : NaN,
+      return {state, stateYear, extraYear, healthBase, subsidy, basicYear, leftover, restYear, cap, healthYear, deductions,
+              aloneIncome, bothIncome, alone, both, extraTax, rate: extraYear > 0 ? extraTax / extraYear : NaN,
               aloneRate: stateYear > 0 ? alone.total / stateYear : NaN};
     };
-    return {DEFAULTS, KEYS, LIMITS, TARIFF, SOLI, ALLOWANCE, SPECIAL, HEALTH_CAP, SOLI_START, SOLI_FULL, BREAKS,
-            tariff, zone, soli, year, marginal, curve, calc};
+    return {DEFAULTS, KEYS, USES, LIMITS, TARIFF, SOLI, ALLOWANCE, SPECIAL, HEALTH_CAP, SUBSIDY, CAP, CAP_ALONE, SOLI_START,
+            SOLI_FULL, BREAKS, tariff, zone, soli, year, marginal, curve, calc};
   })();
   return {PLAN, KEYS, PRESETS, BLANK, LIMITS, compute, TAX};
 })();
@@ -332,7 +366,7 @@ const FIELDS = [['own', 'Свои деньги в месяц, €'], ['refund', 
   ['withdrawal', 'Изъятие в год, % капитала'], ['tax', 'Налог с выплаты, %']];
 const PLAN_KEYS = ['years', 'start', 'market'];
 const T = M.TAX;
-const taxDefaults = () => Object.fromEntries(T.KEYS.map(k => [k, inStr(T.DEFAULTS[k])]));
+const taxDefaults = () => ({mode: T.DEFAULTS.mode, ...Object.fromEntries(T.KEYS.map(k => [k, inStr(T.DEFAULTS[k])]))});
 
 let seq = 0, undo = null;
 const fresh = p => ({id: ++seq, name: p.name, v: Object.fromEntries(M.KEYS.map(k => [k, inStr(p[k])]))});
@@ -345,7 +379,8 @@ const load = () => {
     const tax = d.tax && typeof d.tax === 'object' ? d.tax : {};   // version 1.1 had no tax calculator
     return {plan: Object.fromEntries(PLAN_KEYS.map(k => [k, str(d.plan[k])])),
             list: d.list.map(it => ({id: ++seq, name: str(it && it.name), v: Object.fromEntries(M.KEYS.map(k => [k, str(it && it.v && it.v[k])]))})),
-            tax: Object.fromEntries(T.KEYS.map(k => [k, typeof tax[k] === 'string' ? tax[k] : inStr(T.DEFAULTS[k])]))};
+            tax: {mode: tax.mode === 'pkv' ? 'pkv' : 'gkv',   // versions before 1.4 knew no private insurance
+                  ...Object.fromEntries(T.KEYS.map(k => [k, typeof tax[k] === 'string' ? tax[k] : inStr(T.DEFAULTS[k])]))}};
   } catch (e) { return null; }
 };
 const save = () => {
@@ -444,12 +479,26 @@ const scaleHtml = () => {
     + `Поэтому примерно с ${eur0(Math.round(T.SOLI_START / 100) * 100)} облагаемого дохода ставка на следующий евро — ${pcs(t.rate3)} × ${fmt(1 + s.phase, 3)} = ${pc1(t.rate3 * (1 + s.phase))}, `
     + `а примерно с ${eur0(Math.round(T.SOLI_FULL / 100) * 100)} — ${pcs(t.rate3)} × ${fmt(1 + s.rate, 3)} = ${pc1(t.rate3 * (1 + s.rate))}.</p>`;
 };
+const healthHow = (p, r) => {
+  if (p.mode !== 'pkv') return `<b>2.</b> Медстраховка и уход: ${pc(p.health)} × ${eur2(r.healthBase)} × 12 = ${eur2(r.healthYear)} в год`
+    + (r.healthBase < r.state ? ` — взносы берут не больше чем с ${eur2(T.HEALTH_CAP)} в месяц` : '')
+    + '. Эти взносы вычитаются из дохода целиком; с частной пенсии их нет.';
+  const rest = `(${n2(p.premium)} − ${n2(p.basis)}) × 12` + (r.leftover > 0 ? ` − ${n2(r.leftover)}` : '');
+  return `<b>2.</b> Медстраховка и уход в ПКВ. Пенсионная касса доплачивает к взносу ${pcs(T.SUBSIDY)} гос. пенсии, но не больше половины взноса за медстраховку: `
+    + `меньшее из ${pcs(T.SUBSIDY)} × ${eur2(r.state)} = ${eur2(r.state * T.SUBSIDY)} и ${eur2(p.premium)} ÷ 2 = ${eur2(p.premium / 2)} — это ${eur2(r.subsidy)} в месяц. `
+    + 'Доплата не облагается налогом, поэтому вычет на неё меньше. '
+    + `Базовая часть и уход вычитаются целиком: (${n2(p.basis)} + ${n2(p.care)} − ${n2(r.subsidy)}) × 12 = `
+    + (r.leftover > 0 ? `меньше нуля, то есть 0 €; остаток доплаты, ${eur2(r.leftover)} в год, уменьшает остальную часть взноса. ` : `${eur2(r.basicYear)} в год. `)
+    + `Остальная часть взноса, ${rest} = ${eur2(r.restYear)} в год, вычитается, только пока всё вместе не больше ${eur0(r.cap)} в год`
+    + (r.subsidy > 0 ? '' : ' — без доплаты потолок выше')
+    + (r.basicYear >= r.cap ? ': базовая часть и уход уже больше, поэтому она не добавляется.'
+      : r.basicYear + r.restYear > r.cap ? `: она добирает вычет до ${eur0(r.cap)}.` : ': она добавляется целиком.')
+    + ` Вычет — ${eur2(r.healthYear)} в год.`;
+};
 const taxHow = (p, r) => [
   `<b>1.</b> Гос. пенсия: ${yrs(p.work)} × ${fmt(p.points, 0, 4)} ${pts(p.points)} × ${eur2(p.rentenwert)} = ${eur2(r.state)} в месяц, ${eur2(r.stateYear)} в год. `
     + `Пенсия сверху: ${eur2(p.extra)} × 12 = ${eur2(r.extraYear)} в год.`,
-  `<b>2.</b> Медстраховка и уход: ${pc(p.health)} × ${eur2(r.healthBase)} × 12 = ${eur2(r.healthYear)} в год`
-    + (r.healthBase < r.state ? ` — взносы берут не больше чем с ${eur2(T.HEALTH_CAP)} в месяц` : '')
-    + `. Эти взносы вычитаются из дохода целиком; с частной пенсии их нет. Ещё по закону вычитаются ${eur0(T.ALLOWANCE)} расходов на получение пенсии и ${eur0(T.SPECIAL)} особых расходов.`,
+  healthHow(p, r) + ` Ещё по закону вычитаются ${eur0(T.ALLOWANCE)} расходов на получение пенсии и ${eur0(T.SPECIAL)} особых расходов.`,
   `<b>3.</b> Облагаемый доход только с гос. пенсией: ${n2(r.stateYear)} − ${n2(r.healthYear)} − ${fmt(T.ALLOWANCE, 0)} − ${fmt(T.SPECIAL, 0)} = ${eur2(r.aloneIncome)}`
     + (r.aloneIncome < 0 ? ', но меньше нуля он не бывает' : '') + `; до целого евро вниз — ${eur0(r.alone.zve)}. `
     + `С пенсией сверху: ${n2(r.aloneIncome)} + ${n2(r.extraYear)} = ${eur2(r.bothIncome)}, то есть ${eur0(r.both.zve)}.`,
@@ -471,7 +520,8 @@ const taxOut = (p, r) => {
     + '<th scope="col">С пенсией сверху</th></tr></thead><tbody>'
     + row('Гос. пенсия', `${yrs(p.work)} × ${fmt(p.points, 0, 4)} ${pts(p.points)} × ${eur2(p.rentenwert)} × 12`, eur0(r.stateYear), eur0(r.stateYear))
     + row('Пенсия сверху', `${eur0(p.extra)} × 12`, '—', eur0(r.extraYear))
-    + row('Медстраховка и уход', `${pc(p.health)} гос. пенсии`, neg(r.healthYear), neg(r.healthYear))
+    + row('Медстраховка и уход', p.mode === 'pkv' ? `ПКВ, за вычетом доплаты ${eur0(r.subsidy)} в месяц` : `${pc(p.health)} гос. пенсии`,
+      neg(r.healthYear), neg(r.healthYear))
     + row('Вычеты по закону', `${eur0(T.ALLOWANCE)} + ${eur0(T.SPECIAL)}`, neg(fixed), neg(fixed))
     + row('Облагаемый доход', '', eur0(a.zve), eur0(b.zve), 'tot')
     + row('Подоходный налог', 'по шкале 2026 года', eur0(a.est), eur0(b.est))
@@ -585,20 +635,27 @@ const showAt = v => {
   tip.style.top = `${box.top - frame.top + geo.m.t * scale + 2}px`;
 };
 
-const renderTax = () => { for (const k of T.KEYS) $('#t-' + k).value = S.tax[k]; };
+const MODES = [...document.querySelectorAll('input[name="t-mode"]')];
+const renderTax = () => {
+  for (const k of T.KEYS) $('#t-' + k).value = S.tax[k];
+  for (const el of MODES) el.checked = el.value === S.tax.mode;
+  $('#t-gkv').hidden = S.tax.mode === 'pkv';
+  $('#t-pkv').hidden = S.tax.mode !== 'pkv';
+};
 const updateTax = () => {
-  const p = {};
-  let ok = true;
-  for (const k of T.KEYS) {
-    p[k] = value(k, S.tax[k], T.LIMITS);
-    $('#t-' + k).classList.toggle('bad', !Number.isFinite(p[k]));
-    if (!Number.isFinite(p[k])) ok = false;
-  }
+  const pkv = S.tax.mode === 'pkv', used = T.USES[S.tax.mode], p = {mode: S.tax.mode};
+  for (const k of T.KEYS) p[k] = used.includes(k) ? value(k, S.tax[k], T.LIMITS) : NaN;
+  const wrong = k => used.includes(k) && (!Number.isFinite(p[k]) || (k === 'basis' && p.basis > p.premium));
+  for (const k of T.KEYS) $('#t-' + k).classList.toggle('bad', wrong(k));
+  const ok = !T.KEYS.some(wrong);
   lastTax = ok ? {p, r: T.calc(p)} : null;
   $('#tstate').innerHTML = ok ? `Гос. пенсия: <b>${eur0(lastTax.r.state)}</b> в месяц` : '';
   $('#tout').innerHTML = ok ? taxOut(p, lastTax.r)
     : `<p class="ts">Проверьте числа, отмеченные красным: годы — целые от 0 до ${T.LIMITS.work[1]}, баллы — от 0 до ${fmt(T.LIMITS.points[1], 0)}, `
-      + `стоимость балла — до ${eur0(T.LIMITS.rentenwert[1])}, медстраховка — до ${pc(T.LIMITS.health[1])}, пенсия сверху — до ${eur0(T.LIMITS.extra[1])} в месяц.</p>`;
+      + `стоимость балла — до ${eur0(T.LIMITS.rentenwert[1])}, `
+      + (pkv ? `взнос за медстраховку — до ${eur0(T.LIMITS.premium[1])}, базовая часть — не больше него, уход — до ${eur0(T.LIMITS.care[1])} в месяц, `
+        : `медстраховка — до ${pc(T.LIMITS.health[1])}, `)
+      + `пенсия сверху — до ${eur0(T.LIMITS.extra[1])} в месяц.</p>`;
   $('#thw').innerHTML = ok ? taxHow(p, lastTax.r) : '';
   drawChart();
   save();
@@ -674,6 +731,7 @@ $('#reset').addEventListener('click', () => {
   status('Общие числа и инструменты вернулись к исходным.');
 });
 for (const k of T.KEYS) $('#t-' + k).addEventListener('input', e => { S.tax[k] = e.target.value; updateTax(); });
+for (const el of MODES) el.addEventListener('change', () => { if (el.checked) { S.tax.mode = el.value; renderTax(); updateTax(); } });
 $('#treset').addEventListener('click', () => {
   taxUndo = {...S.tax};
   S.tax = taxDefaults();
