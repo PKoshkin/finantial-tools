@@ -199,7 +199,7 @@ class TestTheText:
 
     def test_the_page_stands_alone(self):
         assert "<script src" not in HTML and "<link" not in HTML and "http" not in HTML
-        assert "Версия 1.5 от 07.12.2026" in HTML
+        assert "Версия 1.6 от 07.12.2026" in HTML
         assert "Налог в год" not in HTML                        # one yearly field since version 1.1
 
     def test_each_card_shows_the_pension_before_tax_and_sends_it_to_the_calculator(self):
@@ -215,12 +215,13 @@ class TestTheText:
 
 # --- The tax calculator --------------------------------------------------------------------------------
 
-TAX_DEFAULTS = {"work": 40, "points": 1.925, "rentenwert": 42.52, "mode": "gkv", "health": 12.35,
-                "premium": 600, "basis": 450, "care": 60, "extra": 3700}
+TAX_DEFAULTS = {"work": 40, "points": 1.925, "rentenwert": 42.52, "mode": "pkv", "health": 12.35,
+                "premium": 538, "basis": 317, "care": 57, "extra": 3700}
 TAX_KEYS = ["work", "points", "rentenwert", "health", "premium", "basis", "care", "extra"]
 TAX_USES = {"gkv": ["work", "points", "rentenwert", "health", "extra"],
             "pkv": ["work", "points", "rentenwert", "premium", "basis", "care", "extra"]}
-PKV = {**TAX_DEFAULTS, "mode": "pkv"}
+GKV = {**TAX_DEFAULTS, "mode": "gkv"}
+PKV_EXAMPLE = {**TAX_DEFAULTS, "premium": 600, "basis": 450, "care": 60}   # the example premiums of versions 1.4 and 1.5
 FREE, END1, END2, END3 = 12_348, 17_799, 69_878, 277_825
 SOLI_RATE, SOLI_PHASE, SOLI_FREE = 0.055, 0.119, 20_350
 HEALTH_CAP = 69_750 / 12
@@ -334,7 +335,7 @@ class TestTheTaxFormula:
 
     def test_the_rest_of_the_premium_counts_up_to_the_cap(self):
         def health(**pkv):
-            r = tax_calc({**PKV, **pkv})
+            r = tax_calc({**PKV_EXAMPLE, **pkv})
             return round(r["basicYear"], 2), round(r["restYear"], 2), r["cap"], round(r["healthYear"], 2)
         assert health() == (2_682.26, 1_800, 1_900, 2_682.26)                            # the basic part alone is above the cap
         assert health(basis=300, care=50) == (762.26, 3_600, 1_900, 1_900)               # the rest fills it up
@@ -342,8 +343,8 @@ class TestTheTaxFormula:
         assert health(basis=200, care=50) == (0, 4_362.26, 1_900, 1_900)                 # the subsidy is bigger than both
         assert health(work=0, premium=300, basis=100, care=20) == (1_440, 2_400, 2_800, 2_800)   # no pension, no subsidy
 
-    def test_pinned_private_defaults(self):
-        r = tax_calc(PKV)
+    def test_pinned_private_example(self):
+        r = tax_calc(PKV_EXAMPLE)
         assert round(r["subsidy"], 2) == 286.48 and round(r["healthYear"], 2) == 2_682.26
         assert (r["alone"]["zve"], r["both"]["zve"]) == (36_468, 80_868)
         assert round(r["extraTax"], 2) == 17_009.88 and round(r["rate"] * 100, 1) == 38.3
@@ -361,6 +362,14 @@ class TestTheTaxFormula:
 
     def test_pinned_defaults(self):
         r = tax_calc(TAX_DEFAULTS)
+        assert round(r["state"], 2) == 3_274.04 and r["subsidy"] == 269   # half the premium, under 8.75 % of the pension
+        assert (r["basicYear"], r["restYear"], r["cap"], r["healthYear"]) == (1_260, 2_652, 1_900, 1_900)
+        assert (r["alone"]["zve"], r["both"]["zve"]) == (37_250, 81_650)
+        assert round(r["extraTax"], 2) == 17_139.03
+        assert round(r["rate"] * 100, 1) == 38.6 and round(r["aloneRate"] * 100, 1) == 16.2
+
+    def test_pinned_statutory_insurance(self):
+        r = tax_calc(GKV)
         assert round(r["state"], 2) == 3_274.04 and round(r["healthYear"], 2) == 4_852.13
         assert (r["alone"]["zve"], r["alone"]["est"], r["alone"]["soli"]) == (34_298, 5_460, 0)
         assert (r["both"]["zve"], r["both"]["est"], r["both"]["soli"]) == (78_698, 21_917, 186.47)
@@ -393,7 +402,7 @@ process.stdout.write(JSON.stringify({defaults: T.DEFAULTS, keys: T.KEYS, uses: T
 @pytest.fixture(scope="module")
 def tax_js():
     rng = random.Random(20261207)
-    cases = [TAX_DEFAULTS, PKV] + [random_tax_case(rng) for _ in range(400)]
+    cases = [TAX_DEFAULTS, GKV, PKV_EXAMPLE] + [random_tax_case(rng) for _ in range(400)]
     xs = [FREE, END1, END2, END3, 100_000.0] + [rng.uniform(0, 400_000) for _ in range(400)]
     return cases, xs, run_tax_js(cases, xs)
 
@@ -466,12 +475,29 @@ class TestTheTaxText:
         for k in ["premium", "basis", "care"]:
             assert f"{TAX_DEFAULTS[k]}&nbsp;€" in text, k
 
+    def test_the_private_defaults_are_the_2026_premiums_in_retirement(self):
+        # The insurer's statement to the tax office for 2026 (also in test_real_payslips.py): 638 € health, 349 € of it
+        # basic, 57 € care. Sick pay and the 10 % surcharge were 15.7 % of the health premium in the 2024 tariffs
+        # (the offer of 21.08.2024 in the documents repository); the basic part carries the surcharge in full.
+        premium, basis, care, gone = 638, 349, 57, 15.7
+        assert round(premium * (100 - gone) / 100) == TAX_DEFAULTS["premium"]
+        assert round(basis / 1.1) == TAX_DEFAULTS["basis"] and care == TAX_DEFAULTS["care"]
+        text = section("hd")
+        for want in ["638&nbsp;€", "349&nbsp;€", "57&nbsp;€", "15,7&nbsp;%", "638 × 84,3&nbsp;% ≈ 538&nbsp;€",
+                     "349 ÷ 1,1 ≈ 317&nbsp;€"]:
+            assert want in text, want
+
+    def test_premiums_saved_at_the_old_example_take_the_new_defaults(self):
+        old = {k: f"{PKV_EXAMPLE[k]}" for k in ("premium", "basis", "care")}
+        assert f"const OLD_TAX = {{premium: '{old['premium']}', basis: '{old['basis']}', care: '{old['care']}'}};" in HTML
+        assert "tax: S.tax, taxv: TAX_V}" in HTML and "const now = d.taxv === TAX_V" in HTML
+
     def test_the_mode_switch_holds_both_sets_of_fields(self):
         assert re.findall(r'name="t-mode" value="(\w+)"', HTML) == list(TAX_USES)
         for k in TAX_KEYS:
             assert f'id="t-{k}"' in HTML, k
-        gkv = re.search(r'<div id="t-gkv">(.*?)</div></div>', HTML, re.S).group(1)
-        pkv = re.search(r'<div id="t-pkv" hidden>(.*?)\n        </div>', HTML, re.S).group(1)
+        gkv = re.search(r'<div id="t-gkv" hidden>(.*?)</div></div>', HTML, re.S).group(1)   # private insurance shows first
+        pkv = re.search(r'<div id="t-pkv">(.*?)\n        </div>', HTML, re.S).group(1)
         assert re.findall(r'id="t-(\w+)"', gkv) == ["health"]
         assert re.findall(r'id="t-(\w+)"', pkv) == ["premium", "basis", "care"]
 
@@ -479,4 +505,4 @@ class TestTheTaxText:
         rates = [tax_calc({**TAX_DEFAULTS, "extra": compute(PLAN, p)["gross"]})["rate"] * 100 for p in PRESETS[1:]]
         low, high = (f"{round(r, 1):g}".replace(".", ",") + "&nbsp;%" for r in (min(rates), max(rates)))
         assert f"от {low} до {high}" in section("hd")
-        assert all(p["tax"] > max(rates) for p in PRESETS[1:])   # «чуть выше»
+        assert all(min(rates) < p["tax"] < max(rates) for p in PRESETS[1:])   # «примерно то»

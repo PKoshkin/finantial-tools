@@ -137,8 +137,8 @@ figcaption{font-size:13px;color:var(--mut);margin-top:8px;max-width:80ch}
           <label><input type="radio" name="t-mode" value="gkv">больничная касса</label>
           <label><input type="radio" name="t-mode" value="pkv">частная, ПКВ</label>
         </div></fieldset>
-        <div id="t-gkv"><div class="fl"><label for="t-health">Медстраховка и уход, % гос. пенсии</label><input id="t-health" class="num" inputmode="decimal" autocomplete="off"></div></div>
-        <div id="t-pkv" hidden>
+        <div id="t-gkv" hidden><div class="fl"><label for="t-health">Медстраховка и уход, % гос. пенсии</label><input id="t-health" class="num" inputmode="decimal" autocomplete="off"></div></div>
+        <div id="t-pkv">
           <div class="fl"><label for="t-premium">Взнос за медстраховку, € в месяц</label><input id="t-premium" class="num" inputmode="decimal" autocomplete="off"></div>
           <div class="fl"><label for="t-basis">Из него базовая часть, € в месяц</label><input id="t-basis" class="num" inputmode="decimal" autocomplete="off"></div>
           <div class="fl"><label for="t-care">Взнос за уход, € в месяц</label><input id="t-care" class="num" inputmode="decimal" autocomplete="off"></div>
@@ -190,15 +190,15 @@ figcaption{font-size:13px;color:var(--mut);margin-top:8px;max-width:80ch}
     <h2 id="hd">Откуда числа по умолчанию</h2>
     <ul>
       <li><b>Налог.</b> 40 лет по 1,925 балла. Балл стоит 42,52&nbsp;€ в месяц — с 01.07.2026. Пенсия сверху 3&nbsp;700&nbsp;€ в месяц — примерно пенсия до налога у Нюрнбергера «регулярный сейчас» ниже. Шкала — §32a EStG на 2026 год; солидарный сбор — если налог больше 20&nbsp;350&nbsp;€.</li>
-      <li><b>Медстраховка.</b> В больничной кассе пенсионер платит 12,35&nbsp;% гос. пенсии: половину общей ставки 14,6&nbsp;% и среднего дополнительного взноса 2,9&nbsp;%, это 7,3 + 1,45&nbsp;%, и весь взнос за уход 3,6&nbsp;%. В ПКВ пенсионная касса доплачивает к взносу 8,75&nbsp;% гос. пенсии, но не больше половины взноса за медстраховку. Взносы ПКВ по умолчанию — пример: 600&nbsp;€ в месяц за медстраховку, из них 450&nbsp;€ базовая часть, и 60&nbsp;€ за уход.</li>
+      <li><b>Медстраховка.</b> По умолчанию — ПКВ, взносы из справки страховой для налоговой на 2026 год: 638&nbsp;€ в месяц за медстраховку, из них 349&nbsp;€ базовая часть, и 57&nbsp;€ за уход. На пенсии из взноса за медстраховку уходят больничные и надбавка 10&nbsp;% — по тарифам 2024 года это 15,7&nbsp;%: остаётся 638 × 84,3&nbsp;% ≈ 538&nbsp;€, из них базовая часть 349 ÷ 1,1 ≈ 317&nbsp;€. Пенсионная касса доплачивает к взносу ПКВ 8,75&nbsp;% гос. пенсии, но не больше половины взноса за медстраховку. В больничной кассе пенсионер платит 12,35&nbsp;% гос. пенсии: половину общей ставки 14,6&nbsp;% и среднего дополнительного взноса 2,9&nbsp;%, это 7,3 + 1,45&nbsp;%, и весь взнос за уход 3,6&nbsp;%.</li>
       <li><b>Общие.</b> Взносы 37 лет, изъятие сразу после них. Рост рынка 5&nbsp;% сверх инфляции.</li>
       <li><b>ETF.</b> Комиссия в год 0,48&nbsp;% капитала: 0,07&nbsp;% берёт фонд и 0,41&nbsp;% — налог на Vorabpauschale. Vorabpauschale равна 70&nbsp;% базовой ставки 3,2&nbsp;%, облагается 70&nbsp;% её по ставке 26,375&nbsp;%: 3,2 × 70&nbsp;% × 70&nbsp;% × 26,375&nbsp;% ≈ 0,41&nbsp;%. Изъятие 3,5&nbsp;% в год. Налог с изъятия 9,1&nbsp;%: прибыль считаем равной 49,5&nbsp;% изъятия, облагается 70&nbsp;% прибыли по ставке 26,375&nbsp;%: 49,5 × 70&nbsp;% × 26,375&nbsp;% ≈ 9,1&nbsp;%.</li>
-      <li><b>Нюрнбергер, все три.</b> Возврат налога 47&nbsp;% со взноса. Издержки договора 0,77&nbsp;% в год: 0,40&nbsp;% сам договор и 0,37&nbsp;% фонды. Выплата 2,94&nbsp;% капитала в год — растущая форма договора, средняя оценка. Налог на пенсию 40&nbsp;% — чуть выше, чем даёт калькулятор налога наверху для пенсий этих трёх вариантов: от 37,5&nbsp;% до 39,4&nbsp;%.</li>
+      <li><b>Нюрнбергер, все три.</b> Возврат налога 47&nbsp;% со взноса. Издержки договора 0,77&nbsp;% в год: 0,40&nbsp;% сам договор и 0,37&nbsp;% фонды. Выплата 2,94&nbsp;% капитала в год — растущая форма договора, средняя оценка. Налог на пенсию 40&nbsp;% — примерно то, что даёт калькулятор налога наверху для пенсий этих трёх вариантов: от 38,6&nbsp;% до 40,3&nbsp;%.</li>
       <li><b>Комиссия со взноса у Нюрнбергера.</b> Регулярный взнос — 4,5&nbsp;%, а пока по договору идут A+V (до 03.2030) — ещё 19,4&nbsp;%, итого 23,9&nbsp;%. С 2031 года остаются 4,5&nbsp;%. Zuzahlung — 7&nbsp;%.</li>
     </ul>
   </section>
 </main>
-<footer class="foot">Версия 1.5 от 07.12.2026. Всё считается в браузере, числа запоминаются в этом браузере. Это арифметика по заданным числам, а не инвестиционный совет.</footer>
+<footer class="foot">Версия 1.6 от 07.12.2026. Всё считается в браузере, числа запоминаются в этом браузере. Это арифметика по заданным числам, а не инвестиционный совет.</footer>
 
 <script id="model">
 const MODEL = (() => {
@@ -241,8 +241,9 @@ const MODEL = (() => {
   // and the care premium are deducted in full, less the pension fund's tax-free subsidy (§106 SGB VI); the rest of the
   // health premium only as far as all of it stays under the §10 Abs. 4 cap (german_tax.py leaves that rest out).
   const TAX = (() => {
-    const DEFAULTS = {work: 40, points: 1.925, rentenwert: 42.52, mode: 'gkv', health: 12.35, premium: 600, basis: 450,
-                      care: 60, extra: 3700};
+    // The private premiums are the 2026 ones the insurer reported to the tax office, less sick pay and the 10 % surcharge.
+    const DEFAULTS = {work: 40, points: 1.925, rentenwert: 42.52, mode: 'pkv', health: 12.35, premium: 538, basis: 317,
+                      care: 57, extra: 3700};
     const KEYS = ['work', 'points', 'rentenwert', 'health', 'premium', 'basis', 'care', 'extra'];   // the numbers typed
     const USES = {gkv: ['work', 'points', 'rentenwert', 'health', 'extra'],                       // what each mode reads
                   pkv: ['work', 'points', 'rentenwert', 'premium', 'basis', 'care', 'extra']};
@@ -368,6 +369,8 @@ const FIELDS = [['own', 'Свои деньги в месяц, €'], ['refund', 
 const PLAN_KEYS = ['years', 'start', 'market'];
 const T = M.TAX;
 const taxDefaults = () => ({mode: T.DEFAULTS.mode, ...Object.fromEntries(T.KEYS.map(k => [k, inStr(T.DEFAULTS[k])]))});
+const TAX_V = 2;                                              // the calculator's defaults as saved: 2 since version 1.6
+const OLD_TAX = {premium: '600', basis: '450', care: '60'};   // the example premiums of versions 1.4 and 1.5
 
 let seq = 0, undo = null;
 const gross = new Map();   // each card's pension before tax, for its button that sends it to the tax calculator
@@ -379,14 +382,17 @@ const load = () => {
     if (!d || !d.plan || !Array.isArray(d.list) || !d.list.length) return null;
     const str = x => (typeof x === 'string' ? x : '');
     const tax = d.tax && typeof d.tax === 'object' ? d.tax : {};   // version 1.1 had no tax calculator
+    // Saved before 1.6, when the calculator started on the statutory insurance with example premiums: the mode and the
+    // premiums still at those defaults take the new ones, numbers typed in stay.
+    const now = d.taxv === TAX_V, old = now ? {} : OLD_TAX;
     return {plan: Object.fromEntries(PLAN_KEYS.map(k => [k, str(d.plan[k])])),
             list: d.list.map(it => ({id: ++seq, name: str(it && it.name), v: Object.fromEntries(M.KEYS.map(k => [k, str(it && it.v && it.v[k])]))})),
-            tax: {mode: tax.mode === 'pkv' ? 'pkv' : 'gkv',   // versions before 1.4 knew no private insurance
-                  ...Object.fromEntries(T.KEYS.map(k => [k, typeof tax[k] === 'string' ? tax[k] : inStr(T.DEFAULTS[k])]))}};
+            tax: {mode: now && (tax.mode === 'gkv' || tax.mode === 'pkv') ? tax.mode : T.DEFAULTS.mode,
+                  ...Object.fromEntries(T.KEYS.map(k => [k, typeof tax[k] === 'string' && tax[k] !== old[k] ? tax[k] : inStr(T.DEFAULTS[k])]))}};
   } catch (e) { return null; }
 };
 const save = () => {
-  try { localStorage.setItem(STORE, JSON.stringify({plan: S.plan, list: S.list.map(it => ({name: it.name, v: it.v})), tax: S.tax})); } catch (e) { /* no storage here */ }
+  try { localStorage.setItem(STORE, JSON.stringify({plan: S.plan, list: S.list.map(it => ({name: it.name, v: it.v})), tax: S.tax, taxv: TAX_V})); } catch (e) { /* no storage here */ }
 };
 let S = load() || defaults();
 
