@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Пенсия: простое сравнение</title>
+<title>Pension: a simple comparison</title>
 <style>
 /* VOICE: plain: numbers typed by hand, the arithmetic written out, nothing hidden.
    IDEA: a sheet of squared paper: one row per option, every sum written out beneath it.
@@ -470,7 +470,7 @@ const TEXT = (() => {
       '<b>Нюрнбергер, все три.</b> Возврат налога 47&nbsp;% со взноса. Комиссия в год 0,77&nbsp;% капитала: 0,40&nbsp;% берёт сам договор и 0,37&nbsp;% — фонды. Выплата 2,94&nbsp;% капитала в год — растущая (динамическая) форма выплаты, средняя оценка. Налог — как с пенсии, по шкале вместе с гос. пенсией.',
       '<b>Комиссия со взноса у Нюрнбергера.</b> Регулярный взнос — 4,5&nbsp;%, а пока по договору списываются расходы на заключение и сбыт (A+V, до 03.2030) — ещё 19,4&nbsp;%, итого 23,9&nbsp;%. С 2031 года, первого полного года без A+V, остаются 4,5&nbsp;%. Дополнительный взнос (Zuzahlung) — 7&nbsp;%.',
     ]),
-    foot: 'Версия 3.0 от 07.12.2026. Всё считается в браузере, числа запоминаются в этом браузере. Это арифметика по заданным числам, а не инвестиционный совет.',
+    foot: 'Версия 3.1 от 07.12.2026. Всё считается в браузере, числа запоминаются в этом браузере. Это арифметика по заданным числам, а не инвестиционный совет.',
     // An instrument's card, the status lines
     fields: {own: 'Свои деньги в месяц, €', refund: 'Возврат налога со взноса, %', fee: 'Комиссия со взноса, %',
              yearlyFee: 'Комиссия в год, % капитала', withdrawal: 'Изъятие в год, % капитала', profit: 'Доля прибыли в изъятии, %',
@@ -649,7 +649,7 @@ const TEXT = (() => {
       '<b>Nürnberger, all three.</b> A tax refund of 47% on contributions. A yearly fee of 0.77% of capital: 0.40% for the contract itself and 0.37% for the funds. A payout of 2.94% of capital a year: the contract’s rising (dynamic) pension option, a central estimate. Taxed as a pension, at income tax rates together with the state pension.',
       '<b>Fee on Nürnberger contributions.</b> 4.5% on the regular contribution, plus another 19.4% while the acquisition and distribution costs (A+V) are being charged, until March 2030: 23.9% in all. From 2031, the first full year without A+V, 4.5% remains. On the top-up (Zuzahlung), 7%.',
     ]),
-    foot: 'Version 3.0, 7 December 2026. Everything is calculated in your browser, which also stores the numbers you enter. This is arithmetic on those numbers, not investment advice.',
+    foot: 'Version 3.1, 7 December 2026. Everything is calculated in your browser, which also stores the numbers you enter. This is arithmetic on those numbers, not investment advice.',
     fields: {own: 'Your own money, € a month', refund: 'Tax refund on contributions, %', fee: 'Fee on contributions, %',
              yearlyFee: 'Yearly fee, % of capital', withdrawal: 'Yearly payout, % of capital', profit: 'Gain share of each payout, %',
              tax: 'Tax rate on the payout, %'},
@@ -821,7 +821,7 @@ const TEXT = (() => {
       '<b>Nürnberger, alle drei Varianten.</b> Steuererstattung: 47&nbsp;% des Beitrags. Laufende Kosten 0,77&nbsp;% des Kapitals im Jahr: 0,40&nbsp;% für den Vertrag selbst und 0,37&nbsp;% für die Fonds. Auszahlung 2,94&nbsp;% des Kapitals im Jahr: die dynamische Rentenform des Vertrags, eine mittlere Schätzung. Besteuert wie eine Rente: nach Tarif zusammen mit der gesetzlichen Rente.',
       '<b>Kosten auf die Beiträge bei der Nürnberger.</b> Auf den laufenden Beitrag 4,5&nbsp;%, dazu bis 03/2030 weitere 19,4&nbsp;% Abschluss- und Vertriebskosten (A+V), zusammen 23,9&nbsp;%. Ab 2031, dem ersten vollen Jahr ohne A+V, bleiben 4,5&nbsp;%. Auf Zuzahlungen 7&nbsp;%.',
     ]),
-    foot: 'Version 3.0 vom 07.12.2026. Alles wird im Browser berechnet, die Zahlen werden in diesem Browser gespeichert. Die Seite rechnet nur mit den eingegebenen Zahlen und ist keine Anlageberatung.',
+    foot: 'Version 3.1 vom 07.12.2026. Alles wird im Browser berechnet, die Zahlen werden in diesem Browser gespeichert. Die Seite rechnet nur mit den eingegebenen Zahlen und ist keine Anlageberatung.',
     fields: {own: 'Eigenes Geld im Monat, €', refund: 'Steuererstattung, % des Beitrags', fee: 'Kosten, % des Beitrags',
              yearlyFee: 'Laufende Kosten im Jahr, % des Kapitals', withdrawal: 'Entnahme im Jahr, % des Kapitals',
              profit: 'Gewinnanteil an der Entnahme, %', tax: 'Steuersatz auf die Auszahlung, %'},
@@ -1237,19 +1237,15 @@ const chartData = new Map();    // instrument id → what its chart draws
 const charts = new WeakMap();   // a chart's figure → its geometry and the point shown
 
 // ---- What is kept in this browser ----
-// The numbers are kept as typed, in the language they were typed in, which is kept with them. A save without a
-// language was made by the Russian-only page; with no save the browser's language picks one, English if none fits.
+// The numbers are kept as typed, in the language they were typed in, which is kept with them; a save without a
+// language was made by the Russian-only page. The page opens in English unless a language was picked with the switch,
+// which the save marks: a save without the mark opens in English too, its numbers rewritten the English way.
+const DEFAULT_LANG = 'en';
 const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } };
 const valid = d => Boolean(d && d.shared && typeof d.shared === 'object' && Array.isArray(d.list) && d.list.length);
-const browserLang = () => {
-  for (const l of (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''])) {
-    const c = String(l).slice(0, 2).toLowerCase();
-    if (LANGS.includes(c)) return c;
-  }
-  return 'en';
-};
 const saved = read(STORE);
-setLang(valid(saved) ? (LANGS.includes(saved.lang) ? saved.lang : 'ru') : read(OLD_STORE) ? 'ru' : browserLang());
+setLang(valid(saved) ? (LANGS.includes(saved.lang) ? saved.lang : 'ru') : read(OLD_STORE) ? 'ru' : DEFAULT_LANG);
+let picked = Boolean(valid(saved) && saved.picked === true && LANGS.includes(saved.lang));
 
 const sharedDefaults = () => ({...Object.fromEntries(M.SHARED_KEYS.map(k => [k, K.inStr(M.SHARED[k])])), mode: M.SHARED.mode});
 const fresh = (p, name) => ({id: ++seq, name, v: {...Object.fromEntries(M.KEYS.map(k => [k, K.inStr(p[k])])), taxMode: p.taxMode}});
@@ -1286,7 +1282,7 @@ const load = () => {
   } catch (e) { return null; }
 };
 const save = () => {
-  try { localStorage.setItem(STORE, JSON.stringify({lang, shared: S.shared, list: S.list.map(it => ({name: it.name, v: it.v}))})); } catch (e) { /* no storage here */ }
+  try { localStorage.setItem(STORE, JSON.stringify({lang, picked, shared: S.shared, list: S.list.map(it => ({name: it.name, v: it.v}))})); } catch (e) { /* no storage here */ }
 };
 let S = load() || defaults();
 
@@ -1474,8 +1470,7 @@ const remember = () => { undo = JSON.parse(JSON.stringify(S.list)); };
 // ---- Another language ----
 // Every number typed is rewritten the new language's way, a number that does not read stays as typed. A name the
 // page gave (a preset, a new instrument, a copy of one) takes the new language's words; a name of one's own stays.
-const switchLang = code => {
-  if (code === lang || !LANGS.includes(code)) return;
+const toLang = code => {   // everything kept is rewritten in the new language; drawing it is the caller's
   const from = t, fromK = K;
   setLang(code);
   const num = x => { const v = fromK.parse(x); return Number.isFinite(v) ? K.inStr(v) : x; };
@@ -1498,6 +1493,12 @@ const switchLang = code => {
   list(S.list);
   list(undo);
   if (listMsg && listMsg.kind === 'removed') listMsg.name = nameIn(listMsg.name);
+};
+const switchLang = code => {
+  if (!LANGS.includes(code)) return;
+  picked = true;
+  if (code === lang) { save(); return; }
+  toLang(code);
   applyStatic();
   renderShared();
   renderList();
@@ -1608,6 +1609,7 @@ if (window.ResizeObserver) {
   new ResizeObserver(() => { const w = listEl.clientWidth; if (w && w !== seenW) { seenW = w; drawOpen(); } }).observe(listEl);
 }
 
+if (!picked && lang !== DEFAULT_LANG) toLang(DEFAULT_LANG);   // a save with no language picked opens in English
 applyStatic();
 renderShared();
 renderList();

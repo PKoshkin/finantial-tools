@@ -13,7 +13,8 @@ tariff where that is lower (a fund), or at a rate typed in. Four layers:
 - the defaults are the four instruments asked for, the page's text names the same numbers, and the layout is version
   2's: the shared numbers, the bars, then one row per instrument with its own «Как посчитано»;
 - since version 3.0 the page speaks Russian, English and German: every language has every text, writes and reads
-  numbers its own way, and every branch of the arithmetic written out reads in each of them (needs node).
+  numbers its own way, and every branch of the arithmetic written out reads in each of them (needs node); since 3.1
+  it opens in English unless a language was picked with the switch.
 """
 from __future__ import annotations
 
@@ -731,7 +732,7 @@ class TestTheText:
 
     def test_the_page_stands_alone(self):
         assert "<script src" not in HTML and "<link" not in HTML and "http" not in HTML
-        for version in ["Версия 3.0 от 07.12.2026", "Version 3.0, 7 December 2026", "Version 3.0 vom 07.12.2026"]:
+        for version in ["Версия 3.1 от 07.12.2026", "Version 3.1, 7 December 2026", "Version 3.1 vom 07.12.2026"]:
             assert version in HTML, version
         assert "Налог в год" not in HTML                        # one yearly field since version 1.1
 
@@ -772,13 +773,22 @@ class TestTheLanguages:
         assert "btn.setAttribute('aria-pressed', String(btn.dataset.lang === lang))" in code
         assert "document.documentElement.lang = lang;" in code and "document.title = t.title;" in code
 
-    def test_the_language_is_kept_with_the_numbers(self):
+    def test_the_page_opens_in_english_unless_a_language_was_picked(self):
         code = script("ui")
-        # A save keeps its language; one without a language is the Russian-only page's, and so is the v2 save.
-        assert ("setLang(valid(saved) ? (LANGS.includes(saved.lang) ? saved.lang : 'ru') : read(OLD_STORE) ? 'ru' : browserLang());"
+        assert "const DEFAULT_LANG = 'en';" in code and "navigator" not in code   # the browser's language picks nothing
+        assert '<html lang="en">' in HTML and "<title>Pension: a simple comparison</title>" in HTML
+        # A save keeps the language its numbers were typed in (one without a language is the Russian-only page's, and
+        # so is the v2 save) and whether that language was picked with the switch.
+        assert ("setLang(valid(saved) ? (LANGS.includes(saved.lang) ? saved.lang : 'ru') : read(OLD_STORE) ? 'ru' : DEFAULT_LANG);"
                 in code)
-        assert "JSON.stringify({lang, shared: S.shared," in code
-        assert "return 'en';" in code.split("const browserLang")[1].split("const saved")[0]
+        assert "let picked = Boolean(valid(saved) && saved.picked === true && LANGS.includes(saved.lang));" in code
+        assert "JSON.stringify({lang, picked, shared: S.shared," in code
+        # A save with no language picked is read the way it was typed, then rewritten in English before anything is drawn.
+        start = code.index("if (!picked && lang !== DEFAULT_LANG) toLang(DEFAULT_LANG);")
+        assert code.index("let S = load() || defaults();") < start < code.index("applyStatic();\nrenderShared();\nrenderList();\n}")
+        # Only the switch picks a language, the one already shown included.
+        switch = code.split("const switchLang = code => {")[1].split("\n};")[0]
+        assert "picked = true;" in switch and "if (code === lang) { save(); return; }" in switch and "toLang(code);" in switch
 
     def test_the_presets_are_named_in_every_language(self, page):
         # The Russian names are those saved before 3.0, so an old list switches language with the rest.
