@@ -595,7 +595,7 @@ class TestTheText:
 
     def test_the_page_stands_alone(self):
         assert "<script src" not in HTML and "<link" not in HTML and "http" not in HTML
-        assert "Версия 2.3 от 07.12.2026" in HTML
+        assert "Версия 2.4 от 07.12.2026" in HTML
         assert "Налог в год" not in HTML                        # one yearly field since version 1.1
 
     def test_the_page_mentions_no_other_page(self):
@@ -635,6 +635,17 @@ class TestTheLayout:
                         "<h3>Налог: своя ставка</h3>", "<h3>Капитал</h3>", "<h3>Пенсия до налога</h3>", "<h3>На руки</h3>"]:
             assert heading in code, heading
         assert "${INCOME_FIG}" in code and "GAIN_FIG" in code.split("const gainHow")[1].split("const manualHow")[0]
+
+    def test_a_fund_shows_the_tariff_only_where_it_applies(self):
+        # Pavel, 07.12.2026: where the tariff does not apply (the ETF), no chart, only the arithmetic of the flat rate.
+        code = ui()
+        gain = code.split("const gainHow")[1].split("const manualHow")[0]
+        assert "${r.byTariff ? GAIN_FIG : ''}" in gain
+        assert "inst.taxMode === 'gain' && r.byTariff));" in code          # no chart data, and no say in the common scale
+        assert "Если по шкале вместе с гос. пенсией налог меньше" not in code and "больше, поэтому остаётся" not in code
+        assert "вся площадь под линией" not in code and ".tsvg .bx" not in HTML and ".sw.x" not in HTML
+        # At the defaults the flat rate applies to the ETF; five years of work make the tariff lower, and the chart shows.
+        assert not compute(SHARED, ETF)["byTariff"] and compute({**SHARED, "work": 5}, ETF)["byTariff"]
 
     def test_the_capital_is_explained_step_by_step(self):
         code = ui()
