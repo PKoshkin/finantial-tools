@@ -190,15 +190,19 @@ class TestTheText:
                 if p[k]:
                     assert ru(p[k]) in text, (p["name"], k)
 
-    def test_the_defaults_follow_from_the_big_page(self):
+    def test_the_defaults_add_up(self):
         assert round(0.07 + 3.2 * 0.7 * 0.7 * 0.26375, 2) == ETF["yearlyFee"]   # the fund's fee and the tax on the Vorabpauschale
         assert round(49.5 * 0.7 * 0.26375, 1) == ETF["tax"]              # its tax share of a withdrawal
         assert round(4.5 + 19.4, 1) == PRESETS[1]["fee"]                 # 4.5 % and the A+V until 03.2030
 
     def test_the_page_stands_alone(self):
         assert "<script src" not in HTML and "<link" not in HTML and "http" not in HTML
-        assert "Версия 1.2 от 07.12.2026" in HTML
+        assert "Версия 1.3 от 07.12.2026" in HTML
         assert "Налог в год" not in HTML                        # one yearly field since version 1.1
+
+    def test_the_page_mentions_no_other_page(self):
+        assert not re.search(r"больш\w* страниц|странице сравнения|big page", HTML)
+        assert "Что упрощено" not in HTML and 'id="hs"' not in HTML   # dropped in version 1.3
 
 
 # --- The tax calculator --------------------------------------------------------------------------------
@@ -397,3 +401,9 @@ class TestTheTaxText:
         for want in ["40 лет", "1,925", "42,52&nbsp;€", "12,35&nbsp;%", "3&nbsp;700&nbsp;€", f"{rate}&nbsp;%"]:
             assert want in text, want
         assert round(14.6 / 2 + 2.9 / 2 + 3.6, 2) == TAX_DEFAULTS["health"]   # the split the text gives
+
+    def test_the_defaults_section_names_the_calculators_range_for_the_nuernberger_pensions(self):
+        rates = [tax_calc({**TAX_DEFAULTS, "extra": compute(PLAN, p)["gross"]})["rate"] * 100 for p in PRESETS[1:]]
+        low, high = (f"{round(r, 1):g}".replace(".", ",") + "&nbsp;%" for r in (min(rates), max(rates)))
+        assert f"от {low} до {high}" in section("hd")
+        assert all(p["tax"] > max(rates) for p in PRESETS[1:])   # «чуть выше»
