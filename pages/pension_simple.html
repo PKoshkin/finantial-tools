@@ -62,7 +62,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .opts label{display:inline-flex;align-items:center;gap:8px;min-height:40px;font-size:15px;cursor:pointer}
 .opts input{width:18px;height:18px;margin:0;padding:0;accent-color:var(--id)}
 .sres{font-size:16px;margin:16px 0 2px;font-variant-numeric:tabular-nums;max-width:90ch}
-.sbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:4px}
 .bars{display:grid;grid-template-columns:minmax(0,max-content) minmax(0,1fr) max-content;gap:2px 14px;align-items:center;margin-top:6px}
 .bn{font-weight:600;line-height:1.25;max-width:260px}
 .bt{height:30px;background:var(--wash);border-radius:0 4px 4px 0}
@@ -191,7 +190,6 @@ figcaption{font-size:13px;color:var(--mut);margin-top:8px;max-width:80ch}
     </div>
     <p class="sres" id="sres"></p>
     <details><summary data-t="howCalc"></summary><div class="hw" id="shw"></div></details>
-    <div class="sbar"><button id="sreset" type="button" data-t="reset"></button><div class="status" id="sstatus" role="status"></div></div>
   </section>
   <section class="res" aria-labelledby="hr">
     <h2 id="hr" data-t="hResult"></h2>
@@ -446,7 +444,7 @@ const TEXT = (() => {
     health: 'Медстраховка и уход, % гос. пенсии', premium: 'Взнос за медстраховку, € в месяц',
     basis: 'Из него базовая часть, € в месяц', care: 'Взнос за уход, € в месяц',
     pkvHint: 'Взносы — какими они будут на пенсии, в сегодняшних евро: без больничных (Krankentagegeld) и без надбавки 10&nbsp;%, которую платят до 60&nbsp;лет. Возврат за год без счетов (Pauschalerstattung) не вычитайте: на пенсии к врачам ходят чаще. Базовую часть (Basisabsicherung) страховая пишет в ежегодной справке для налоговой.',
-    howCalc: 'Как посчитано', reset: 'Вернуть исходные', hResult: 'Пенсия в месяц после налога, в сегодняшних евро',
+    howCalc: 'Как посчитано', reset: 'Сбросить всё', hResult: 'Пенсия в месяц после налога, в сегодняшних евро',
     hList: 'Инструменты', add: '+ Добавить инструмент',
     listLead: 'Налог считается для каждого инструмента отдельно: как будто сверх гос. пенсии есть только он.',
     hMethod: 'Как считаем',
@@ -470,7 +468,7 @@ const TEXT = (() => {
       '<b>Нюрнбергер, все три.</b> Возврат налога 47&nbsp;% со взноса. Комиссия в год 0,77&nbsp;% капитала: 0,40&nbsp;% берёт сам договор и 0,37&nbsp;% — фонды. Выплата 2,94&nbsp;% капитала в год — растущая (динамическая) форма выплаты, средняя оценка. Налог — как с пенсии, по шкале вместе с гос. пенсией.',
       '<b>Комиссия со взноса у Нюрнбергера.</b> Регулярный взнос — 4,5&nbsp;%, а пока по договору списываются расходы на заключение и сбыт (A+V, до 03.2030) — ещё 19,4&nbsp;%, итого 23,9&nbsp;%. С 2031 года, первого полного года без A+V, остаются 4,5&nbsp;%. Дополнительный взнос (Zuzahlung) — 7&nbsp;%.',
     ]),
-    foot: 'Версия 3.1 от 07.12.2026. Всё считается в браузере, числа запоминаются в этом браузере. Это арифметика по заданным числам, а не инвестиционный совет.',
+    foot: 'Версия 3.2 от 07.12.2026. Всё считается в браузере, числа запоминаются в этом браузере. Это арифметика по заданным числам, а не инвестиционный совет.',
     // An instrument's card, the status lines
     fields: {own: 'Свои деньги в месяц, €', refund: 'Возврат налога со взноса, %', fee: 'Комиссия со взноса, %',
              yearlyFee: 'Комиссия в год, % капитала', withdrawal: 'Изъятие в год, % капитала', profit: 'Доля прибыли в изъятии, %',
@@ -481,7 +479,7 @@ const TEXT = (() => {
               zuzahlung: 'Нюрнбергер, Zuzahlung'},
     newName: n => `Инструмент ${n}`, copySuffix: ' (копия)', noName: 'Без названия', nameLabel: 'Название инструмента',
     namePh: 'Название', copy: 'Сделать копию', remove: 'Убрать', undo: 'Вернуть как было', removed: x => `Убрано: «${x}».`,
-    sharedReset: 'Общие числа вернулись к исходным.', listReset: 'Инструменты вернулись к исходным.',
+    allReset: 'Общие числа и инструменты вернулись к исходным.',
     // Messages and results
     planBad: a => `Проверьте: годы — целые от 0 до ${a.years}, рост рынка — от ${a.lo} до ${a.hi}.`,
     startEarly: n => `Изъятия начинаются раньше, чем кончаются взносы: учитываем взносы только за ${ruYrs(n)}.`,
@@ -625,7 +623,7 @@ const TEXT = (() => {
     health: 'Health and long-term care, % of the state pension', premium: 'Health insurance premium, € a month',
     basis: 'Of which basic cover, € a month', care: 'Long-term care premium, € a month',
     pkvHint: 'Enter the premiums you will pay in retirement, in today’s euros: without the sick-pay cover (Krankentagegeld) and without the statutory 10% surcharge paid until age 60. Don’t deduct the no-claims refund (Pauschalerstattung): people see doctors more often in retirement. Your insurer shows the basic-cover part (Basisabsicherung) on its annual certificate for the tax office.',
-    howCalc: 'How it’s calculated', reset: 'Reset to defaults', hResult: 'Monthly pension after tax, in today’s euros',
+    howCalc: 'How it’s calculated', reset: 'Reset everything', hResult: 'Monthly pension after tax, in today’s euros',
     hList: 'Investments', add: '+ Add an investment',
     listLead: 'Each investment’s tax is worked out on its own, as if it were the only one on top of the state pension.',
     hMethod: 'How we calculate',
@@ -649,7 +647,7 @@ const TEXT = (() => {
       '<b>Nürnberger, all three.</b> A tax refund of 47% on contributions. A yearly fee of 0.77% of capital: 0.40% for the contract itself and 0.37% for the funds. A payout of 2.94% of capital a year: the contract’s rising (dynamic) pension option, a central estimate. Taxed as a pension, at income tax rates together with the state pension.',
       '<b>Fee on Nürnberger contributions.</b> 4.5% on the regular contribution, plus another 19.4% while the acquisition and distribution costs (A+V) are being charged, until March 2030: 23.9% in all. From 2031, the first full year without A+V, 4.5% remains. On the top-up (Zuzahlung), 7%.',
     ]),
-    foot: 'Version 3.1, 7 December 2026. Everything is calculated in your browser, which also stores the numbers you enter. This is arithmetic on those numbers, not investment advice.',
+    foot: 'Version 3.2, 7 December 2026. Everything is calculated in your browser, which also stores the numbers you enter. This is arithmetic on those numbers, not investment advice.',
     fields: {own: 'Your own money, € a month', refund: 'Tax refund on contributions, %', fee: 'Fee on contributions, %',
              yearlyFee: 'Yearly fee, % of capital', withdrawal: 'Yearly payout, % of capital', profit: 'Gain share of each payout, %',
              tax: 'Tax rate on the payout, %'},
@@ -659,7 +657,7 @@ const TEXT = (() => {
               zuzahlung: 'Nürnberger, top-up (Zuzahlung)'},
     newName: n => `Investment ${n}`, copySuffix: ' (copy)', noName: 'Untitled', nameLabel: 'Investment name',
     namePh: 'Name', copy: 'Duplicate', remove: 'Remove', undo: 'Undo', removed: x => `Removed “${x}”.`,
-    sharedReset: 'The shared numbers are back to their defaults.', listReset: 'The investments are back to their defaults.',
+    allReset: 'The shared numbers and the investments are back to their defaults.',
     planBad: a => `Check: years must be whole numbers from 0 to ${a.years}, and market growth from ${a.lo}% to ${a.hi}.`,
     startEarly: n => `Payouts start before contributions would end, so only ${enYrs(n)} of contributions are counted.`,
     startLate: n => `Between the last contribution and the first payout, the capital grows for ${enYrs(n)} without contributions.`,
@@ -797,7 +795,7 @@ const TEXT = (() => {
     health: 'Kranken- und Pflegeversicherung, % der gesetzlichen Rente', premium: 'Beitrag zur Krankenversicherung, € im Monat',
     basis: 'Davon Basisabsicherung, € im Monat', care: 'Beitrag zur Pflegeversicherung, € im Monat',
     pkvHint: 'Beiträge im Ruhestand, in heutigen Euro: ohne Krankentagegeld und ohne den gesetzlichen Zuschlag von 10&nbsp;%, der bis zum Alter von 60&nbsp;Jahren gezahlt wird. Ziehen Sie die Pauschalerstattung für leistungsfreie Jahre nicht ab: Im Alter geht man öfter zum Arzt. Den Anteil der Basisabsicherung nennt der Versicherer in der jährlichen Beitragsbescheinigung für das Finanzamt.',
-    howCalc: 'Rechenweg', reset: 'Zurücksetzen', hResult: 'Rente im Monat nach Steuern, in heutigen Euro',
+    howCalc: 'Rechenweg', reset: 'Alles zurücksetzen', hResult: 'Rente im Monat nach Steuern, in heutigen Euro',
     hList: 'Produkte', add: '+ Produkt hinzufügen',
     listLead: 'Die Steuer wird für jedes Produkt einzeln berechnet, als käme nur dieses zur gesetzlichen Rente hinzu.',
     hMethod: 'So wird gerechnet',
@@ -821,7 +819,7 @@ const TEXT = (() => {
       '<b>Nürnberger, alle drei Varianten.</b> Steuererstattung: 47&nbsp;% des Beitrags. Laufende Kosten 0,77&nbsp;% des Kapitals im Jahr: 0,40&nbsp;% für den Vertrag selbst und 0,37&nbsp;% für die Fonds. Auszahlung 2,94&nbsp;% des Kapitals im Jahr: die dynamische Rentenform des Vertrags, eine mittlere Schätzung. Besteuert wie eine Rente: nach Tarif zusammen mit der gesetzlichen Rente.',
       '<b>Kosten auf die Beiträge bei der Nürnberger.</b> Auf den laufenden Beitrag 4,5&nbsp;%, dazu bis 03/2030 weitere 19,4&nbsp;% Abschluss- und Vertriebskosten (A+V), zusammen 23,9&nbsp;%. Ab 2031, dem ersten vollen Jahr ohne A+V, bleiben 4,5&nbsp;%. Auf Zuzahlungen 7&nbsp;%.',
     ]),
-    foot: 'Version 3.1 vom 07.12.2026. Alles wird im Browser berechnet, die Zahlen werden in diesem Browser gespeichert. Die Seite rechnet nur mit den eingegebenen Zahlen und ist keine Anlageberatung.',
+    foot: 'Version 3.2 vom 07.12.2026. Alles wird im Browser berechnet, die Zahlen werden in diesem Browser gespeichert. Die Seite rechnet nur mit den eingegebenen Zahlen und ist keine Anlageberatung.',
     fields: {own: 'Eigenes Geld im Monat, €', refund: 'Steuererstattung, % des Beitrags', fee: 'Kosten, % des Beitrags',
              yearlyFee: 'Laufende Kosten im Jahr, % des Kapitals', withdrawal: 'Entnahme im Jahr, % des Kapitals',
              profit: 'Gewinnanteil an der Entnahme, %', tax: 'Steuersatz auf die Auszahlung, %'},
@@ -831,7 +829,7 @@ const TEXT = (() => {
               zuzahlung: 'Nürnberger, Zuzahlung'},
     newName: n => `Produkt ${n}`, copySuffix: ' (Kopie)', noName: 'Ohne Namen', nameLabel: 'Name des Produkts',
     namePh: 'Name', copy: 'Duplizieren', remove: 'Entfernen', undo: 'Rückgängig', removed: x => `„${x}“ entfernt.`,
-    sharedReset: 'Die gemeinsamen Werte sind zurückgesetzt.', listReset: 'Die Produkte sind zurückgesetzt.',
+    allReset: 'Die gemeinsamen Werte und die Produkte sind zurückgesetzt.',
     planBad: a => `Bitte prüfen Sie: Jahre ganzzahlig von 0 bis ${a.years}, Marktrendite von ${a.lo} bis ${a.hi}.`,
     startEarly: n => `Die Entnahme beginnt, bevor die Beiträge enden: Gerechnet werden nur ${deYrs(n)} Beiträge.`,
     startLate: n => `Zwischen dem letzten Beitrag und der ersten Entnahme wächst das Kapital ${deYrs(n)} lang ohne Beiträge.`,
@@ -1230,8 +1228,8 @@ const value = (key, s) => {
   return Number.isFinite(x) && x >= lo && x <= hi && (!whole || Number.isInteger(x)) ? x : NaN;
 };
 
-let seq = 0, undo = null, sharedUndo = null;
-let listMsg = null, sharedMsg = null;   // the status lines, kept as what they say so that a new language can say it again
+let seq = 0, undo = null;     // what «Undo» brings back: {list} after a removal, {list, shared} after a reset
+let listMsg = null;           // the status line, kept as what it says so that a new language can say it again
 const openCalc = new Set();     // the instruments whose «How it's calculated» is open
 const chartData = new Map();    // instrument id → what its chart draws
 const charts = new WeakMap();   // a chart's figure → its geometry and the point shown
@@ -1454,18 +1452,14 @@ const listStatus = msg => {           // {kind: 'removed', name} or {kind: 'rese
   const el = $('#status');
   listMsg = msg;
   if (!msg) { el.innerHTML = ''; undo = null; return; }
-  const text = msg.kind === 'removed' ? t.removed(msg.name || t.noName) : t.listReset;
+  const text = msg.kind === 'removed' ? t.removed(msg.name || t.noName) : t.allReset;
   el.innerHTML = `<span>${E.esc(text)}</span><button type="button" id="undo">${t.undo}</button>`;
-  $('#undo').addEventListener('click', () => { if (undo) { S.list = undo; undo = null; renderList(); } listStatus(null); });
+  $('#undo').addEventListener('click', () => {
+    if (undo) { S.list = undo.list; if (undo.shared) { S.shared = undo.shared; renderShared(); } undo = null; renderList(); }
+    listStatus(null);
+  });
 };
-const sharedStatus = msg => {         // {kind: 'reset'}; nothing clears it and its undo
-  const el = $('#sstatus');
-  sharedMsg = msg;
-  if (!msg) { el.innerHTML = ''; sharedUndo = null; return; }
-  el.innerHTML = `<span>${E.esc(t.sharedReset)}</span><button type="button" id="sundo">${t.undo}</button>`;
-  $('#sundo').addEventListener('click', () => { if (sharedUndo) { S.shared = sharedUndo; sharedUndo = null; renderShared(); update(); } sharedStatus(null); });
-};
-const remember = () => { undo = JSON.parse(JSON.stringify(S.list)); };
+const remember = () => { undo = {list: JSON.parse(JSON.stringify(S.list))}; };
 
 // ---- Another language ----
 // Every number typed is rewritten the new language's way, a number that does not read stays as typed. A name the
@@ -1489,9 +1483,8 @@ const toLang = code => {   // everything kept is rewritten in the new language; 
     }
   };
   shared(S.shared);
-  shared(sharedUndo);
   list(S.list);
-  list(undo);
+  if (undo) { shared(undo.shared); list(undo.list); }
   if (listMsg && listMsg.kind === 'removed') listMsg.name = nameIn(listMsg.name);
 };
 const switchLang = code => {
@@ -1503,7 +1496,6 @@ const switchLang = code => {
   renderShared();
   renderList();
   listStatus(listMsg);
-  sharedStatus(sharedMsg);
 };
 
 // ---- Events ----
@@ -1583,13 +1575,6 @@ $('#bars').addEventListener('click', e => {          // a bar's name opens its i
 });
 for (const el of document.querySelectorAll('[data-s]')) el.addEventListener('input', () => { S.shared[el.dataset.s] = el.value; update(); });
 for (const el of MODES) el.addEventListener('change', () => { if (el.checked) { S.shared.mode = el.value; renderShared(); update(); } });
-$('#sreset').addEventListener('click', () => {
-  sharedUndo = {...S.shared};
-  S.shared = sharedDefaults();
-  renderShared();
-  update();
-  sharedStatus({kind: 'reset'});
-});
 $('#add').addEventListener('click', () => {
   const it = fresh(M.BLANK, t.newName(S.list.length + 1));
   S.list.push(it);
@@ -1597,9 +1582,11 @@ $('#add').addEventListener('click', () => {
   renderList();
   focusName(it.id);
 });
-$('#reset').addEventListener('click', () => {
-  remember();
+$('#reset').addEventListener('click', () => {   // everything back to the defaults: the shared numbers and the four investments
+  undo = {list: JSON.parse(JSON.stringify(S.list)), shared: {...S.shared}};
+  S.shared = sharedDefaults();
   S.list = presets();
+  renderShared();
   renderList();
   listStatus({kind: 'reset'});
 });

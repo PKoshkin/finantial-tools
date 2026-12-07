@@ -732,7 +732,7 @@ class TestTheText:
 
     def test_the_page_stands_alone(self):
         assert "<script src" not in HTML and "<link" not in HTML and "http" not in HTML
-        for version in ["Версия 3.1 от 07.12.2026", "Version 3.1, 7 December 2026", "Version 3.1 vom 07.12.2026"]:
+        for version in ["Версия 3.2 от 07.12.2026", "Version 3.2, 7 December 2026", "Version 3.2 vom 07.12.2026"]:
             assert version in HTML, version
         assert "Налог в год" not in HTML                        # one yearly field since version 1.1
 
@@ -759,7 +759,7 @@ class TestTheLanguages:
 
     def test_the_page_asks_only_for_words_every_language_has(self, page):
         keys = re.findall(r'data-t="(\w+)"', HTML)
-        assert len(keys) == len(set(keys)) + 1 and keys.count("reset") == 2   # the two «reset» buttons share theirs
+        assert len(keys) == len(set(keys))                    # every text is asked for once, the one reset button's too
         for code in LANGS:
             for k in keys:
                 assert isinstance(page[code]["strings"][k], str) and page[code]["strings"][k], (code, k)
@@ -941,3 +941,21 @@ class TestTheLayout:
         # page wrote numbers the Russian way.
         assert (f"rate === ru.inStr({ETF['tax']:g}) ? 'gain' : rate === ru.inStr({NUERNBERGER['tax']:g}) ? 'income' : 'manual'"
                 in code)
+
+    def test_one_button_resets_everything(self):
+        # Since 3.2 one button brings back every default: the shared numbers and the four investments. Before, two
+        # buttons of the same name each reset half of the page.
+        code = script("ui")
+        assert HTML.count('data-t="reset"') == 1 and 'id="sreset"' not in HTML and "sharedStatus" not in code
+        handler = code.split("$('#reset').addEventListener('click', () => {")[1].split("\n});")[0]
+        for line in ["undo = {list: JSON.parse(JSON.stringify(S.list)), shared: {...S.shared}};", "S.shared = sharedDefaults();",
+                     "S.list = presets();", "renderShared();", "renderList();", "listStatus({kind: 'reset'});"]:
+            assert line in handler, line
+        assert "const defaults = () => ({shared: sharedDefaults(), list: presets()});" in code   # the same as a first visit
+        # «Undo» brings back what the reset replaced, the shared numbers included; after a removal only the list.
+        assert "if (undo) { S.list = undo.list; if (undo.shared) { S.shared = undo.shared; renderShared(); } undo = null; renderList(); }" in code
+        assert "const remember = () => { undo = {list: JSON.parse(JSON.stringify(S.list))}; };" in code
+        # A new language rewrites what «Undo» would bring back as well.
+        assert "if (undo) { shared(undo.shared); list(undo.list); }" in code
+        for code_, label in zip(LANGS, ["reset: 'Сбросить всё',", "reset: 'Reset everything',", "reset: 'Alles zurücksetzen',"]):
+            assert label in script("text"), code_
