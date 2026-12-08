@@ -17,6 +17,7 @@ from src.model import (
     Mortgage,
     OneOffCost,
     OneOffSpending,
+    OperatingCosts,
     RentalTaxation,
     Salary,
 )
@@ -108,6 +109,64 @@ class TestOneOffCosts:
             OneOffCost(year=0, amount=1.0)
         with pytest.raises(TypeError):
             flat(one_off_costs=(12_000.0,))
+
+
+class TestCostRelief:
+    """A seller who lets the rooms himself for the first year and charges no manager's fee."""
+
+    def worlds(self, **relief):
+        taxation = RentalTaxation(afa_rate=0.02, building_share=0.8)
+        cash = Etf(initial_capital=200_000.0)
+        costs = dict(monthly_deductible=400.0, monthly_own_reserve=50.0, yearly_increase_rate=0.02)
+        plain = run(household(), flat(taxation=taxation, operating_costs=OperatingCosts(**costs)), cash, years=3)
+        relieved = run(household(), flat(taxation=taxation, operating_costs=OperatingCosts(**costs, **relief)), cash,
+                       years=3)
+        return plain, relieved
+
+    def test_the_first_year_costs_less(self):
+        plain, relieved = self.worlds(monthly_relief=200.0, relief_years=1)
+        assert relieved.loc[0, "flat.monthly_operating_costs"] == pytest.approx(250.0)
+        assert relieved.loc[1, "flat.monthly_operating_costs"] == pytest.approx(250.0)
+        assert relieved.loc[1, "monthly_leftover"] == pytest.approx(plain.loc[1, "monthly_leftover"] + 200.0)
+        assert relieved.loc[1, "flat.cumulative_cashflow"] == pytest.approx(
+            plain.loc[1, "flat.cumulative_cashflow"] + 2_400.0
+        )
+
+    def test_what_is_not_paid_is_not_deducted(self):
+        plain, relieved = self.worlds(monthly_relief=200.0, relief_years=1)
+        assert relieved.loc[1, "flat.yearly_taxable_result"] == pytest.approx(
+            plain.loc[1, "flat.yearly_taxable_result"] + 2_400.0
+        )
+        # 200k gross: 42% plus the full Soli on the last euro.
+        more = relieved.loc[1, "household.yearly_assessed_tax"] - plain.loc[1, "household.yearly_assessed_tax"]
+        assert more == pytest.approx(2_400.0 * 0.42 * 1.055, abs=2.0)
+
+    def test_afterwards_the_costs_are_the_plain_ones(self):
+        plain, relieved = self.worlds(monthly_relief=200.0, relief_years=1)
+        for year in (2, 3):
+            assert relieved.loc[year, "flat.monthly_operating_costs"] == plain.loc[year, "flat.monthly_operating_costs"]
+            assert relieved.loc[year, "flat.yearly_taxable_result"] == plain.loc[year, "flat.yearly_taxable_result"]
+        assert relieved.loc[3, "flat.cumulative_cashflow"] == pytest.approx(
+            plain.loc[3, "flat.cumulative_cashflow"] + 2_400.0
+        )
+
+    def test_two_years_of_it_are_not_escalated(self):
+        plain, relieved = self.worlds(monthly_relief=200.0, relief_years=2)
+        assert relieved.loc[2, "flat.monthly_operating_costs"] == pytest.approx(
+            plain.loc[2, "flat.monthly_operating_costs"] - 200.0
+        )
+
+    def test_no_years_of_it_change_nothing(self):
+        plain, relieved = self.worlds(monthly_relief=200.0, relief_years=0)
+        assert relieved.equals(plain)
+
+    def test_validation(self):
+        with pytest.raises(ValueError):
+            OperatingCosts(monthly_deductible=100.0, monthly_relief=200.0, relief_years=1)
+        with pytest.raises(ValueError):
+            OperatingCosts(monthly_deductible=100.0, monthly_relief=50.0, relief_years=-1)
+        with pytest.raises(TypeError):
+            OperatingCosts(monthly_deductible=100.0, monthly_relief=50.0, relief_years=1.0)
 
 
 class TestLoan:

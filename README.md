@@ -149,7 +149,10 @@ shape of a §7b Sonder-AfA, `RentalTaxation(afa_rate=0.0385, building_share=0.8,
 special_afa_rate=0.05, special_afa_years=4)` — until the base is written off:
 the last year takes what is left, the years after deduct nothing. The schedule
 is pinned against a broker's two-sheet calculation in
-`tests/test_afa_schedule.py`.
+`tests/test_afa_schedule.py`. `OperatingCosts(monthly_relief=200.0,
+relief_years=1)` takes that much off the deductible costs in the first model
+years — a seller who lets the rooms himself for a year at no manager's fee:
+what is not paid is not deducted either.
 
 Three more things a real flat brings. `rental_increase_steps=((6, 0.025),)`
 raises the rent by 2.5% at the end of each of the first six years and by the
