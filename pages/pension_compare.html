@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пенсия из ETF или Rürup</title>
+<style>
+/* VOICE: a calm worksheet for a meeting about money: exact, plain, the result first.
+   IDEA: the Rechenblatt a tax adviser fills in: a ruled sheet, steps in rows, options in columns.
+   PICTURE: one horizontal bar per instrument: the monthly pension after tax, in today's euros.
+   COLOUR and TYPE: white and ink with one deep teal; Georgia for titles, the system sans for the rest.
+   LAYOUT: title across; inputs in a sticky column at left, result and sheets at right; phones: result, inputs, sheets. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1416);--ink:light-dark(#14161a,#e4eaec);--mut:light-dark(#5b6670,#97a4ab);--rule:light-dark(#dde2e5,#26353b);--id:light-dark(#0b5d63,#5cc0c6);--on:light-dark(#fff,#0d1416);--card:light-dark(#f5f7f8,#111c20);--wash:light-dark(rgba(11,93,99,.08),rgba(92,192,198,.10));--bad:light-dark(#a3301c,#f08a6c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:400;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,3.4vw,42px);line-height:1.1;max-width:28ch}
+h2{font-size:24px;line-height:1.2;margin:0 0 6px}
+h3{font-size:17px;font-weight:600;line-height:1.3;margin:22px 0 2px}
+p{margin:0 0 10px;max-width:72ch}
+sup{line-height:0}
+.head{max-width:1240px;margin:0 auto;padding:clamp(24px,4vw,48px) max(4vw,16px) 20px}
+.lede{color:var(--mut);margin-top:12px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 40px;display:grid;grid-template-columns:300px minmax(0,1fr);column-gap:40px}
+.ctl{grid-column:1;grid-row:1/span 7}
+.stick{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;background:var(--card);border-radius:6px;padding:16px;scrollbar-width:thin}
+.wrap>section{grid-column:2;padding:26px 0;border-top:1px solid var(--rule)}
+.wrap>section.res{border-top:2px solid var(--ink);padding-top:16px}
+.lead,.cap{color:var(--mut);font-size:15px}
+.ctlhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 10px;margin-bottom:12px}
+#reset{white-space:nowrap}
+.ctlhead h2{font-size:20px;margin:0}
+fieldset{border:0;margin:0 0 18px;padding:0}
+legend{font-weight:600;font-size:15px;margin:0 0 8px;padding:0}
+.f{margin-bottom:12px}
+.f label{display:block;font-size:14px;margin-bottom:3px}
+input[type=text],select{width:100%;height:44px;font:16px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:0 10px;font-variant-numeric:tabular-nums}
+.hint{font-size:13px;color:var(--mut);margin:4px 0 0;line-height:1.45}
+.calc{font-size:14px;margin:4px 0 14px;font-variant-numeric:tabular-nums}
+.bad{border-color:var(--bad)!important;box-shadow:0 0 0 1px var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chips.col{flex-direction:column}
+.bl{border:1px solid var(--rule);border-radius:6px;background:var(--bg);padding:8px 12px 0;margin:0 0 10px}
+.blh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px;line-height:1.3}
+.blh .x{min-height:36px;font-size:13px;color:var(--mut);flex:none}
+.bl .hint{margin:2px 0 8px}
+.bl .calc{font-weight:600;margin:0 0 10px}
+#baseAdd{margin:0 0 10px}
+button{font:14px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:44px;padding:0 12px;border:1px solid var(--rule);border-radius:4px;background:var(--bg);color:var(--ink);cursor:pointer;text-align:left}
+button:hover{border-color:var(--id)}
+button[aria-pressed=true]{background:var(--id);border-color:var(--id);color:var(--on)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--id);outline-offset:2px}
+.bars{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:2px 14px;align-items:center;margin:16px 0 4px}
+.bn{font-weight:600;white-space:nowrap;line-height:1.25}
+.bn small{display:block;font-weight:400;font-size:13px;color:var(--mut)}
+.bt{height:30px;background:var(--wash);border-radius:0 4px 4px 0}
+.bt i{display:block;height:100%;background:var(--id);border-radius:0 4px 4px 0;transition:width .25s}
+.bv{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bs{grid-column:2/4;font-size:13px;color:var(--mut);margin:0 0 12px}
+.assume{background:var(--wash);border-radius:4px;padding:12px 14px;font-size:15px;margin-top:6px}
+.warn{color:var(--bad);font-weight:600}
+.scroll{overflow-x:auto;margin:10px 0;position:relative}
+table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:right;vertical-align:top}
+thead th{font-size:13px;font-weight:600;color:var(--mut);vertical-align:bottom}
+tbody th{font-weight:500;text-align:left}
+th:first-child{position:sticky;left:0;z-index:1;background:var(--bg);text-align:left;padding-left:0}
+tbody th small{display:block;font-weight:400;font-size:13px;color:var(--mut);margin-top:2px}
+.sheet tbody th{min-width:220px;max-width:280px}
+.sheet td{min-width:170px}
+.sheet .m{display:block;font-weight:600;white-space:nowrap}
+.sheet .fx{display:block;font-size:13px;color:var(--mut);line-height:1.4;margin-top:2px}
+.sheet tr.tot td,.sheet tr.tot th{border-top:2px solid var(--ink);border-bottom:0}
+.sheet tr.tot .m{font-size:18px}
+.inc tbody th{min-width:150px;max-width:210px}
+.inc td{min-width:0}
+.inc td.how{text-align:left;min-width:320px;font-size:13px;color:var(--mut);line-height:1.45}
+.inc thead th:last-child{text-align:left}
+.inst td,.inst thead th{min-width:190px;text-align:left}
+.inst tbody th{min-width:140px}
+.inst thead th:first-child{min-width:140px}
+.inst thead th{color:var(--ink);text-align:left}
+.inst thead .nm{display:block;width:100%;resize:none;overflow:hidden;font:600 16px/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:6px 10px}
+.kind{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:400;color:var(--mut);margin-top:4px;min-height:40px}
+.kind .x{min-height:40px;font-size:13px;color:var(--mut)}
+.addrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:4px 0 6px}
+.addrow label{font-size:14px}
+.addrow select{width:auto;min-width:220px}
+.in{display:flex;align-items:center;gap:6px}
+.in span{color:var(--mut);font-size:14px}
+.inst .chips button{min-height:40px;padding:0 9px}
+.list{margin:10px 0 0;padding-left:18px;font-size:14px;color:var(--mut);max-width:80ch}
+.list li{margin-bottom:6px}
+.list a{color:var(--id)}
+.yt td{min-width:84px}
+.yt .g0{border-left:1px solid var(--rule)}
+.yt thead .grp{text-align:center;color:var(--ink);border-left:1px solid var(--rule)}
+details>summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;gap:10px}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"+";font:600 20px system-ui,sans-serif;color:var(--id);width:16px}
+details[open]>summary::before{content:"−"}
+details>summary h2{margin:0}
+.foot{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 40px;font-size:13px;color:var(--mut)}
+@media(max-width:980px){.wrap{display:flex;flex-direction:column}.res{order:-1}.ctl{border-top:1px solid var(--rule);padding-top:20px}.stick{position:static;max-height:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));column-gap:24px}.ctlhead{grid-column:1/-1}}
+@media(max-width:560px){.bars{grid-template-columns:minmax(0,1fr) max-content}.bn{grid-column:1/-1;margin-top:6px}.bs{grid-column:1/-1}.bv{font-size:22px}table{font-size:13px}.sheet tbody th{min-width:150px}.sheet td{min-width:150px}h2{font-size:21px}}
+@media(max-width:560px){.inc,.inc tbody{display:block}.inc thead{display:none}.inc tr{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;border-bottom:1px solid var(--rule)}.inc tbody th,.inc td{border:0;min-width:0;max-width:none;position:static;padding:8px 0 2px}.inc td.how{grid-column:1/-1;min-width:0;padding:0 0 10px}.inc tr.tot{border-top:2px solid var(--ink);border-bottom:0}.inc tr.tot th,.inc tr.tot td{border:0}}
+@media(prefers-reduced-motion:reduce){.bt i{transition:none}}
+</style>
+</head>
+<body>
+<header class="head"><h1 id="h1"></h1><p class="lede" id="lede"></p></header>
+<div class="wrap">
+  <aside class="ctl"><div class="stick" id="ctl"></div></aside>
+  <section class="res" aria-live="polite">
+    <h2 id="resTitle"></h2>
+    <p class="cap" id="resCap"></p>
+    <p class="warn" id="warn" hidden></p>
+    <div class="bars" id="bars"></div>
+    <p class="assume" id="assume"></p>
+    <p class="assume" id="assumeAv" hidden></p>
+  </section>
+  <section>
+    <h2 id="instTitle"></h2>
+    <p class="lead" id="instLead"></p>
+    <div class="scroll"><table class="inst" id="instTable"></table></div>
+    <div class="addrow" id="addRow"></div>
+    <ul class="list" id="instNotes"></ul>
+  </section>
+  <section>
+    <h2 id="stepsTitle"></h2>
+    <p class="lead" id="stepsLead"></p>
+    <div class="scroll"><table class="sheet" id="stepTable"></table></div>
+    <ul class="list" id="stepsNotes"></ul>
+  </section>
+  <section id="taxBox">
+    <h2 id="taxTitle"></h2>
+    <p class="lead" id="taxLead"></p>
+    <h3 id="incTitle"></h3>
+    <p class="lead" id="incLead"></p>
+    <div class="scroll"><table class="sheet inc" id="incTable"></table></div>
+    <h3 id="taxRuTitle"></h3>
+    <p class="lead" id="taxRuLead"></p>
+    <div class="scroll"><table class="sheet" id="taxTable"></table></div>
+    <h3 id="etfTitle"></h3>
+    <p class="lead" id="etfLead"></p>
+    <div class="scroll"><table class="sheet" id="etfTable"></table></div>
+    <p class="lead" id="etfTax"></p>
+  </section>
+  <section>
+    <details id="yearBox">
+      <summary><h2 id="yearTitle"></h2></summary>
+      <p class="lead" id="yearLead" style="margin-top:10px"></p>
+      <div class="scroll"><table class="yt" id="yearTable"></table></div>
+    </details>
+  </section>
+  <section>
+    <h2 id="simplTitle"></h2>
+    <ul class="list" id="simpl"></ul>
+    <h2 id="srcTitle" style="margin-top:22px"></h2>
+    <ul class="list" id="src"></ul>
+  </section>
+</div>
+<footer class="foot" id="foot"></footer>
+
+<script id="model">
+/* The page's model. Pure functions, no DOM: tests/test_pension_compare_page.py runs this block
+   in node and requires the same numbers as pages/pension_compare_reference.py. Keep the two in
+   step, operation by operation: sums left to right, powers as repeated multiplication. */
+const MODEL = (() => {
+  'use strict';
+  const RENTENWERT = 42.52;   // € a month per Entgeltpunkt from 01.07.2026
+  const DEDUCTIONS = 138;     // 102 € Werbungskosten-Pauschbetrag + 36 € Sonderausgaben-Pauschbetrag
+  const FLAT_TAX = 0.26375;   // Abgeltungsteuer 25 % with Soli
+  const TAXED_SHARE = 0.7;    // equity fund: 30 % Teilfreistellung
+  const BASISZINS = 0.032;    // 2026, kept for every year
+  const VAP_SHARE = 0.7;
+  const SOLI_RATE = 0.055, SOLI_PHASE = 0.119, SOLI_FREE = 20350;
+  const FIRST_YEAR = 2027;
+  // A+V of the regular contract, a share of the contribution of a plan month (0 = 01.2027).
+  // 'contract': the contract's dates, to 10.2029 and to 03.2030; 'now': today's share on every
+  // month paid, as if today's terms never changed; 'none'.
+  const AV_TIERS = [[33, 0.194], [38, 0.064]];
+  const AV_NOW = AV_TIERS[0][1];
+  const AV_MODES = ['none', 'contract', 'now'];
+  // The incomes in old age besides the columns, taxed together with every Rürup pension: 'kept'
+  // (the current contract as it stands, its value on 31.12.2026, no new contributions: those are
+  // columns) and 'income' (any other, as entered).
+  const BASE_KINDS = ['kept', 'income'];
+  const BASE_YEARLY = 0.0077;   // 0.40 % the contract's own + 0.37 % at fund level (the insurer's statement for 2025)
+  const BASE_PAYOUT = 0.0294;   // the dynamic form, average estimate: 2.77 % rising 2.55 % a year, as a constant of the same value; 24.50 €
+  const KEPT = {value: 29500};   // 31.12.2026: the portal's value at the end of 11.2026 and December's contribution
+  const PRESETS = [
+    {key: 'etf', kind: 'etf', entry: 0, av: 'none', yearly: 0.0007, withdrawal: 0.035, payout: 0},
+    {key: 'zuz', kind: 'ruerup', entry: 0.07, av: 'none', yearly: 0.0077, withdrawal: 0, payout: 0.0294},
+    {key: 'reg_now', kind: 'ruerup', entry: 0.045, av: 'now', yearly: 0.0077, withdrawal: 0, payout: 0.0294},
+    {key: 'reg_contract', kind: 'ruerup', entry: 0.045, av: 'contract', yearly: 0.0077, withdrawal: 0, payout: 0.0294},
+    {key: 'free', kind: 'ruerup', entry: 0, av: 'none', yearly: 0, withdrawal: 0, payout: 0.0294},
+  ];
+  const DEFAULTS = {
+    plan: {own: 1000, years_pay: 37, years_total: 37, market: 0.07, inflation: 0.02, refund: 0.47},
+    state: {points: 1.925, years_before: 2, years_from: 38},
+    base: [Object.assign({kind: 'kept'}, KEPT)],
+    instruments: PRESETS.slice(0, 3).map(p => Object.assign({}, p)),
+  };
+
+  function tariff(x) {   // §32a EStG 2026 on a whole-euro income, before flooring
+    if (x <= 12348) return 0;
+    if (x <= 17799) { const y = (x - 12348) / 10000; return (914.51 * y + 1400) * y; }
+    if (x <= 69878) { const z = (x - 17799) / 10000; return (173.10 * z + 2397) * z + 1034.87; }
+    if (x <= 277825) return 0.42 * x - 11135.63;
+    return 0.45 * x - 19470.38;
+  }
+  function zone(x) {
+    if (x <= 12348) return 0;
+    if (x <= 17799) return 1;
+    if (x <= 69878) return 2;
+    if (x <= 277825) return 3;
+    return 4;
+  }
+  function soli(est) {   // one person: the Freigrenze and the phase-in, cents dropped
+    if (est <= SOLI_FREE) return 0;
+    return Math.floor(Math.min(SOLI_RATE * est, SOLI_PHASE * (est - SOLI_FREE)) * 100) / 100;
+  }
+  function yearTax(monthly) {   // a year of pensions of `monthly` € a month, all of it taxable
+    const income = 12 * monthly;
+    const zve = Math.floor(Math.max(0, income - DEDUCTIONS));
+    const est = Math.floor(tariff(zve));
+    const s = soli(est);
+    return {income, zve, zone: zone(zve), est, soli: s, total: est + s};
+  }
+  function avRate(month, mode) {
+    if (mode === 'now') return AV_NOW;
+    if (mode === 'contract') for (const [last, rate] of AV_TIERS) if (month <= last) return rate;
+    return 0;
+  }
+  function simulate(plan, inst, base, baseTax) {
+    const etf = inst.kind === 'etf';
+    const own = plan.own;
+    const cMonth = etf ? own : own / (1 - plan.refund);
+    const g = (1 + plan.market) * (1 - inst.yearly);
+    const h = Math.sqrt(g);
+    let capital = 0, basis = 0, contribTotal = 0, costTotal = 0, entryTotal = 0, avTotal = 0, vapTotal = 0;
+    const years = [];
+    for (let k = 1; k <= plan.years_total; k++) {
+      const start = capital;
+      let contrib = 0, costEntry = 0, costAv = 0;
+      if (k <= plan.years_pay) {
+        contrib = 12 * cMonth;
+        let av = 0;
+        if (inst.av === 'contract' || inst.av === 'now') for (let m = (k - 1) * 12; m < k * 12; m++) av += avRate(m, inst.av);
+        costEntry = contrib * inst.entry;
+        costAv = cMonth * av;
+      }
+      const cost = costEntry + costAv;
+      let vapTax = 0;
+      if (etf) {
+        const deemed = Math.min(VAP_SHARE * BASISZINS * start, Math.max(0, start * (g - 1)));
+        vapTax = deemed * TAXED_SHARE * FLAT_TAX;
+        basis += contrib + deemed;
+      }
+      capital = start * g + (contrib - cost) * h - vapTax;
+      contribTotal += contrib;
+      costTotal += cost;
+      entryTotal += costEntry;
+      avTotal += costAv;
+      vapTotal += vapTax;
+      years.push({year: FIRST_YEAR + k - 1, contrib, cost, vap_tax: vapTax, capital});
+    }
+    let deflator = 1;
+    for (let k = 0; k < plan.years_total; k++) deflator *= 1 + plan.inflation;
+    const real = capital / deflator;
+    const out = {kind: inst.kind, c_month: cMonth, refund_month: cMonth - own,
+      own_total: own * 12 * plan.years_pay, contrib_total: contribTotal, cost_total: costTotal,
+      entry_total: entryTotal, av_total: avTotal, vap_total: vapTotal, g, h,
+      capital_nominal: capital, deflator, capital: real, years};
+    let gross, tax;
+    if (etf) {
+      const gainShare = capital > 0 ? Math.max(0, 1 - basis / capital) : 0;
+      gross = real * inst.withdrawal / 12;
+      tax = gross * gainShare * TAXED_SHARE * FLAT_TAX;
+      out.basis = basis;
+      out.gain_share = gainShare;
+    } else {
+      gross = real * inst.payout / 12;
+      const withTax = yearTax(base + gross);
+      tax = (withTax.total - baseTax.total) / 12;
+      out.tax_with = withTax;
+    }
+    out.gross = gross;
+    out.tax = tax;
+    out.net = gross - tax;
+    return out;
+  }
+  function baseLine(plan, item) {   // one income besides the columns, € a month in old age, today's euros
+    const kind = item.kind;
+    if (kind === 'income') return {kind, gross: item.monthly};
+    const g = (1 + plan.market) * (1 - BASE_YEARLY);
+    let capital = item.value;
+    const years = [];
+    for (let k = 1; k <= plan.years_total; k++) {   // 'kept': no contributions, only growth
+      capital *= g;
+      years.push({year: FIRST_YEAR + k - 1, capital});
+    }
+    let deflator = 1;
+    for (let k = 0; k < plan.years_total; k++) deflator *= 1 + plan.inflation;
+    const real = capital / deflator;
+    return {kind, start: item.value, g, capital_nominal: capital, deflator, capital: real,
+      gross: real * BASE_PAYOUT / 12, years};
+  }
+  function compute(inp) {
+    const s = inp.state;
+    const points = s.points * (s.years_before + s.years_from);
+    const grv = points * RENTENWERT;
+    const lines = inp.base.map(item => baseLine(inp.plan, item));
+    let base = grv;
+    for (const line of lines) base += line.gross;
+    const baseTax = yearTax(base);
+    const results = inp.instruments.map(inst => simulate(inp.plan, inst, base, baseTax));
+    return {points, grv, lines, base, base_tax: baseTax, results};
+  }
+  return {RENTENWERT, DEDUCTIONS, FIRST_YEAR, VAP_SHARE, BASISZINS, TAXED_SHARE, FLAT_TAX, AV_TIERS, AV_NOW, AV_MODES,
+          BASE_KINDS, BASE_YEARLY, BASE_PAYOUT, KEPT,
+          PRESETS, DEFAULTS, tariff, zone, soli, yearTax, avRate, simulate, baseLine, compute};
+})();
+</script>
+
+<script id="text">
+/* Every word of the page, in one place: a second language is a second object of the same shape. */
+const TEXT = {ru: {
+  locale: 'ru-RU',
+  title: 'Пенсия из ETF или Rürup',
+  h1: 'Пенсия из ETF или Rürup: сколько в месяц на руки',
+  lede: 'Одни и те же свои деньги, сколько-то евро в месяц на много лет, можно вложить в ETF на мировой рынок акций или в Rürup — пенсионный контракт Нюрнбергера: взносы в него уменьшают налог сейчас, а пенсия облагается потом. Страница считает, сколько пенсии в месяц после налога даёт каждый способ, в сегодняшних деньгах и по сегодняшним налогам. Все числа можно менять, каждый шаг расчёта — в таблице ниже.',
+  resTitle: 'Пенсия в месяц на руки',
+  resCap: 'В сегодняшних деньгах. План: {own} своих денег в месяц, платим {pay} лет, пенсия через {total} лет. Рынок {market} в год, инфляция {inflation}, возврат налога {refund}.',
+  warn: 'Подсвеченные поля пусты или вне допустимых значений — пока показан результат по последним верным числам.',
+  barSub: 'до налога {gross} · налог {tax} ({rate})',
+  assume: '<b>Главное допущение:</b> пенсия Rürup в среднем держит покупательную способность, как изъятие из ETF, поэтому их сравнивает одно число в сегодняшних деньгах. По умолчанию это растущая форма договора (dynamische Überschussrente): в первый год 2,77 % капитала, дальше каждый год прибавка — ставка котла Нюрнбергера минус 0,25 %. При ставке {thr} прибавка равна инфляции {inf}. Средняя ставка для идущих пенсий за 2015–2026 годы — 2,80 %, то есть прибавка 2,55 % в год, быстрее цен при инфляции 2 %. В среднем за пенсию это как постоянные 2,94 % капитала в год — средняя оценка выплаты.<br>Нынешняя форма (teildynamische Bonusrente) платит в первый год больше, 4,41 % капитала, но почти не растёт: через 10 лет пенсии она в сегодняшних деньгах на {p10} меньше, через 20 лет — на {p20} меньше. Форму можно сменить не позже чем за месяц до начала пенсии.',
+  assumeAv: '<b>Регулярный взнос и A+V.</b> Сейчас с каждого регулярного взноса удерживается 23,9 %: 4,5 % и 19,4 % A+V (затраты на заключение договора). «Все годы» в строке A+V считает так все годы взносов, будто условия не меняются. «До 03.2030» — как в договоре: A+V — это предоплата за все взносы до пенсии, и после 03.2030 взнос стоит только 4,5 % — меньше, чем 7 % у Zuzahlung.',
+  kindEtf: 'ETF', kindRuerup: 'Rürup',
+  unnamed: 'Без названия',
+  ctlTitle: 'Числа для расчёта',
+  reset: 'Вернуть исходные',
+  planTitle: 'План — общий для всех инструментов',
+  marketTitle: 'Рынок и налог сейчас',
+  stateTitle: 'Гос. пенсия и другие доходы на пенсии',
+  stateLead: 'Сюда — всё, что будет на пенсии помимо колонок. Пенсия Rürup облагается вместе с этими доходами, по одной шкале: чем они больше, тем выше налог на Rürup. На налог ETF они не влияют.',
+  fields: {
+    own: {label: 'Своих денег в месяц, €', hint: 'Одна и та же сумма все годы. В ETF идёт она сама, в Rürup — вместе с возвратом налога: при 1 000 € это 1 000 ÷ (1 − 47 %) = 1 886,79 € взноса в месяц. Нынешний регулярный взнос 750 € стоит около 400 € своих денег: 750 × (1 − 47 %).'},
+    years_pay: {label: 'Сколько лет платим', hint: 'С января 2027 года.'},
+    years_total: {label: 'Лет до пенсии', hint: 'С января 2027 года; 37 лет — пенсия с 67.'},
+    market: {label: 'Рынок, % в год до инфляции', hint: 'Средняя доходность мирового рынка акций за долгий срок; та же — для фондов внутри Rürup.'},
+    inflation: {label: 'Инфляция, % в год', hint: 'Будущие суммы переводятся в сегодняшние деньги: сумма через n лет делится на (1 + инфляция)<sup>n</sup>.'},
+    refund: {label: 'Возврат налога за взнос в Rürup, %', hint: '42 % × 1,119 (Soli в зоне смягчения) ≈ 47 %: ставка при доходе пары около 178 000 € в год. В 2027 и 2028 годах доход ниже, и возврат около 35 % и 30 %. Предел вычета страница не проверяет: в 2026 году паре можно вычесть до 24 192 € взносов в Rürup, 15 000 € из них уже идут в нынешние контракты.'},
+    points: {label: 'Баллов в год (Entgeltpunkte)', hint: 'Зарплата ÷ средняя по Германии: 100 000 € ÷ 51 944 € = 1,925 (2026).'},
+    years_before: {label: 'Лет работы до 2026', hint: 'В Германии, до начала 2026 года.'},
+    years_from: {label: 'Лет работы с 2026', hint: 'До 67 лет — 38.'},
+  },
+  scenLabel: 'Когда уйти с работы',
+  scen: {67: 'До 67', 50: 'Уход в 50'},
+  scenHint: 'До 67: платим 37 лет, работаем с 2026 года 38 лет. Уход в 50: платим 20 лет (2027–2046), работаем с 2026 года 21 год. Пенсии в обоих случаях — с 67.',
+  grvLine: 'Гос. пенсия: {points} × ({yb} + {yf}) × 42,52 € = <b>{grv}</b> в месяц. 42,52 € — пенсия за один балл с 01.07.2026.',
+  bl: {
+    kept: {title: 'Нынешний контракт: уже накоплено', hint: 'Сколько будет в контракте на 31.12.2026. Дальше капитал только растёт: новых взносов здесь нет — они в колонках. Эта пенсия будет при любом выборе. 29 500 € — по кабинету Нюрнбергера в конце ноября 2026 года и взносу декабря после издержек.', value: 'Стоимость на 31.12.2026, €'},
+    income: {title: 'Другой доход', hint: 'Облагаемый доход на пенсии в месяц, в сегодняшних деньгах: например, аренда после расходов.', name: 'Название', namePh: 'например, аренда', monthly: 'Сумма, € в месяц'},
+  },
+  blAmount: 'Даёт <b>{x}</b> в месяц на пенсии.',
+  blDel: 'убрать',
+  blDelAria: 'Убрать строку',
+  blAdd: {kept: '+ Уже накопленное в нынешнем контракте', income: '+ Другой доход в месяц, например аренда'},
+  blMax: 'Строк уже шесть — больше не добавить.',
+  baseLine: 'Облагается при любом выборе: {sum} = <b>{base}</b> в месяц. Весь расчёт налога — в блоке «Налог на пенсии».',
+  baseLine0: 'Облагается при любом выборе: <b>{base}</b> в месяц. Весь расчёт налога — в блоке «Налог на пенсии».',
+  instTitle: 'Инструменты',
+  instLead: 'Колонка — один способ вложить те же свои деньги. По умолчанию их три: регулярный взнос в нынешний контракт Rürup, доплаты в тот же контракт (Zuzahlung) или ETF. Регулярный взнос считается так, будто его сегодняшние условия не меняются: A+V удерживаются все годы взносов. Как в договоре, с A+V только до 03.2030, — заготовка «Регулярный, A+V до 2030» под таблицей. Пенсия из того, что в нынешнем контракте уже накоплено, есть во всех трёх случаях — она в доходах на пенсии, в блоке «Гос. пенсия и другие доходы на пенсии». Название колонки можно изменить, колонку — удалить, новую — добавить под таблицей.',
+  instName: 'Название колонки',
+  instDel: 'Удалить колонку',
+  instDelShort: 'удалить',
+  add: 'Добавить колонку:',
+  addPick: 'выбрать заготовку…',
+  addMax: 'Колонок уже шесть — больше не добавить.',
+  preset: {etf: 'ETF', zuz: 'Zuzahlung', reg_now: 'Регулярный взнос', reg_contract: 'Регулярный, A+V до 2030', free: 'Rürup без издержек'},
+  ir: {
+    entry: ['Издержки с каждого взноса', '% взноса'],
+    av: ['A+V регулярного взноса', 'затраты на заключение договора: сейчас 19,4 % взноса, по договору — до 03.2030'],
+    yearly: ['Издержки в год', '% капитала'],
+    withdrawal: ['Изъятие из ETF', '% капитала в год'],
+    payout: ['Выплата Rürup', '% капитала в год, пожизненно'],
+  },
+  avOpt: {none: 'нет', contract: 'до 03.2030', now: 'все годы'},
+  avTag: {contract: 'A+V до 03.2030', now: 'A+V все годы'},
+  payoutBtn: {2.77: 'прибавка ровно с ценами', 2.94: 'средняя оценка', 3.07: 'ставка как сейчас'},
+  payoutEq: '= {f} € в месяц с 10 000 € (фактор)',
+  instNotes: [
+    'Издержки Zuzahlung: 7 % = 2,5 % A+V (Abschluss- und Vertriebskosten — затраты на заключение договора и продавца) + 4,5 % с каждого взноса.',
+    'Регулярный взнос: 4,5 % с каждого взноса и A+V нынешнего контракта — ещё 19,4 % взноса (97,50 € и 48,23 € из 750 €) до 10.2029 и 6,4 % до 03.2030. A+V — это 2,5 % суммы всех взносов до пенсии, собранные в первые 5 лет; с договора без взносов их не берут (AVB § 35). В строке A+V: «все годы» — 19,4 % с каждого взноса все годы взносов, как сейчас; «до 03.2030» — по датам договора, дальше только 4,5 %.',
+    'Издержки в год: ETF — 0,07 % (TER мирового ETF); Rürup — 0,77 % = 0,40 % за договор + 0,37 % за фонды. 0,40 % — ставка договора; 0,37 % — затраты на уровне фондов по годовой справке Нюрнбергера за 2025 год (средний TER этих фондов по каталогу — 0,30 %).',
+    'Выплата Rürup — пенсия за год в процентах капитала на начало пенсии, платится пожизненно. Нюрнбергер пишет выплату фактором — евро пенсии в месяц с 10 000 € капитала: 10 000 × 2,94 % ÷ 12 = 24,50 €. По умолчанию — растущая форма (dynamische Überschussrente): в первый год только база, 2,77 % (фактор 23,08 €; это база реалистичной оценки нынешней формы: 4,41 % = 2,77 % + 1,64 % надбавки), дальше каждый год + ставка котла минус 0,25 %, и каждое повышение остаётся навсегда. Средняя ставка для идущих пенсий за 2015–2026 годы — 2,80 %, прибавка — 2,55 % в год. При средней продолжительности жизни (в 67 лет впереди около 21 года), дисконте 3 % в год и инфляции 2 % такая пенсия стоит столько же, сколько постоянные 2,94 %. Если ставка будет 2,25 %, прибавка равна инфляции и выплата — 2,77 %; если останется 3,20 % — 3,07 %. Нынешняя форма (teildynamische Bonusrente) отдаёт надбавку сразу, но надбавку могут урезать, а пенсия почти не растёт; страховщик с 12.2024 пишет для неё 4,78 % (фактор 39,84 €). Гарантированный минимум старта — 2,55 % (фактор 21,25 €).',
+    'Изъятие из ETF: в первый год пенсии — 3,5 % капитала, дальше та же сумма плюс инфляция; в сегодняшних деньгах она постоянна.',
+  ],
+  stepsTitle: 'Как считается — шаг за шагом',
+  stepsLead: 'Строка — шаг расчёта, колонка — инструмент. В ячейке результат шага, под ним то же вычисление с числами.',
+  stepsCol: 'Шаг',
+  steps: {
+    own: ['Свои деньги в месяц', ''],
+    refund: ['Возврат налога в месяц', 'Только Rürup: свои ÷ (1 − ставка возврата) − свои. Весь возврат сразу идёт в контракт.'],
+    contrib: ['Взнос в месяц', 'свои + возврат'],
+    total: ['Взносы за {n} лет', 'взнос × 12 × лет'],
+    cost: ['Издержки с взносов, всего', 'взносы × ставка; у регулярного взноса ещё A+V'],
+    growth: ['Рост капитала за год', '(1 + рынок) × (1 − издержки в год). Взносы года растут в среднем полгода: × √рост.'],
+    vap: ['Налог авансом, всего', 'Только ETF (Vorabpauschale): каждый год 0,7 × 3,20 % × 70 % × 26,375 % = 0,41 % капитала на начало года.'],
+    capNom: ['Капитал на конец {year} года', 'в евро того года; по годам — в таблице «Взносы и капитал по годам»'],
+    cap: ['Он же в сегодняшних деньгах', '÷ (1 + инфляция) за каждый год'],
+    gross: ['Пенсия в месяц до налога', 'капитал × процент в год ÷ 12: у ETF — изъятие, у Rürup — выплата'],
+    tax: ['Налог в месяц', 'Весь расчёт — в блоке «Налог на пенсии» ниже: Rürup — шаг 2, ETF — шаг 3.'],
+    net: ['На руки в месяц', 'пенсия − налог'],
+  },
+  f: {
+    refund: '{own} ÷ (1 − {refund}) − {own}',
+    contribEtf: 'только свои',
+    contrib: '{own} + {refund}',
+    total: '{c} × 12 × {n}',
+    totalOwn: '{c} × 12 × {n}; своих из них {own}',
+    costNone: 'издержек с взноса нет',
+    cost: '{total} × {rate}',
+    costAv: '{total} × {rate} + A+V: {tiers}',
+    costTier: '{c} × {r} × {m} мес.',
+    costNow: '{total} × ({rate} + {av} A+V)',
+    growth: '(1 + {m}) × (1 − {y}); взносы года — × {h}',
+    vap: 'сумма за {n} лет, в евро каждого года',
+    cap: '{nom} ÷ {d} ({i}<sup>{n}</sup>)',
+    gross: '{cap} × {p} ÷ 12',
+    taxRef: '{rate} пенсии',
+    net: '{gross} − {tax}',
+  },
+  stepsNotes: [
+    'В жизни возврат налога приходит через год, с перерасчётом налога. Здесь он идёт в контракт сразу, поэтому Rürup немного завышен — примерно на 4 %.',
+    'Zuzahlung здесь — такие же ежемесячные доплаты; доплата раз в год дала бы почти то же.',
+  ],
+  tx: {
+    title: 'Налог на пенсии',
+    lead: 'Весь налог считается здесь. Пенсия Rürup облагается вместе с другими доходами на пенсии по одной шкале — 2026 года для одного человека (§ 32a EStG), плюс Soli; её налог — разница налогов за год с ней и без неё. ETF облагается отдельно, своей ставкой. Всё в сегодняшних деньгах: границы шкалы и пенсия за балл растут вместе с ценами. Пенсии, начатые с 2058 года, облагаются целиком (§ 22 EStG).',
+    incTitle: '1. Доходы на пенсии помимо колонок',
+    incLead: 'Они есть при любом выборе: гос. пенсия и строки блока «Гос. пенсия и другие доходы на пенсии». Пенсия из уже накопленного в нынешнем контракте считается по его условиям: новых взносов нет, до пенсии капитал растёт на рынок за вычетом 0,77 % в год, выплата — растущая форма, средняя оценка 2,94 % капитала в год (форму выбирают для всего договора).',
+    incHead: ['Доход', 'В месяц', 'Как посчитано'],
+    incTotal: 'Всего',
+    grv: 'Гос. пенсия',
+    fx: {
+      grv: '{points} балла в год × ({yb} + {yf}) лет работы × 42,52 € за балл',
+      kept: 'на конец {year}: {v} × {g}<sup>{n}</sup> = {nom}<br>в сегодняшних деньгах: {nom} ÷ {d} = {real}<br>пенсия: {real} × {p} ÷ 12 = {gross}',
+      income: 'вписанная сумма',
+    },
+    ruTitle: '2. Налог на пенсию из колонок Rürup',
+    ruLead: 'Налог за год считается дважды: на доходы шага 1 и на них же вместе с пенсией колонки. Разница — налог на пенсию Rürup.',
+    without: 'Только доходы шага 1',
+    with: 'С «{name}»',
+    rows: {
+      base: ['Доходы шага 1 в месяц', ''],
+      ruerup: ['Пенсия Rürup в месяц', 'из таблицы шагов'],
+      income: ['Доход за год', '12 × (доходы шага 1 + пенсия Rürup)'],
+      zve: ['Облагаемый доход', 'доход − 138 € (102 € на пенсии и 36 € Sonderausgaben), вниз до евро'],
+      tariff: ['Налог по шкале', 'формула той зоны шкалы, куда попал доход; вниз до евро'],
+      soli: ['Soli', 'если налог больше 20 350 €: 11,9 % превышения, но не больше 5,5 % налога'],
+      total: ['Налог за год', 'налог + Soli'],
+      diff: ['Налог на Rürup за год', 'с Rürup − только доходы шага 1'],
+      month: ['Налог на Rürup в месяц', 'за год ÷ 12'],
+      share: ['Доля от пенсии Rürup', 'налог в месяц ÷ пенсия'],
+    },
+    incomeFx0: '12 × {base}',
+    incomeFx: '12 × ({base} + {ru})',
+    zveFx: '{income} − 138',
+    z0: 'до 12 348 € налога нет',
+    fz1: 'зона 12 349–17 799 €: y = ({zve} − 12 348) ÷ 10 000 = {y}; (914,51 × {y} + 1 400) × {y} = {t}',
+    fz2: 'зона 17 800–69 878 €: z = ({zve} − 17 799) ÷ 10 000 = {z}; (173,10 × {z} + 2 397) × {z} + 1 034,87 = {t}',
+    fz3: 'зона 69 879–277 825 €: 0,42 × {zve} − 11 135,63 = {t}',
+    fz4: 'от 277 826 €: 0,45 × {zve} − 19 470,38 = {t}',
+    soliNone: 'налог не больше 20 350 € — Soli нет',
+    soliFx: 'min(5,5 % × {est}; 11,9 % × ({est} − 20 350))',
+    noRuerup: 'Колонок Rürup сейчас нет: здесь только налог на доходы шага 1.',
+    etfTitle: '3. Налог на ETF',
+    etfLead: 'Налог на ETF не зависит от других доходов. Облагается только прибыль в том, что снимается: остальное — ваши же взносы и Vorabpauschale, с которой налог уже взят авансом. Доля прибыли — отношение, поэтому её можно считать в евро последнего года накоплений и применять к пенсии в сегодняшних деньгах.',
+    etfRows: {
+      cap: ['Капитал на конец {year}', 'в евро {year} года, как в таблице шагов'],
+      contrib: ['Взносы за {n} лет', 'свои деньги: налог с них не берут'],
+      vap: ['Vorabpauschale за {N} лет', 'условный доход: налог с него уже взят авансом'],
+      gain: ['Прибыль, ещё не обложенная', ''],
+      share: ['Доля прибыли', 'столько облагается в каждом снятом евро'],
+      gross: ['Снимается в месяц', 'в сегодняшних деньгах, из таблицы шагов'],
+      tax: ['Налог в месяц', ''],
+      rate: ['Налог в процентах снятого', ''],
+    },
+    etfFx: {
+      contrib: '{c} × 12 × {n}',
+      vap: 'налог авансом {tax} ÷ (70 % × 26,375 %)',
+      gain: '{cap} − {contrib} − {vap}',
+      share: '{gain} ÷ {cap} = {s}',
+      noGain: 'прибыли нет — налога нет',
+      tax: '{gross} × {s} × 70 % × 26,375 %',
+      rate: '{s} × 70 % × 26,375 %',
+    },
+    etfNone: 'Колонок ETF сейчас нет.',
+    etf: 'Vorabpauschale: каждый год 0,7 × 3,20 % стоимости фонда на начало года, но не больше прироста за год. С неё сразу берут налог: облагаются 70 % (30 % дохода фондов акций не облагается), ставка 26,375 % (25 % и Soli). При продаже облагаются те же 70 % прибыли, а Vorabpauschale из прибыли вычитается, чтобы не платить дважды (§ 19 InvStG). Доля прибыли здесь одна для всех лет пенсии — как в капитале в первый год. По закону первыми продаются самые старые доли, а прибыли в них больше, так что в жизни налог немного выше.',
+  },
+  yr: {
+    title: 'Взносы и капитал по годам',
+    lead: 'В евро того года, как в выписке. Капитал на конец года = капитал на начало × рост + (взносы − издержки) × √рост − налог авансом; рост и √рост — в таблице шагов. Справа от колонок — уже накопленное в нынешнем контракте (строка доходов на пенсии): взносов нет, рост — (1 + рынок) × (1 − 0,77 %).',
+    year: 'Год', contrib: 'Взносы', cost: 'Издержки', vap_tax: 'Налог авансом', capital: 'Капитал',
+  },
+  simplTitle: 'Упрощения и что не учтено',
+  simpl: [
+    'Взносы года считаются одной суммой: в свой год они растут в среднем полгода (× √рост).',
+    'Vorabpauschale — со стоимости ETF на начало года; взносы года покупки в неё не входят.',
+    'Доля прибыли в каждой продаже ETF — как в капитале в первый год пенсии. По закону первыми продаются самые старые доли, прибыли в них больше, так что в жизни налог на ETF немного выше.',
+    'Необлагаемые 1 000 € дохода с капитала в год не учтены: их обычно занимают другие вложения.',
+    'Предел вычета взносов в Rürup не проверяется: возврат налога считается со всего взноса.',
+    'Медстраховка не учтена: взнос частной страховки не зависит от дохода.',
+    'Налог — по шкале для одного человека; для пары с похожими доходами совместная оценка даёт то же.',
+    'Границы шкалы налога и пенсия за балл растут вместе с ценами, поэтому всё считается по сегодняшним. Церковного налога нет.',
+    'Ставка возврата налога и издержки одни и те же все годы; только A+V «до 03.2030» идут по датам договора.',
+    'Растущая пенсия показана одним постоянным числом: 2,94 % — постоянная выплата той же ценности при средней ставке 2015–2026, средней продолжительности жизни, дисконте 3 % и инфляции 2 %. На деле в первые годы пенсия меньше, в поздние больше; после скачка цен прибавку не догоняют.',
+    'Старт 2,77 % и прибавка «ставка минус 0,25 %» — по нынешним тарифам; в начале пенсии базу посчитают по тарифу того времени, и старт с прибавкой могут сдвинуться в разные стороны.',
+    'Пенсия из уже накопленного в нынешнем контракте считается по условиям договора: 0,77 % в год до пенсии и растущая форма, средняя оценка 2,94 % капитала в год. Рынок и инфляция — из плана.',
+  ],
+  srcTitle: 'Источники',
+  src: [
+    ['Шкала налога 2026 — § 32a EStG', 'https://www.gesetze-im-internet.de/estg/__32a.html'],
+    ['Soli: порог 20 350 € и зона смягчения 11,9 % — § 3, § 4 SolZG', 'https://www.gesetze-im-internet.de/solzg_1995/__4.html'],
+    ['Пенсии с 2058 года облагаются целиком — § 22 EStG', 'https://www.gesetze-im-internet.de/estg/__22.html'],
+    ['Вычеты 102 € и 36 € — § 9a и § 10c EStG', 'https://www.gesetze-im-internet.de/estg/__9a.html'],
+    ['Пенсия за балл 42,52 € с 01.07.2026 — Deutsche Rentenversicherung', 'https://www.deutsche-rentenversicherung.de/DRV/DE/Ueber-uns-und-Presse/Presse/Meldungen/2026/260305-rentenanpassung-2026.html'],
+    ['Средняя зарплата 2026 — 51 944 € (SVBezGrV 2026)', 'https://www.gesetze-im-internet.de/svbezgrv_2026/BJNR1160A0025.html'],
+    ['Предел вычета взносов 2026 — Deutsche Rentenversicherung', 'https://www.deutsche-rentenversicherung.de/DRV/DE/Ueber-uns-und-Presse/Presse/Meldungen/2026/260420-vorsorgen-und-steuern-sparen.html'],
+    ['Basiszins 2026 — 3,20 % (BMF, 13.01.2026)', 'https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Investmentsteuer/2026-01-13-basiszins-berechnung-vorabpauschale.pdf'],
+    ['Vorabpauschale и частичное освобождение 30 % — § 18 и § 20 InvStG', 'https://www.gesetze-im-internet.de/invstg_2018/__18.html'],
+    ['Vorabpauschale вычитается из прибыли при продаже — § 19 InvStG', 'https://www.gesetze-im-internet.de/invstg_2018/__19.html'],
+    ['Первыми продаются самые старые доли — § 20 Abs. 4 EStG', 'https://www.gesetze-im-internet.de/estg/__20.html'],
+    ['Ставки для идущих пенсий на 2026 год: 3,20 %, прибавка растущей формы 2,95 % при тарифах 0,25 %, надбавка 1,87 % — годовой отчёт NÜRNBERGER Lebensversicherung AG за 2025 год', 'https://www.nuernberger.com/medien/pdf/investor-relations/geschaeftsbericht-nlv-2025.pdf'],
+    ['Ставки для идущих пенсий 2015–2026 годов: от 3,60 % до 2,35 % и 3,20 %, в среднем 2,80 % — годовые отчёты NÜRNBERGER Lebensversicherung AG за 2014–2025 годы, например за 2022 год', 'https://www.nuernberger.com/medien/pdf/investor-relations/geschaeftsbericht-nlv-2022.pdf'],
+    ['Издержки, A+V и выплаты (факторы) Rürup — условия, выписки и расчёты нынешнего контракта Нюрнбергера', ''],
+  ],
+  foot: 'Версия 1.9 от 06.12.2026. Всё считается в браузере, без интернета. Это арифметика по допущениям выше, а не инвестиционный совет.',
+}};
+</script>
+
+<script id="ui">
+{
+const T = TEXT.ru, M = MODEL, L = T.locale, NB = ' ';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => (k in v ? v[k] : ''));
+function fmt(x, d0, d1) {
+  if (d1 === undefined) d1 = d0;
+  if (!Number.isFinite(x)) return '—';
+  if (Math.abs(x) < 0.5 * Math.pow(10, -d1)) x = 0;
+  return x.toLocaleString(L, {minimumFractionDigits: d0, maximumFractionDigits: d1});
+}
+const eur0 = x => fmt(x, 0) + NB + '€';
+const eur2 = x => fmt(x, 2) + NB + '€';
+const n0 = x => fmt(x, 0), n2 = x => fmt(x, 2), n4 = x => fmt(x, 4);
+const flex = x => fmt(x, 0, 4);
+const pcf = x => fmt(x * 100, 0, 2) + NB + '%';
+const pc1 = x => fmt(x * 100, 1) + NB + '%';
+const pc4 = x => fmt(x * 100, 0, 4) + NB + '%';
+const pc3 = x => fmt(x * 100, 3) + NB + '%';   // a profit share in a formula: the tax recomputes to the cent
+const inStr = x => x.toLocaleString(L, {useGrouping: false, maximumFractionDigits: 4});
+function parse(s) {
+  s = String(s).replace(/[\s  ]/g, '').replace(',', '.');
+  if (s === '' || s === '-' || s === '.') return NaN;
+  const v = Number(s);
+  return Number.isFinite(v) ? v : NaN;
+}
+
+const PLAN_KEYS = ['own', 'years_pay', 'years_total', 'market', 'inflation', 'refund'];
+const GEN = {
+  own: {min: 0, max: 100000}, years_pay: {int: true, min: 0, max: 60}, years_total: {int: true, min: 1, max: 60},
+  market: {pct: true, min: -50, max: 50}, inflation: {pct: true, min: -10, max: 20}, refund: {pct: true, min: 0, max: 90},
+  points: {min: 0, max: 3}, years_before: {int: true, min: 0, max: 60}, years_from: {int: true, min: 0, max: 60},
+};
+const IR = {entry: {pct: true, min: 0, max: 99}, yearly: {pct: true, min: 0, max: 20}, withdrawal: {pct: true, min: 0.1, max: 20}, payout: {pct: true, min: 0, max: 20}};
+const SCEN = [{key: 67, years_from: 38, years_pay: 37, years_total: 37}, {key: 50, years_from: 21, years_pay: 20, years_total: 37}];
+const WITHDRAW = [3, 3.5, 4];
+const PAYOUTS = [2.77, 2.94, 3.07];   // % a year, the dynamic form at a declared 2.25 %, 2.80 % (2015–2026) and 3.20 % (today)
+const MAXI = 6;
+// The incomes in old age besides the columns: the fields of each kind of line, in order.
+const BL = {
+  kept: [['value', {min: 0, max: 10000000}]],
+  income: [['name', {text: true}], ['monthly', {min: 0, max: 1000000}]],
+};
+const FOCUS = {kept: 'value', income: 'monthly'};
+const MAXB = 6;
+const g6 = x => fmt(x, 4, 6);
+
+let gen = {}, cols = [], seq = 0, lines = [], bseq = 0, last = null;
+
+function colFrom(p) {
+  return {id: ++seq, key: p.key, kind: p.kind, name: T.preset[p.key], entry: inStr(p.entry * 100), av: p.av,
+          yearly: inStr(p.yearly * 100), withdrawal: inStr(p.withdrawal * 100), payout: inStr(p.payout * 100)};
+}
+function lineFrom(item) {
+  const ln = {id: ++bseq, kind: item.kind};
+  for (const [k, f] of BL[item.kind]) ln[k] = f.text ? String(item[k] || '') : inStr(item[k]);
+  return ln;
+}
+function newLine(kind) {
+  if (kind === 'kept') return lineFrom(Object.assign({kind}, M.KEPT));
+  return lineFrom({kind, name: '', monthly: 0});
+}
+function lineName(ln) {
+  return ln.kind === 'income' && ln.name.trim() ? ln.name.trim() : T.bl[ln.kind].title;
+}
+function setDefaults() {
+  const d = M.DEFAULTS;
+  gen = {};
+  for (const k of Object.keys(GEN)) {
+    const v = (PLAN_KEYS.includes(k) ? d.plan : d.state)[k];
+    gen[k] = inStr(GEN[k].pct ? v * 100 : v);
+  }
+  cols = d.instruments.map(colFrom);
+  lines = d.base.map(lineFrom);
+}
+
+function field(k) {
+  const t = T.fields[k], f = GEN[k];
+  return `<div class="f"><label for="f_${k}">${t.label}</label><input id="f_${k}" data-g="${k}" type="text" inputmode="${f.int ? 'numeric' : 'decimal'}" autocomplete="off" value="${esc(gen[k])}">${t.hint ? `<p class="hint">${t.hint}</p>` : ''}</div>`;
+}
+function lineField(ln, k, f) {
+  const t = T.bl[ln.kind], id = `b_${ln.id}_${k}`;
+  const how = f.text ? `maxlength="40" placeholder="${esc(t.namePh)}"` : 'inputmode="decimal"';
+  return `<div class="f"><label for="${id}">${t[k]}</label><input id="${id}" data-b="${ln.id}" data-k="${k}" type="text" ${how} autocomplete="off" value="${esc(ln[k])}"></div>`;
+}
+function renderBase() {
+  $('#baseList').innerHTML = lines.map(ln => `<div class="bl"><div class="blh"><b>${T.bl[ln.kind].title}</b><button type="button" class="x" data-delb="${ln.id}" aria-label="${esc(T.blDelAria + ': ' + lineName(ln))}">${T.blDel}</button></div>
+    <p class="hint">${T.bl[ln.kind].hint}</p>${BL[ln.kind].map(([k, f]) => lineField(ln, k, f)).join('')}${ln.kind === 'income' ? '' : `<p class="calc" id="b_${ln.id}_amt"></p>`}</div>`).join('');
+  const kinds = M.BASE_KINDS.filter(k => k !== 'kept' || !lines.some(ln => ln.kind === 'kept'));
+  $('#baseAdd').innerHTML = lines.length < MAXB ? kinds.map(k => `<button type="button" data-addb="${k}">${T.blAdd[k]}</button>`).join('') : `<span class="hint">${T.blMax}</span>`;
+}
+function renderCtl() {
+  $('#ctl').innerHTML = `<div class="ctlhead"><h2>${T.ctlTitle}</h2><button type="button" id="reset">${T.reset}</button></div>
+    <fieldset><legend>${T.planTitle}</legend>${field('own')}${field('years_pay')}${field('years_total')}
+      <div class="chips" role="group" aria-label="${T.scenLabel}">${SCEN.map(s => `<button type="button" data-scen="${s.key}" aria-pressed="false">${T.scen[s.key]}</button>`).join('')}</div>
+      <p class="hint">${T.scenHint}</p></fieldset>
+    <fieldset><legend>${T.marketTitle}</legend>${field('market')}${field('inflation')}${field('refund')}</fieldset>
+    <fieldset><legend>${T.stateTitle}</legend><p class="hint" style="margin:0 0 10px">${T.stateLead}</p>
+      ${field('points')}${field('years_before')}${field('years_from')}<p class="calc" id="grvLine"></p>
+      <div id="baseList"></div><div class="chips col" id="baseAdd"></div>
+      <p class="calc" id="baseLine"></p></fieldset>`;
+  renderBase();
+}
+
+function numCell(c, k, unit) {
+  return `<div class="in"><input type="text" inputmode="decimal" autocomplete="off" data-i="${c.id}" data-k="${k}" value="${esc(c[k])}" aria-label="${esc(c.name)}: ${T.ir[k][0]}"><span>${unit}</span></div>`;
+}
+function renderInst() {
+  const head = cols.map(c => `<th scope="col"><textarea class="nm" rows="2" maxlength="40" data-i="${c.id}" data-k="name" aria-label="${T.instName}">${esc(c.name)}</textarea><div class="kind"><span>${c.kind === 'etf' ? T.kindEtf : T.kindRuerup}</span>${cols.length > 1 ? `<button type="button" class="x" data-del="${c.id}" aria-label="${T.instDel}: ${esc(c.name)}">${T.instDelShort}</button>` : ''}</div></th>`).join('');
+  $('#addRow').innerHTML = cols.length < MAXI ? `<label for="addSel">${T.add}</label><select id="addSel"><option value="">${T.addPick}</option>${M.PRESETS.map(p => `<option value="${p.key}">${T.preset[p.key]}</option>`).join('')}</select>` : `<span class="hint">${T.addMax}</span>`;
+  const row = (k, cell) => `<tr><th scope="row">${T.ir[k][0]}<small>${T.ir[k][1]}</small></th>${cols.map(c => `<td>${cell(c)}</td>`).join('')}</tr>`;
+  const chip = (c, k, v, label) => `<button type="button" data-i="${c.id}" data-set="${k}" data-v="${v}" aria-pressed="false">${label}</button>`;
+  $('#instTable').innerHTML = `<thead><tr><th></th>${head}</tr></thead><tbody>
+    ${row('entry', c => numCell(c, 'entry', '%'))}
+    ${row('av', c => c.kind === 'etf' ? '—' : `<select data-i="${c.id}" data-k="av" aria-label="${esc(c.name)}: ${T.ir.av[0]}">${M.AV_MODES.map(m => `<option value="${m}"${c.av === m ? ' selected' : ''}>${T.avOpt[m]}</option>`).join('')}</select>`)}
+    ${row('yearly', c => numCell(c, 'yearly', '%'))}
+    ${row('withdrawal', c => c.kind !== 'etf' ? '—'
+      : numCell(c, 'withdrawal', '%') + `<div class="chips">${WITHDRAW.map(v => chip(c, 'withdrawal', v, pcf(v / 100))).join('')}</div>`)}
+    ${row('payout', c => c.kind === 'etf' ? '—'
+      : numCell(c, 'payout', '%') + `<p class="hint" id="eq_${c.id}"></p><div class="chips col">${PAYOUTS.map(v => chip(c, 'payout', v, `${pcf(v / 100)} — ${T.payoutBtn[v]}`)).join('')}</div>`)}
+  </tbody>`;
+}
+
+function readInput() {
+  const bad = new Set(), inp = {plan: {}, state: {}, base: [], instruments: []};
+  for (const [k, f] of Object.entries(GEN)) {
+    const v = parse(gen[k]);
+    if (!(v >= f.min && v <= f.max) || (f.int && !Number.isInteger(v))) { bad.add('g:' + k); continue; }
+    (PLAN_KEYS.includes(k) ? inp.plan : inp.state)[k] = f.pct ? v / 100 : v;
+  }
+  if (!bad.has('g:years_pay') && !bad.has('g:years_total') && inp.plan.years_pay > inp.plan.years_total) {
+    bad.add('g:years_pay'); bad.add('g:years_total');
+  }
+  for (const ln of lines) {
+    const item = {kind: ln.kind};
+    for (const [k, f] of BL[ln.kind]) {
+      if (f.text) continue;
+      const v = parse(ln[k]);
+      if (v >= f.min && v <= f.max) item[k] = v; else bad.add(`b:${ln.id}:${k}`);
+    }
+    inp.base.push(item);
+  }
+  for (const c of cols) {
+    const ins = {kind: c.kind, entry: 0, av: c.kind === 'ruerup' ? c.av : 'none', yearly: 0, withdrawal: 0, payout: 0};
+    for (const k of ['entry', 'yearly', c.kind === 'etf' ? 'withdrawal' : 'payout']) {
+      const f = IR[k], v = parse(c[k]);
+      if (!(v >= f.min && v <= f.max)) { bad.add(`i:${c.id}:${k}`); continue; }
+      ins[k] = f.pct ? v / 100 : v;
+    }
+    inp.instruments.push(ins);
+  }
+  return {inp, bad};
+}
+
+function update() {
+  const {inp, bad} = readInput();
+  document.querySelectorAll('input[data-g], input[data-i], input[data-b]').forEach(el => {
+    if (el.dataset.k === 'name') return;
+    const key = el.dataset.g ? 'g:' + el.dataset.g : el.dataset.b ? `b:${el.dataset.b}:${el.dataset.k}` : `i:${el.dataset.i}:${el.dataset.k}`;
+    const b = bad.has(key);
+    el.classList.toggle('bad', b);
+    el.setAttribute('aria-invalid', String(b));
+  });
+  $('#warn').hidden = bad.size === 0;
+  markChips();
+  if (bad.size) return;
+  last = {inp, out: M.compute(inp), names: cols.map(c => (c.name.trim() || T.unnamed)), lnames: lines.map(lineName), ids: lines.map(ln => ln.id), cids: cols.map(c => c.id)};
+  render(last);
+}
+
+function markChips() {
+  const v = k => parse(gen[k]);
+  document.querySelectorAll('[data-scen]').forEach(b => {
+    const s = SCEN.find(x => String(x.key) === b.dataset.scen);
+    b.setAttribute('aria-pressed', String(v('years_from') === s.years_from && v('years_pay') === s.years_pay && v('years_total') === s.years_total));
+  });
+  document.querySelectorAll('[data-set]').forEach(b => {
+    const c = cols.find(x => x.id === Number(b.dataset.i));
+    b.setAttribute('aria-pressed', String(!!c && parse(c[b.dataset.set]) === Number(b.dataset.v)));
+  });
+}
+
+function baseSum(out) {   // the incomes besides the columns, added up as the model adds them
+  return [out.grv].concat(out.lines.map(l => l.gross)).map(n2).join(' + ');
+}
+function render({inp, out, names, lnames, ids, cids}) {
+  const p = inp.plan, s = inp.state, i = p.inflation;
+  $('#resCap').innerHTML = fill(T.resCap, {own: eur0(p.own), pay: p.years_pay, total: p.years_total, market: pcf(p.market), inflation: pcf(i), refund: pcf(p.refund)});
+  const max = Math.max(1, ...out.results.map(r => r.net));
+  $('#bars').innerHTML = out.results.map((r, j) => {
+    const w = Math.max(0, r.net) / max * 100;
+    const ins = inp.instruments[j];
+    const kind = r.kind === 'etf' ? T.kindEtf : T.kindRuerup;
+    const tag = r.kind === 'ruerup' && ins.av in T.avTag ? `${kind} · ${T.avTag[ins.av]}` : kind;
+    return `<div class="bn">${esc(names[j])}${names[j] === tag ? '' : `<small>${tag}</small>`}</div><div class="bt"><i style="width:${w.toFixed(2)}%"></i></div><div class="bv">${eur0(r.net)}</div><div class="bs">${fill(T.barSub, {gross: eur0(r.gross), tax: eur0(r.tax), rate: r.gross > 0 ? pc1(r.tax / r.gross) : '—'})}</div>`;
+  }).join('');
+  $('#assume').innerHTML = fill(T.assume, {p10: pcf(Math.round((1 - 1 / Math.pow(1 + i, 10)) * 100) / 100), p20: pcf(Math.round((1 - 1 / Math.pow(1 + i, 20)) * 100) / 100), inf: pcf(i), thr: pcf(i + 0.0025)});
+  $('#assumeAv').innerHTML = T.assumeAv;
+  $('#assumeAv').hidden = !inp.instruments.some(x => x.kind === 'ruerup' && x.av in T.avTag);
+  inp.instruments.forEach((ins, j) => {   // a Rürup payout as the insurer's factor
+    const el = ins.kind === 'ruerup' && document.getElementById(`eq_${cids[j]}`);
+    if (el) el.textContent = fill(T.payoutEq, {f: n2(10000 * ins.payout / 12)});
+  });
+  $('#grvLine').innerHTML = fill(T.grvLine, {points: flex(s.points), yb: s.years_before, yf: s.years_from, grv: eur2(out.grv)});
+  out.lines.forEach((l, j) => {
+    const el = document.getElementById(`b_${ids[j]}_amt`);
+    if (el) el.innerHTML = fill(T.blAmount, {x: eur2(l.gross)});
+  });
+  $('#baseLine').innerHTML = out.lines.length ? fill(T.baseLine, {sum: baseSum(out), base: eur2(out.base)}) : fill(T.baseLine0, {base: eur2(out.base)});
+  renderSteps(inp, out, names);
+  renderTax(inp, out, names, lnames);
+  renderYears(out, names, lnames);
+}
+
+function stepCell(key, ins, r, inp, out) {
+  const p = inp.plan, etf = ins.kind === 'etf';
+  switch (key) {
+    case 'own': return [eur2(p.own), ''];
+    case 'refund': return etf ? ['—', ''] : [eur2(r.refund_month), fill(T.f.refund, {own: flex(p.own), refund: pcf(p.refund)})];
+    case 'contrib': return [eur2(r.c_month), etf ? T.f.contribEtf : fill(T.f.contrib, {own: n2(p.own), refund: n2(r.refund_month)})];
+    case 'total': return [eur0(r.contrib_total), fill(etf ? T.f.total : T.f.totalOwn, {c: n2(r.c_month), n: p.years_pay, own: eur0(r.own_total)})];
+    case 'cost': {
+      if (r.cost_total === 0) return [eur0(0), T.f.costNone];
+      const v = {total: n0(r.contrib_total), rate: pcf(ins.entry)};
+      if (r.av_total > 0 && ins.av === 'now') return [eur0(r.cost_total), fill(T.f.costNow, Object.assign(v, {av: pcf(M.AV_NOW)}))];
+      if (r.av_total > 0 && ins.av === 'contract') {
+        return [eur0(r.cost_total), fill(T.f.costAv, Object.assign(v, {tiers: avTiers(n2(r.c_month), 12 * p.years_pay)}))];
+      }
+      return [eur0(r.cost_total), fill(T.f.cost, v)];
+    }
+    case 'growth': return [n4(r.g), fill(T.f.growth, {m: pcf(p.market), y: pcf(ins.yearly), h: n4(r.h)})];
+    case 'vap': return etf ? [eur0(r.vap_total), fill(T.f.vap, {n: p.years_total})] : ['—', ''];
+    case 'capNom': return [eur0(r.capital_nominal), ''];
+    case 'cap': return [eur0(r.capital), fill(T.f.cap, {nom: n0(r.capital_nominal), d: n4(r.deflator), i: flex(1 + p.inflation), n: p.years_total})];
+    case 'gross': return [eur2(r.gross), fill(T.f.gross, {cap: n0(r.capital), p: pc4(etf ? ins.withdrawal : ins.payout)})];
+    case 'tax': return [eur2(r.tax), fill(T.f.taxRef, {rate: r.gross > 0 ? pc1(r.tax / r.gross) : '—'})];
+    case 'net': return [eur2(r.net), fill(T.f.net, {gross: n2(r.gross), tax: n2(r.tax)})];
+  }
+  return ['', ''];
+}
+// The A+V of the contract's dates on `paid` months of a contribution of `c` € a month: tier i runs
+// from the month after the previous tier's last to its own last.
+function avTiers(c, paid) {
+  const tiers = [];
+  let prev = -1;
+  for (const [lastM, rate] of M.AV_TIERS) {
+    const m = Math.max(0, Math.min(lastM, paid - 1) - prev);
+    if (m > 0) tiers.push(fill(T.f.costTier, {c, r: pcf(rate), m}));
+    prev = lastM;
+  }
+  return tiers.join(' + ');
+}
+function renderSteps(inp, out, names) {
+  const year = M.FIRST_YEAR + inp.plan.years_total - 1;
+  const head = `<tr><th scope="col">${T.stepsCol}</th>${names.map(n => `<th scope="col">${esc(n)}</th>`).join('')}</tr>`;
+  const body = Object.keys(T.steps).map(key => {
+    const [label, fx] = T.steps[key];
+    const cells = inp.instruments.map((ins, j) => {
+      const [m, f] = stepCell(key, ins, out.results[j], inp, out);
+      return `<td><span class="m">${m}</span>${f ? `<span class="fx">${f}</span>` : ''}</td>`;
+    }).join('');
+    return `<tr${key === 'net' ? ' class="tot"' : ''}><th scope="row">${fill(label, {n: inp.plan.years_pay, year})}${fx ? `<small>${fx}</small>` : ''}</th>${cells}</tr>`;
+  }).join('');
+  $('#stepTable').innerHTML = `<thead>${head}</thead><tbody>${body}</tbody>`;
+}
+
+function zoneFx(zve) {
+  const t = n2(M.tariff(zve));
+  switch (M.zone(zve)) {
+    case 0: return T.tx.z0;
+    case 1: return fill(T.tx.fz1, {zve: n0(zve), y: n4((zve - 12348) / 10000), t});
+    case 2: return fill(T.tx.fz2, {zve: n0(zve), z: n4((zve - 17799) / 10000), t});
+    case 3: return fill(T.tx.fz3, {zve: n0(zve), t});
+    default: return fill(T.tx.fz4, {zve: n0(zve), t});
+  }
+}
+// How one income besides the columns is computed, with the numbers of the model.
+function lineFx(item, l, plan) {
+  if (l.kind === 'income') return T.tx.fx.income;
+  return fill(T.tx.fx.kept, {v: flex(item.value), g: g6(l.g), n: plan.years_total, year: M.FIRST_YEAR + plan.years_total - 1,
+    nom: n0(l.capital_nominal), d: n4(l.deflator), real: n0(l.capital), p: pc4(M.BASE_PAYOUT), gross: n2(l.gross)});
+}
+function renderTax(inp, out, names, lnames) {
+  const s = inp.state;
+  const cell = (m, f) => `<td><span class="m">${m}</span>${f ? `<span class="fx">${f}</span>` : ''}</td>`;
+  // 1. the incomes besides the columns
+  const inc = [[T.tx.grv, out.grv, fill(T.tx.fx.grv, {points: flex(s.points), yb: s.years_before, yf: s.years_from})]];
+  out.lines.forEach((l, j) => inc.push([lnames[j], l.gross, lineFx(inp.base[j], l, inp.plan)]));
+  $('#incTable').innerHTML = `<thead><tr>${T.tx.incHead.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>
+    ${inc.map(([n, x, f]) => `<tr><th scope="row">${esc(n)}</th><td><span class="m">${eur2(x)}</span></td><td class="how">${f}</td></tr>`).join('')}
+    <tr class="tot"><th scope="row">${T.tx.incTotal}</th><td><span class="m">${eur2(out.base)}</span></td><td class="how">${out.lines.length ? baseSum(out) : ''}</td></tr></tbody>`;
+  // 2. the Rürup columns: the year's tax with and without each pension
+  const cs = [{name: T.tx.without, gross: 0, yt: out.base_tax, ru: false}];
+  out.results.forEach((r, j) => { if (r.kind === 'ruerup') cs.push({name: fill(T.tx.with, {name: names[j]}), gross: r.gross, yt: r.tax_with, ru: true}); });
+  const bt = out.base_tax.total;
+  const rows = {
+    base: () => cell(eur2(out.base)),
+    ruerup: c => cell(c.ru ? eur2(c.gross) : '—'),
+    income: c => cell(eur2(c.yt.income), c.ru ? fill(T.tx.incomeFx, {base: n2(out.base), ru: n2(c.gross)}) : fill(T.tx.incomeFx0, {base: n2(out.base)})),
+    zve: c => cell(eur0(c.yt.zve), fill(T.tx.zveFx, {income: n2(c.yt.income)})),
+    tariff: c => cell(eur0(c.yt.est), zoneFx(c.yt.zve)),
+    soli: c => cell(eur2(c.yt.soli), c.yt.est > 20350 ? fill(T.tx.soliFx, {est: n0(c.yt.est)}) : T.tx.soliNone),
+    total: c => cell(eur2(c.yt.total)),
+    diff: c => cell(c.ru ? eur2(c.yt.total - bt) : '—', c.ru ? `${n2(c.yt.total)} − ${n2(bt)}` : ''),
+    month: c => cell(c.ru ? eur2((c.yt.total - bt) / 12) : '—'),
+    share: c => cell(c.ru && c.gross > 0 ? pc1((c.yt.total - bt) / 12 / c.gross) : '—'),
+  };
+  const head = `<tr><th scope="col"></th>${cs.map(c => `<th scope="col">${esc(c.name)}</th>`).join('')}</tr>`;
+  const body = Object.keys(rows).map(k => `<tr${k === 'month' ? ' class="tot"' : ''}><th scope="row">${T.tx.rows[k][0]}${T.tx.rows[k][1] ? `<small>${T.tx.rows[k][1]}</small>` : ''}</th>${cs.map(rows[k]).join('')}</tr>`).join('');
+  $('#taxTable').innerHTML = `<thead>${head}</thead><tbody>${body}</tbody>`;
+  $('#taxRuLead').innerHTML = T.tx.ruLead + (cs.length === 1 ? ' ' + T.tx.noRuerup : '');
+  // 3. the ETF columns: their own rate, whatever the other incomes; the profit share from the model's numbers
+  const p = inp.plan, ex = T.tx.etfFx;
+  const etfs = [];
+  out.results.forEach((r, j) => { if (r.kind === 'etf') etfs.push({name: names[j], r}); });
+  // the profit as printed: the difference of the three rounded amounts, so the row adds up by hand
+  const vapOf = r => r.basis - r.contrib_total;
+  const gainOf = r => Math.round(r.capital_nominal) - Math.round(r.contrib_total) - Math.round(vapOf(r));
+  const er = {
+    cap: r => cell(eur0(r.capital_nominal)),
+    contrib: r => cell(eur0(r.contrib_total), fill(ex.contrib, {c: n2(r.c_month), n: p.years_pay})),
+    vap: r => cell(eur0(vapOf(r)), fill(ex.vap, {tax: n2(r.vap_total)})),
+    gain: r => cell(eur0(gainOf(r)), fill(ex.gain, {cap: n0(r.capital_nominal), contrib: n0(r.contrib_total), vap: n0(vapOf(r))})),
+    share: r => cell(pc1(r.gain_share), r.gain_share > 0 ? fill(ex.share, {gain: n0(gainOf(r)), cap: n0(r.capital_nominal), s: pc3(r.gain_share)}) : ex.noGain),
+    gross: r => cell(eur2(r.gross)),
+    tax: r => cell(eur2(r.tax), fill(ex.tax, {gross: n2(r.gross), s: pc3(r.gain_share)})),
+    rate: r => cell(r.gross > 0 ? pc1(r.tax / r.gross) : '—', fill(ex.rate, {s: pc3(r.gain_share)})),
+  };
+  const year = M.FIRST_YEAR + p.years_total - 1;
+  const lab = k => fill(T.tx.etfRows[k][0], {year, n: p.years_pay, N: p.years_total}) + (T.tx.etfRows[k][1] ? `<small>${fill(T.tx.etfRows[k][1], {year})}</small>` : '');
+  $('#etfTable').innerHTML = etfs.length ? `<thead><tr><th scope="col"></th>${etfs.map(x => `<th scope="col">${esc(x.name)}</th>`).join('')}</tr></thead><tbody>
+    ${Object.keys(er).map(k => `<tr${k === 'tax' ? ' class="tot"' : ''}><th scope="row">${lab(k)}</th>${etfs.map(x => er[k](x.r)).join('')}</tr>`).join('')}</tbody>` : '';
+  $('#etfTable').parentElement.hidden = !etfs.length;
+  $('#etfLead').innerHTML = T.tx.etfLead + (etfs.length ? '' : ' ' + T.tx.etfNone);
+}
+
+function renderYears(out, names, lnames) {
+  const groups = out.results.map((r, j) => ({name: names[j], years: r.years, keys: r.kind === 'etf' ? ['contrib', 'cost', 'vap_tax', 'capital'] : ['contrib', 'cost', 'capital']}));
+  out.lines.forEach((l, j) => { if (l.kind === 'kept') groups.push({name: lnames[j], years: l.years, keys: ['capital']}); });
+  const head = `<tr><th rowspan="2" scope="col">${T.yr.year}</th>${groups.map(g => `<th colspan="${g.keys.length}" scope="colgroup" class="grp">${esc(g.name)}</th>`).join('')}</tr>
+    <tr>${groups.map(g => g.keys.map((k, q) => `<th scope="col"${q === 0 ? ' class="g0"' : ''}>${T.yr[k]}</th>`).join('')).join('')}</tr>`;
+  const body = groups[0].years.map((y, j) => `<tr><th scope="row">${y.year}</th>${groups.map(g => g.keys.map((k, z) => {
+    const v = g.years[j][k];
+    return `<td${z === 0 ? ' class="g0"' : ''}>${v === 0 && k !== 'capital' ? '—' : n0(v)}</td>`;
+  }).join('')).join('')}</tr>`).join('');
+  $('#yearTable').innerHTML = `<thead>${head}</thead><tbody>${body}</tbody>`;
+}
+
+function setGen(k, v) {
+  gen[k] = inStr(v);
+  const el = document.getElementById('f_' + k);
+  if (el) el.value = gen[k];
+}
+
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.dataset.g) { gen[el.dataset.g] = el.value; update(); return; }
+  if (el.dataset.b) {
+    const ln = lines.find(x => x.id === Number(el.dataset.b));
+    if (!ln) return;
+    ln[el.dataset.k] = el.value;
+    if (el.dataset.k === 'name') {
+      const d = document.querySelector(`[data-delb="${ln.id}"]`);
+      if (d) d.setAttribute('aria-label', T.blDelAria + ': ' + lineName(ln));
+    }
+    update(); return;
+  }
+  if (el.dataset.i && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) {
+    const c = cols.find(x => x.id === Number(el.dataset.i));
+    // a name is one line: a pasted line break becomes a space
+    if (c) { c[el.dataset.k] = el.dataset.k === 'name' ? el.value.replace(/\s*\n\s*/g, ' ') : el.value; update(); }
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('nm')) e.preventDefault();
+});
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.id === 'addSel' && el.value) {
+    const p = M.PRESETS.find(x => x.key === el.value);
+    if (p && cols.length < MAXI) { cols.push(colFrom(p)); renderInst(); update(); }
+    return;
+  }
+  if (el.tagName === 'SELECT' && el.dataset.k === 'av') {
+    const c = cols.find(x => x.id === Number(el.dataset.i));
+    if (c && M.AV_MODES.includes(el.value)) { c.av = el.value; update(); }
+  }
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.id === 'reset') { setDefaults(); renderCtl(); renderInst(); update(); return; }
+  if (b.dataset.scen) {
+    const s = SCEN.find(x => String(x.key) === b.dataset.scen);
+    for (const k of ['years_from', 'years_pay', 'years_total']) setGen(k, s[k]);
+    update(); return;
+  }
+  if (b.dataset.addb) {
+    if (lines.length >= MAXB || !M.BASE_KINDS.includes(b.dataset.addb)) return;
+    const ln = newLine(b.dataset.addb);
+    lines.push(ln); renderBase(); update();
+    const el = document.getElementById(`b_${ln.id}_${FOCUS[ln.kind]}`);
+    if (el) { el.focus(); el.select(); }
+    return;
+  }
+  if (b.dataset.delb) {
+    lines = lines.filter(x => x.id !== Number(b.dataset.delb)); renderBase(); update();
+    const next = document.querySelector('#baseAdd button');
+    if (next) next.focus();
+    return;
+  }
+  if (b.dataset.set) {
+    const c = cols.find(x => x.id === Number(b.dataset.i));
+    if (!c) return;
+    c[b.dataset.set] = inStr(Number(b.dataset.v));
+    const el = document.querySelector(`input[data-i="${c.id}"][data-k="${b.dataset.set}"]`);
+    if (el) el.value = c[b.dataset.set];
+    update(); return;
+  }
+  if (b.dataset.del) {
+    if (cols.length > 1) { cols = cols.filter(x => x.id !== Number(b.dataset.del)); renderInst(); update(); }
+  }
+});
+
+document.title = T.title;
+document.documentElement.lang = L.slice(0, 2);
+for (const id of ['h1', 'resTitle', 'instTitle', 'stepsTitle', 'simplTitle', 'srcTitle']) $('#' + id).textContent = T[id];
+$('#lede').innerHTML = T.lede;
+$('#warn').textContent = T.warn;
+$('#instLead').innerHTML = T.instLead;
+$('#instNotes').innerHTML = T.instNotes.map(x => `<li>${x}</li>`).join('');
+$('#stepsLead').innerHTML = T.stepsLead;
+$('#stepsNotes').innerHTML = T.stepsNotes.map(x => `<li>${x}</li>`).join('');
+$('#taxTitle').textContent = T.tx.title;
+$('#taxLead').innerHTML = T.tx.lead;
+$('#incTitle').textContent = T.tx.incTitle;
+$('#incLead').innerHTML = T.tx.incLead;
+$('#taxRuTitle').textContent = T.tx.ruTitle;
+$('#etfTitle').textContent = T.tx.etfTitle;
+$('#etfTax').innerHTML = T.tx.etf;
+$('#yearTitle').textContent = T.yr.title;
+$('#yearLead').innerHTML = T.yr.lead;
+$('#simpl').innerHTML = T.simpl.map(x => `<li>${x}</li>`).join('');
+$('#src').innerHTML = T.src.map(([t, u]) => `<li>${u ? `<a href="${u}" target="_blank" rel="noopener">${t}</a>` : t}</li>`).join('');
+$('#foot').textContent = T.foot;
+setDefaults();
+renderCtl();
+renderInst();
+update();
+}
+</script>
+</body>
+</html>

@@ -121,16 +121,35 @@ class OperatingCosts:
     set aside, a cash cost that deducts nothing. Costs the tenant reimburses
     (umlagefähige Kosten) are not modelled at all: they cancel between the
     Warmmiete and the expenses, so the rent stays a Nettokaltmiete.
+
+    `monthly_relief` is the part of the deductible costs someone else bears
+    in the first `relief_years` model years — a seller who lets the rooms
+    himself for a year and charges no manager's fee. That much less is paid
+    and that much less is deducted; it is a fixed amount in euros and is
+    not escalated.
     """
 
     monthly_deductible: float = 0.0
     monthly_own_reserve: float = 0.0
     yearly_increase_rate: float = 0.0
+    monthly_relief: float = 0.0
+    relief_years: int = 0
 
     def __post_init__(self) -> None:
         check_amount(self.monthly_deductible, "monthly_deductible")
         check_amount(self.monthly_own_reserve, "monthly_own_reserve")
         check_growth_rate(self.yearly_increase_rate, "yearly_increase_rate")
+        check_amount(self.monthly_relief, "monthly_relief")
+        if self.monthly_relief > self.monthly_deductible:
+            raise ValueError("monthly_relief cannot exceed monthly_deductible")
+        if not isinstance(self.relief_years, int) or isinstance(self.relief_years, bool):
+            raise TypeError("relief_years must be an int")
+        if self.relief_years < 0:
+            raise ValueError("relief_years must be >= 0")
+
+    def relief(self, year: int) -> float:
+        """What of the monthly deductible costs is not paid in model year `year`."""
+        return self.monthly_relief if year <= self.relief_years else 0.0
 
 
 @dataclass(frozen=True)
@@ -226,6 +245,7 @@ class PropertyState:
     cumulative_interest: float = 0.0
     monthly_deductible_costs: float = 0.0
     monthly_own_reserve: float = 0.0
+    cost_relief: float = 0.0  # what of the deductible costs is not paid this year, a month
     monthly_afa: float = 0.0
     cumulative_afa: float = 0.0
     year_taxable_result: float = 0.0
@@ -560,6 +580,7 @@ class InvestmentProperty(_PropertyBase):
         if self.operating_costs is not None:
             state.monthly_deductible_costs = self.operating_costs.monthly_deductible
             state.monthly_own_reserve = self.operating_costs.monthly_own_reserve
+            state.cost_relief = self.operating_costs.relief(1)
         state.monthly_afa = self.monthly_afa
         if self.mortgage is None:
             state.cumulative_cashflow = -self.price
@@ -572,6 +593,8 @@ class InvestmentProperty(_PropertyBase):
         # The year's AfA is decided at its start: the schedule's rate for
         # this year, within what of the base the years before have left.
         state.monthly_afa = self.yearly_afa(ctx.year, written_off=state.cumulative_afa) / 12.0
+        if self.operating_costs is not None:
+            state.cost_relief = self.operating_costs.relief(ctx.year)
 
     def cash_flows(self, state: PropertyState, ctx: MonthContext) -> Sequence[CashFlow]:
         flows = [
@@ -579,11 +602,12 @@ class InvestmentProperty(_PropertyBase):
             CashFlow(CashPhase.DEBT_SERVICE, -state.month_payment),
         ]
         if self.operating_costs is not None:
+            # `x - 0.0 == x` exactly in IEEE 754, so no relief is bit-safe.
             flows.insert(
                 1,
                 CashFlow(
                     CashPhase.OPERATING_COSTS,
-                    -(state.monthly_deductible_costs + state.monthly_own_reserve),
+                    -(state.monthly_deductible_costs - state.cost_relief + state.monthly_own_reserve),
                 ),
             )
         if self.one_off_costs and ctx.month == 1:
@@ -598,7 +622,7 @@ class InvestmentProperty(_PropertyBase):
         # so twelve times the monthly figure is the exact yearly total.
         state.cumulative_cashflow += (
             12.0 * self._effective_rent(state)
-            - 12.0 * (state.monthly_deductible_costs + state.monthly_own_reserve)
+            - 12.0 * (state.monthly_deductible_costs - state.cost_relief + state.monthly_own_reserve)
             - state.year_mortgage_paid
             - state.yearly_sondertilgung
         )
@@ -607,7 +631,7 @@ class InvestmentProperty(_PropertyBase):
         if self.taxation is not None:
             state.year_taxable_result = (
                 12.0 * self._effective_rent(state)
-                - 12.0 * state.monthly_deductible_costs
+                - 12.0 * (state.monthly_deductible_costs - state.cost_relief)
                 - state.year_interest
                 - 12.0 * state.monthly_afa
             )
@@ -636,6 +660,7 @@ class InvestmentProperty(_PropertyBase):
     def _extra_report(self, state: PropertyState) -> dict[str, float]:
         return {
             "monthly_operating_costs": state.monthly_deductible_costs
+            - state.cost_relief
             + state.monthly_own_reserve,
             "monthly_afa": state.monthly_afa,
             "yearly_taxable_result": state.year_taxable_result,
