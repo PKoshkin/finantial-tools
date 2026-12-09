@@ -99,6 +99,7 @@ summary{cursor:pointer;color:var(--id);min-height:40px;display:flex;align-items:
 .hw h3{margin:18px 0 6px}
 .hw sup{line-height:0}
 .fm{margin:10px 0 10px 20px;font-size:18px;overflow-x:auto;overflow-y:hidden}
+.fm+.fm{margin-top:18px}
 .fm math{font-family:"STIX Two Math","Latin Modern Math","Cambria Math",math}
 .fm mtext{font-family:Georgia,"Times New Roman",serif}
 .hw .lg{margin:4px 0 8px}
@@ -232,25 +233,30 @@ const MODEL = (() => {
                        pkv: [...PLAN_KEYS, 'work', 'points', 'rentenwert', 'premium', 'basis', 'care']};
   // An instrument: its numbers and how its payout is taxed. The yearly fee is all the capital loses each year, a yearly
   // tax on it included (the ETF's Vorabpauschale). A fund's gain share is not typed: gainShare works it out from the plan.
-  const KEYS = ['own', 'refund', 'fee', 'yearlyFee', 'withdrawal', 'tax'];
-  const GROWTH = ['own', 'refund', 'fee', 'yearlyFee', 'withdrawal'];
+  // The fee on contributions may be another one at first: the contributions of the first `earlyYears` years pay
+  // `earlyFee`, the later ones `fee`. With no such years `earlyFee` is not read.
+  const KEYS = ['own', 'refund', 'fee', 'earlyYears', 'earlyFee', 'yearlyFee', 'withdrawal', 'tax'];
+  const GROWTH = ['own', 'refund', 'fee', 'earlyYears', 'earlyFee', 'yearlyFee', 'withdrawal'];
   const USES = {income: GROWTH, gain: GROWTH, manual: [...GROWTH, 'tax']};   // by how the payout is taxed
   const TAX_MODES = Object.keys(USES);
   // The Nürnberger pays 3 % of its capital a year: its dynamic form starts at 2.77 % and rises each year by the declared
   // rate less 0.25 %, about 0.55 % above inflation at the 2015–2026 average; over an average retirement that is 2.94 % in
   // today's money, rounded to 3.
-  const NUERNBERGER = {own: 1000, refund: 47, yearlyFee: 0.77, withdrawal: 3, taxMode: 'income', tax: 40};
+  // Its regular contribution pays 4.5 %, and the acquisition costs (A+V) on top while they last: 97.50 € a month to
+  // 10.2029 and 48.23 € more to 03.2030, 19.4 % of the 750 € contribution. From 01.2027 that leaves 5,196 €, about what
+  // 19.4 % of 36 contributions come to (5,246 €): the first 3 years pay 23.9 %, the later ones 4.5 %.
+  const NUERNBERGER = {own: 1000, refund: 47, earlyYears: 0, earlyFee: 0, yearlyFee: 0.77, withdrawal: 3, taxMode: 'income', tax: 40};
   const PRESETS = [                // the names are words, in each language's TEXT under these keys
-    {key: 'etf', own: 1000, refund: 0, fee: 0, yearlyFee: 0.48, withdrawal: 3.5, taxMode: 'gain', tax: 12},
-    {key: 'regularNow', ...NUERNBERGER, fee: 23.9},
-    {key: 'regular2031', ...NUERNBERGER, fee: 4.5},
+    {key: 'etf', own: 1000, refund: 0, fee: 0, earlyYears: 0, earlyFee: 0, yearlyFee: 0.48, withdrawal: 3.5, taxMode: 'gain', tax: 12},
+    {key: 'regular', ...NUERNBERGER, fee: 4.5, earlyYears: 3, earlyFee: 23.9},
     {key: 'zuzahlung', ...NUERNBERGER, fee: 7},
   ];
-  const BLANK = {own: 1000, refund: 0, fee: 0, yearlyFee: 0, withdrawal: 3.5, taxMode: 'manual', tax: 0};
+  const BLANK = {own: 1000, refund: 0, fee: 0, earlyYears: 0, earlyFee: 0, yearlyFee: 0, withdrawal: 3.5, taxMode: 'manual', tax: 0};
   // [lowest, highest, whole numbers only]. The refund stays below 100 % (X ÷ (1 − r)); the yearly growth above −100 %.
   const LIMITS = {years: [0, 80, true], start: [0, 80, true], market: [-50, 50], work: [0, 70, true], points: [0, 3],
     rentenwert: [0, 200], health: [0, 30], premium: [0, 5000], basis: [0, 5000], care: [0, 1000], own: [0, 1e7],
-    refund: [0, 99], fee: [0, 100], yearlyFee: [0, 20], withdrawal: [0, 100], tax: [0, 100]};
+    refund: [0, 99], fee: [0, 100], earlyYears: [0, 80, true], earlyFee: [0, 100], yearlyFee: [0, 20], withdrawal: [0, 100],
+    tax: [0, 100]};
   // The gain share of a fund's withdrawals, one number for all of them: a unit bought for 1 € and held T years is worth
   // (1 + r)^T, r the fund's growth in euros, inflation included. The advance sums (Vorabpauschale), v = 70 % of the
   // Basiszins a year, are taxed as they come and not again at the sale (§19 Abs. 1 InvStG), so the gain left to tax is a
@@ -269,6 +275,9 @@ const MODEL = (() => {
     const wait = plan.start - payYears;                           // years of growth with no contributions
     const paid = inst.own / (1 - inst.refund / 100);              // into the contract a month: the refund pays the rest
     const invested = paid * (1 - inst.fee / 100);                 // into the capital a month, after the fee
+    // The fee may be another one at first: the contributions of the first `earlyYears` years, as far as there are any.
+    const earlyYears = Math.min(inst.earlyYears > 0 ? inst.earlyYears : 0, payYears);
+    const investedEarly = earlyYears > 0 ? paid * (1 - inst.earlyFee / 100) : invested;
     const growth = (plan.market - inst.yearlyFee) / 100;                    // the capital's growth a year
     // With contributions fixed in euros the capital is counted in euros of each year, growing with prices as well, and
     // divided by the prices' growth up to the first withdrawal: (1 + inflation)^start.
@@ -276,13 +285,20 @@ const MODEL = (() => {
     const monthly = Math.pow(1 + nominal, 1 / 12) - 1;            // twelve months of it make the year's growth
     const grown = Math.pow(1 + nominal, payYears);                // what one euro becomes over the contribution years
     const perEuro = monthly === 0 ? 12 * payYears : (grown - 1) / monthly;   // 1 € a month, paid at each month's end
-    const atStop = invested * perEuro;                            // the capital when contributions stop
+    // The same for the later contributions alone, which lie `earlyYears` years less; the early ones are the rest of it.
+    const lateGrown = Math.pow(1 + nominal, payYears - earlyYears);
+    const latePerEuro = monthly === 0 ? 12 * (payYears - earlyYears) : (lateGrown - 1) / monthly;
+    const earlyPerEuro = perEuro - latePerEuro;
+    const atStop = investedEarly * earlyPerEuro + invested * latePerEuro;   // the capital when contributions stop
+    // One fee on every contribution that gives the same capital: the two, weighed by what their contributions grow to.
+    const earlyShare = perEuro > 0 ? earlyPerEuro / perEuro : 0;
+    const feeAll = inst.fee * (1 - earlyShare) + (earlyYears > 0 ? inst.earlyFee : inst.fee) * earlyShare;
     const later = Math.pow(1 + nominal, wait);
     const prices = NOMINAL ? Math.pow(1 + FUND.inflation / 100, plan.start) : 1;
     const capital = atStop * later / prices;                      // the capital when withdrawals start, in today's money
     const gross = capital * inst.withdrawal / 100 / 12;           // a month, before tax
-    return {payYears, wait, paid, invested, growth, nominal, monthly, grown, perEuro, atStop, later, prices, capital, gross,
-            ownTotal: inst.own * 12 * payYears};
+    return {payYears, wait, paid, invested, earlyYears, investedEarly, growth, nominal, monthly, grown, perEuro, lateGrown,
+            latePerEuro, earlyPerEuro, earlyShare, feeAll, atStop, later, prices, capital, gross, ownTotal: inst.own * 12 * payYears};
   }
   // The income tax for one person in today's money: §32a EStG 2026 and the Solidaritätszuschlag, as in
   // src/model/german_tax.py; the tariff's borders grow with prices, so in today's euros the 2026 tariff stays. Pensions
@@ -481,7 +497,7 @@ const TEXT = (() => {
     method: li([
       NOM ? '<b>Взнос в евро, остальное в сегодняшних деньгах.</b> Взнос — одна и та же сумма в евро каждый месяц, все годы взносов; в сегодняшних деньгах он каждый год меньше на инфляцию 2&nbsp;%. Рост рынка задаётся сверх инфляции: при росте 7&nbsp;% и инфляции 2&nbsp;% это примерно 5&nbsp;%. Пенсия — в сегодняшних евро: считаем, что она сохраняет покупательную способность. Налог — по правилам 2026 года, его пороги и вычеты тоже в сегодняшних евро.'
         : '<b>Всё в сегодняшних деньгах.</b> Рост рынка задаётся сверх инфляции: при росте 7&nbsp;% и инфляции 2&nbsp;% это примерно 5&nbsp;%. Взнос и пенсия — в сегодняшних евро: считаем, что взнос растёт вместе с ценами, а пенсия сохраняет покупательную способность. Налог — по правилам 2026 года, его пороги и вычеты тоже в сегодняшних евро.',
-      '<b>Сколько попадает в капитал.</b> Если со взноса возвращают налог по ставке r, то при своих X&nbsp;€ в месяц в договор можно платить <code>X ÷ (1 − r)</code>: разницу покрывает возврат. Комиссия со взноса f забирает свою часть, и в капитал идёт <code>X ÷ (1 − r) × (1 − f)</code>.',
+      '<b>Сколько попадает в капитал.</b> Если со взноса возвращают налог по ставке r, то при своих X&nbsp;€ в месяц в договор можно платить <code>X ÷ (1 − r)</code>: разницу покрывает возврат. Комиссия со взноса f забирает свою часть, и в капитал идёт <code>X ÷ (1 − r) × (1 − f)</code>. Если в первые годы комиссия другая, взносы этих лет идут в капитал со своей комиссией, остальные — со своей; страница показывает и одну комиссию, которая дала бы тот же капитал.',
       NOM ? '<b>Рост за год.</b> Сверх инфляции капитал растёт за год на рост рынка минус комиссия в год, в процентах капитала; налог, который каждый год берут с капитала, входит в эту комиссию: <code>g = рост − комиссия</code>. Взнос задан в евро, поэтому и капитал считаем в евро, вместе с инфляцией: <code>G = (1 + g) × (1 + 2&nbsp;%) − 1</code>. Месячная ставка <code>i = (1 + G)^(1/12) − 1</code>: двенадцать месяцев подряд дают ровно G.'
         : '<b>Рост за год.</b> Рост капитала за год — это рост рынка минус комиссия в год, в процентах капитала; налог, который каждый год берут с капитала, входит в эту комиссию: <code>g = рост − комиссия</code>. Месячная ставка <code>i = (1 + g)^(1/12) − 1</code>: двенадцать месяцев подряд дают ровно g.',
       NOM ? '<b>Сложный процент.</b> Каждый месяц капитал растёт на i, потом приходит взнос V. Через n лет капитал равен <code>V × ((1 + G)^n − 1) ÷ i</code> — в евро того года. Если изъятия начинаются позже, чем кончаются взносы, капитал растёт дальше без взносов: <code>× (1 + G)^(годы ожидания)</code>. В сегодняшние деньги его переводит рост цен за все годы до изъятий: <code>÷ (1 + 2&nbsp;%)^(годы до изъятий)</code>.'
@@ -499,18 +515,19 @@ const TEXT = (() => {
       NOM ? '<b>Общие числа.</b> Взносы 37&nbsp;лет, изъятие сразу после них. Рост рынка 5&nbsp;% сверх инфляции. Инфляция 2&nbsp;% в год: свои 1&nbsp;000&nbsp;€ последнего взноса стоят в сегодняшних деньгах 1&nbsp;000 ÷ 1,02<sup>37</sup> ≈ 481&nbsp;€.'
         : '<b>Общие числа.</b> Взносы 37&nbsp;лет, изъятие сразу после них. Рост рынка 5&nbsp;% сверх инфляции.',
       '<b>ETF.</b> Комиссия в год 0,48&nbsp;% капитала: 0,07&nbsp;% берёт фонд и 0,41&nbsp;% — налог на Vorabpauschale. Vorabpauschale равна 70&nbsp;% базовой ставки 3,2&nbsp;%, облагается 70&nbsp;% её по ставке 26,375&nbsp;%: 3,2&nbsp;% × 70&nbsp;% × 70&nbsp;% × 26,375&nbsp;% ≈ 0,41&nbsp;%. Изъятие 3,5&nbsp;% в год. Налог — с прибыли; её долю в изъятии страница считает сама, по формуле из раздела «Как считаем»: при этих числах 65,17&nbsp;%.',
-      '<b>Нюрнбергер, все три.</b> Возврат налога 47&nbsp;% со взноса. Комиссия в год 0,77&nbsp;% капитала: 0,40&nbsp;% берёт сам договор и 0,37&nbsp;% — фонды. Выплата 3&nbsp;% капитала в год — почему столько, в следующем пункте. Налог — как с пенсии, по шкале вместе с гос. пенсией.',
+      '<b>Нюрнбергер, оба.</b> Возврат налога 47&nbsp;% со взноса. Комиссия в год 0,77&nbsp;% капитала: 0,40&nbsp;% берёт сам договор и 0,37&nbsp;% — фонды. Выплата 3&nbsp;% капитала в год — почему столько, в следующем пункте. Налог — как с пенсии, по шкале вместе с гос. пенсией.',
       '<b>Выплата Нюрнбергера — 3&nbsp;%.</b> Взята растущая (динамическая) форма выплаты. Она начинается с 2,77&nbsp;% капитала в год — это нынешняя базовая пенсия договора с нашим запасом 5&nbsp;% на то, что к началу выплат тариф пересчитают ниже, — и каждый год прибавляет объявленную ставку минус 0,25&nbsp;%. Объявленная ставка для выплачиваемых пенсий: 2015 — 3,6&nbsp;%, 2016 — 3,1&nbsp;%, 2017 — 2,85&nbsp;%, 2018–2019 — 2,6&nbsp;%, 2020–2023 — 2,35&nbsp;%, 2024 — 3&nbsp;%, 2025–2026 — 3,2&nbsp;%; в среднем 2,8&nbsp;%. Сами вложения страховщика приносили в 2015–2025 годах в среднем 3&nbsp;% в год (Nettoverzinsung). При ставке 2,8&nbsp;% выплата растёт на 2,55&nbsp;% в год — на 0,55&nbsp;% быстрее цен. С 67&nbsp;лет пенсию получают в среднем около 21&nbsp;года; в середине этого срока, через 10&nbsp;лет, выплата в сегодняшних деньгах — 2,77&nbsp;% × 1,0055<sup>10</sup> ≈ 2,93&nbsp;% капитала, а при ставке 3&nbsp;% — 2,77&nbsp;% × 1,0075<sup>10</sup> ≈ 2,98&nbsp;%. Округляем до 3&nbsp;%.',
-      '<b>Комиссия со взноса у Нюрнбергера.</b> Регулярный взнос — 4,5&nbsp;%, а пока по договору списываются расходы на заключение и сбыт (A+V, до 03.2030) — ещё 19,4&nbsp;%, итого 23,9&nbsp;%. С 2031 года, первого полного года без A+V, остаются 4,5&nbsp;%. Дополнительный взнос (Zuzahlung) — 7&nbsp;%.',
+      '<b>Комиссия со взноса у Нюрнбергера.</b> Регулярный взнос — 4,5&nbsp;%, а пока по договору списываются расходы на заключение и сбыт (A+V) — ещё 19,4&nbsp;%, итого 23,9&nbsp;%. A+V списывают равными суммами: 97,50&nbsp;€ в месяц до 10.2029 и ещё 48,23&nbsp;€ до 03.2030, при взносе 750&nbsp;€ это 19,4&nbsp;%. С января 2027 года их осталось 5&nbsp;196&nbsp;€ — почти столько же, сколько 19,4&nbsp;% с 36 взносов по 750&nbsp;€ (5&nbsp;246&nbsp;€). Поэтому первые 3&nbsp;года комиссия 23,9&nbsp;%, потом 4,5&nbsp;%. Дополнительный взнос (Zuzahlung) — 7&nbsp;%.',
     ]),
-    foot: (NOM ? 'Версия 1.0 от 08.12.2026. ' : 'Версия 3.4 от 07.12.2026. ') + 'Всё считается в браузере, числа запоминаются в этом браузере. Это арифметика по заданным числам, а не инвестиционный совет.',
+    foot: (NOM ? 'Версия 1.1 от 09.12.2026. ' : 'Версия 3.5 от 09.12.2026. ') + 'Всё считается в браузере, числа запоминаются в этом браузере. Это арифметика по заданным числам, а не инвестиционный совет.',
     // An instrument's card, the status lines
     fields: {own: 'Свои деньги в месяц, €', refund: 'Возврат налога со взноса, %', fee: 'Комиссия со взноса, %',
+             earlyYears: 'Первые годы с другой комиссией, лет', earlyFee: 'Комиссия со взноса в эти годы, %',
              yearlyFee: 'Комиссия в год, % капитала', withdrawal: 'Изъятие в год, % капитала', tax: 'Ставка налога, %'},
     modes: {income: 'как с пенсии, по шкале', gain: 'с прибыли, как у ETF', manual: 'своя ставка'},
     taxSelect: 'Налог с выплаты',
-    presets: {etf: 'ETF', regularNow: 'Нюрнбергер, регулярный сейчас', regular2031: 'Нюрнбергер, регулярный с 2031',
-              zuzahlung: 'Нюрнбергер, Zuzahlung'},
+    presets: {etf: 'ETF', regular: 'Нюрнбергер, регулярный', zuzahlung: 'Нюрнбергер, Zuzahlung'},
+    was: {regularNow: 'Нюрнбергер, регулярный сейчас', regular2031: 'Нюрнбергер, регулярный с 2031'},   // the two cards before 3.5
     newName: n => `Инструмент ${n}`, copySuffix: ' (копия)', noName: 'Без названия', nameLabel: 'Название инструмента',
     namePh: 'Название', copy: 'Сделать копию', remove: 'Убрать', undo: 'Вернуть как было', removed: x => `Убрано: «${x}».`,
     allReset: 'Общие числа и инструменты вернулись к исходным.',
@@ -533,6 +550,8 @@ const TEXT = (() => {
     netTitle: 'Пенсия чистыми', aMonth: 'в месяц', beforeTax: (g, x) => `до налога ${g} − налог ${x}`,
     intoCapital: NOM ? (x, c) => `в капитал ${x} в месяц без индексации, к началу выплат накопится ${c} в сегодняшних деньгах`
       : (x, c) => `в капитал ${x} в месяц, к началу выплат накопится ${c}`, noPayout: 'выплаты нет — нет и налога',
+    intoCapitalTwo: a => `с первых ${a.m} взносов в капитал идёт ${a.early} в месяц, с остальных — ${a.late}${NOM ? ', без индексации' : ''}; `
+      + `это как одна комиссия ${a.all} со всех взносов; к началу выплат накопится ${a.capital}${NOM ? ' в сегодняшних деньгах' : ''}`,
     taxNote: {income: r => `налог ${r} — по шкале вместе с гос. пенсией`,
               gain: (r, tariff) => `налог ${r} — облагается только прибыль` + (tariff ? ', по шкале: так меньше' : ''),
               manual: r => `налог ${r} — своя ставка`},
@@ -575,6 +594,9 @@ const TEXT = (() => {
     ownIn: a => `${a.st} Вкладываются свои ${a.own} в месяц.`,
     feeOn: a => `После комиссии со взноса в капитал идёт ${a.calc} = ${a.invested} в месяц.`,
     noFee: 'Комиссии со взноса нет: в капитал идёт всё.',
+    feeTwo: a => `Комиссия со взноса меняется. С первых ${a.m} взносов, за ${ruYrs(a.years)}, берут ${a.early}: в капитал идёт ${a.calcEarly} = ${a.investedEarly} в месяц. `
+      + `С остальных ${a.rest} — ${a.late}: ${a.calcLate} = ${a.invested} в месяц.`,
+    allEarly: x => `Все взносы приходятся на первые годы, когда комиссия со взноса — ${x}.`,
     fixedLine: a => `Свои ${a.own} — одна и та же сумма каждый месяц, ${ruYrs(a.years)} подряд. В сегодняшних деньгах взнос с каждым годом меньше: последний стоит ${a.calc} = ${a.last}.`,
     growthLine: NOM ? a => `${a.st} Рост капитала за год сверх инфляции: ${a.year}; вместе с инфляцией: ${a.nominal}. За месяц: ${a.month} — двенадцать таких месяцев подряд дают ровно ${a.g} за год.`
       : a => `${a.st} Рост капитала за год: ${a.year}. За месяц: ${a.month} — двенадцать таких месяцев подряд дают ровно ${a.g} за год.`,
@@ -584,10 +606,20 @@ const TEXT = (() => {
       `${a.N} — число взносов, ${ruYrs(a.years)} по 12;`,
       `${a.k} — сколько месяцев взнос пролежал в капитале: последний — 0, первый — ${a.last};`,
       `${a.term} — во что за ${a.k} месяцев превращается ${a.one}; ${a.i} — рост за месяц.`],
+    capitalLegendTwo: a => [`взнос<sub>1</sub> — сколько в месяц попадает в капитал из первых взносов: ${a.investedEarly}; взнос<sub>2</sub> — из остальных: ${a.invested};`,
+      `${a.N} — число взносов, ${ruYrs(a.years)} по 12; ${a.M} — сколько из них первых, с другой комиссией;`,
+      `${a.k} — сколько месяцев взнос пролежал в капитале: последний — 0, первый — ${a.last};`,
+      `${a.term} — во что за ${a.k} месяцев превращается ${a.one}; ${a.i} — рост за месяц.`],
     zeroSum: a => `${a.st} Рост нулевой: каждое слагаемое ${a.term} равно 1, и ${a.n}${NB}${ruPl(a.n, 'взнос', 'взноса', 'взносов')} по ${a.one} — это просто ${a.sum}.`,
     seriesIntro: a => `${a.st} Сумма — во что превращаются ${a.n}${NB}${ruPl(a.n, 'взнос', 'взноса', 'взносов')} по ${a.one}. Слагаемые образуют геометрическую прогрессию, а для её суммы есть готовая формула:`,
     seriesLine: a => `${a.term} — рост за ${a.months}${NB}${ruPl(a.months, 'месяц', 'месяца', 'месяцев')}, то есть за ${ruYrs(a.years)}: ${a.grown}. Сумма — ${a.sum}`
       + (a.gained ? `: ${a.paidIn} самих взносов и ${a.gained} роста.` : `, меньше самих взносов (${a.paidIn}): рост отрицательный.`),
+    seriesRest: a => `Так же считается сумма для остальных ${a.rest} взносов, которые лежат от 0 до ${a.last}${NB}${ruPl(a.last, 'месяца', 'месяцев', 'месяцев')}: ${a.grown}, сумма — ${a.sum}. `
+      + `На первые ${a.m}${NB}${ruPl(a.m, 'взнос', 'взноса', 'взносов')} приходится остальное: ${a.diff} = ${a.early}.`,
+    zeroRest: a => `Из них ${a.early} — первые ${a.m}${NB}${ruPl(a.m, 'взнос', 'взноса', 'взносов')} и ${a.late} — остальные ${a.rest}.`,
+    oneFee: a => `${a.st} Одна комиссия вместо двух. Первые ${a.m}${NB}${ruPl(a.m, 'взнос', 'взноса', 'взносов')} дают ${a.calc} = ${a.share} суммы`
+      + (a.flat ? '' : `; по числу их ${a.m} из ${a.n}, то есть ${a.count}, но лежат они дольше остальных`)
+      + `. Поэтому тот же капитал дала бы одна комиссия со всех взносов: ${a.mix} = <b>${a.all}</b>.`,
     capitalLine: NOM ? a => `${a.st} Капитал: ${a.calc} = ${a.atStop} — в евро того года, когда кончаются взносы.`
         + (a.wait > 0 ? ` Ещё ${ruYrs(a.wait)} без взносов: ${a.later}, капитал ${a.nominal}.` : '')
         + ` В сегодняшних деньгах — с поправкой на рост цен за ${ruYrs(a.start)}: ${a.deflate}, капитал ${a.capital}.`
@@ -697,7 +729,7 @@ const TEXT = (() => {
     method: li([
       NOM ? '<b>The contribution in euros, everything else in today’s money.</b> The contribution is the same number of euros every month for all the years of paying in; in today’s money it shrinks by 2% inflation every year. Market growth is entered above inflation: 7% growth with 2% inflation is about 5%. The pension is in today’s euros, which assumes that in actual euros it rises with prices. Tax follows the 2026 rules, with its thresholds and allowances in today’s euros too.'
         : '<b>Everything in today’s money.</b> Market growth is entered above inflation: 7% growth with 2% inflation is about 5%. The contribution and the pension are in today’s euros, which assumes that in actual euros both rise with prices. Tax follows the 2026 rules, with its thresholds and allowances in today’s euros too.',
-      '<b>What reaches the capital.</b> If contributions earn a tax refund at rate r, then €X a month of your own money lets you pay <code>X ÷ (1 − r)</code> into the contract: the refund covers the difference. A fee f on contributions takes its share, and <code>X ÷ (1 − r) × (1 − f)</code> goes into the capital.',
+      '<b>What reaches the capital.</b> If contributions earn a tax refund at rate r, then €X a month of your own money lets you pay <code>X ÷ (1 − r)</code> into the contract: the refund covers the difference. A fee f on contributions takes its share, and <code>X ÷ (1 − r) × (1 − f)</code> goes into the capital. If the fee is a different one in the first years, those years’ contributions go in after their own fee and the later ones after theirs; the page also shows the one fee that would give the same capital.',
       NOM ? '<b>Growth in a year.</b> Above inflation, the capital grows each year by the market’s growth less the yearly fee, both as a percentage of the capital; any tax charged on the capital every year counts as part of that fee: <code>g = growth − fee</code>. The contribution is set in euros, so the capital is counted in euros too, inflation included: <code>G = (1 + g) × (1 + 2%) − 1</code>. The monthly rate is <code>i = (1 + G)^(1/12) − 1</code>, so that twelve months compound to exactly G.'
         : '<b>Growth in a year.</b> Each year the capital grows by the market’s growth less the yearly fee, both as a percentage of the capital; any tax charged on the capital every year counts as part of that fee: <code>g = growth − fee</code>. The monthly rate is <code>i = (1 + g)^(1/12) − 1</code>, so that twelve months compound to exactly g.',
       NOM ? '<b>Compound growth.</b> Each month the capital grows by i, then the contribution V comes in. After n years the capital is <code>V × ((1 + G)^n − 1) ÷ i</code>, in the euros of that year. If withdrawals start later than contributions stop, the capital keeps growing without contributions: <code>× (1 + G)^(years of waiting)</code>. The rise in prices over all the years until withdrawals turns it into today’s money: <code>÷ (1 + 2%)^(years until withdrawals)</code>.'
@@ -715,17 +747,18 @@ const TEXT = (() => {
       NOM ? '<b>Shared numbers.</b> Contributions for 37 years, withdrawals right after them. Market growth of 5% above inflation. Inflation of 2% a year: the last contribution of €1,000 of your own money is worth 1,000 ÷ 1.02<sup>37</sup> ≈ €481 in today’s money.'
         : '<b>Shared numbers.</b> Contributions for 37 years, withdrawals right after them. Market growth of 5% above inflation.',
       '<b>ETF.</b> A yearly fee of 0.48% of capital: the fund takes 0.07%, and 0.41% is the tax on the Vorabpauschale. The Vorabpauschale is 70% of the base rate (Basiszins) of 3.2%, and 70% of it is taxed at 26.375%: 3.2% × 70% × 70% × 26.375% ≈ 0.41%. Withdrawals of 3.5% a year. Taxed on the gain; the page works out the gain share of each withdrawal itself, with the formula under “How we calculate”: 65.17% with these numbers.',
-      '<b>Nürnberger, all three.</b> A tax refund of 47% on contributions. A yearly fee of 0.77% of capital: 0.40% for the contract itself and 0.37% for the funds. A payout of 3% of capital a year; why, in the next item. Taxed as a pension, at income tax rates together with the state pension.',
+      '<b>Nürnberger, both.</b> A tax refund of 47% on contributions. A yearly fee of 0.77% of capital: 0.40% for the contract itself and 0.37% for the funds. A payout of 3% of capital a year; why, in the next item. Taxed as a pension, at income tax rates together with the state pension.',
       '<b>The Nürnberger payout: 3%.</b> This is the contract’s rising (dynamic) pension option. It starts at 2.77% of capital a year (the contract’s base pension at today’s rates, less our 5% margin in case the rates are set lower when payouts start) and rises each year by the declared rate minus 0.25%. The declared rate for pensions in payment was 3.6% in 2015, 3.1% in 2016, 2.85% in 2017, 2.6% in 2018–2019, 2.35% in 2020–2023, 3% in 2024 and 3.2% in 2025–2026: 2.8% on average. The insurer’s own investments earned 3% a year on average in 2015–2025 (Nettoverzinsung). At 2.8% the payout rises by 2.55% a year, 0.55% faster than prices. From 67, a pension is paid for about 21 years on average; halfway through, after 10 years, the payout in today’s money is 2.77% × 1.0055<sup>10</sup> ≈ 2.93% of capital, or 2.77% × 1.0075<sup>10</sup> ≈ 2.98% at a rate of 3%. Rounded, that is 3%.',
-      '<b>Fee on Nürnberger contributions.</b> 4.5% on the regular contribution, plus another 19.4% while the acquisition and distribution costs (A+V) are being charged, until March 2030: 23.9% in all. From 2031, the first full year without A+V, 4.5% remains. On the top-up (Zuzahlung), 7%.',
+      '<b>Fee on Nürnberger contributions.</b> 4.5% on the regular contribution, plus another 19.4% while the acquisition and distribution costs (A+V) are being charged: 23.9% in all. The A+V come in equal amounts, €97.50 a month until October 2029 and another €48.23 until March 2030, which is 19.4% of a €750 contribution. From January 2027, €5,196 of them is left, almost as much as 19.4% of 36 contributions of €750 (€5,246). So the fee is 23.9% for the first 3 years and 4.5% after that. On the top-up (Zuzahlung), 7%.',
     ]),
-    foot: (NOM ? 'Version 1.0, 8 December 2026. ' : 'Version 3.4, 7 December 2026. ') + 'Everything is calculated in your browser, which also stores the numbers you enter. This is arithmetic on those numbers, not investment advice.',
+    foot: (NOM ? 'Version 1.1, 9 December 2026. ' : 'Version 3.5, 9 December 2026. ') + 'Everything is calculated in your browser, which also stores the numbers you enter. This is arithmetic on those numbers, not investment advice.',
     fields: {own: 'Your own money, € a month', refund: 'Tax refund on contributions, %', fee: 'Fee on contributions, %',
+             earlyYears: 'Years with a different fee at first', earlyFee: 'Fee on contributions in those years, %',
              yearlyFee: 'Yearly fee, % of capital', withdrawal: 'Yearly payout, % of capital', tax: 'Tax rate on the payout, %'},
     modes: {income: 'As pension income', gain: 'As an ETF withdrawal', manual: 'At your own rate'},
     taxSelect: 'Tax on the payout',
-    presets: {etf: 'ETF', regularNow: 'Nürnberger, regular contributions (now)', regular2031: 'Nürnberger, regular contributions (from 2031)',
-              zuzahlung: 'Nürnberger, top-up (Zuzahlung)'},
+    presets: {etf: 'ETF', regular: 'Nürnberger, regular contributions', zuzahlung: 'Nürnberger, top-up (Zuzahlung)'},
+    was: {regularNow: 'Nürnberger, regular contributions (now)', regular2031: 'Nürnberger, regular contributions (from 2031)'},
     newName: n => `Investment ${n}`, copySuffix: ' (copy)', noName: 'Untitled', nameLabel: 'Investment name',
     namePh: 'Name', copy: 'Duplicate', remove: 'Remove', undo: 'Undo', removed: x => `Removed “${x}”.`,
     allReset: 'The shared numbers and the investments are back to their defaults.',
@@ -747,6 +780,8 @@ const TEXT = (() => {
     netTitle: 'Net pension', aMonth: 'a month', beforeTax: (g, x) => `before tax ${g} − tax ${x}`,
     intoCapital: NOM ? (x, c) => `${x} a month into the capital, never raised, which grows to ${c} in today’s money by the time payouts start`
       : (x, c) => `${x} a month into the capital, which grows to ${c} by the time payouts start`, noPayout: 'no payout, so no tax',
+    intoCapitalTwo: a => `the first ${a.m} contributions put ${a.early} a month into the capital, the others ${a.late}${NOM ? ', never raised' : ''}; `
+      + `that equals one fee of ${a.all} on every contribution; the capital grows to ${a.capital}${NOM ? ' in today’s money' : ''} by the time payouts start`,
     taxNote: {income: r => `tax ${r}, at income tax rates with the state pension`,
               gain: (r, tariff) => `tax ${r}, only the gain is taxed` + (tariff ? ' (at income tax rates, as that is lower)' : ''),
               manual: r => `tax ${r}, at your own rate`},
@@ -786,6 +821,9 @@ const TEXT = (() => {
     ownIn: a => `${a.st} You pay in ${a.own} a month of your own money.`,
     feeOn: a => `After the fee on contributions, ${a.calc} = ${a.invested} a month reaches the capital.`,
     noFee: 'There is no fee on contributions, so all of the money goes into the capital.',
+    feeTwo: a => `The fee on contributions changes. The first ${a.m} contributions, over ${enYrs(a.years)}, pay ${a.early}: ${a.calcEarly} = ${a.investedEarly} a month reaches the capital. `
+      + `The other ${a.rest} pay ${a.late}: ${a.calcLate} = ${a.invested} a month.`,
+    allEarly: x => `Every contribution falls in the first years, when the fee on contributions is ${x}.`,
     fixedLine: a => `Your own ${a.own} is the same amount every month for ${enYrs(a.years)}. In today’s money the contribution is worth less every year: the last one is worth ${a.calc} = ${a.last}.`,
     growthLine: NOM ? a => `${a.st} The capital’s growth in a year above inflation: ${a.year}; with inflation: ${a.nominal}. In a month: ${a.month}; twelve months at this rate compound to exactly ${a.g} a year.`
       : a => `${a.st} The capital’s growth in a year: ${a.year}. In a month: ${a.month}; twelve months at this rate compound to exactly ${a.g} a year.`,
@@ -795,10 +833,20 @@ const TEXT = (() => {
       `${a.N} — the number of contributions, 12 a year for ${enYrs(a.years)};`,
       `${a.k} — how many months a contribution has been in the capital: 0 for the last one, ${a.last} for the first;`,
       `${a.term} — what ${a.one} grows to in ${a.k} months; ${a.i} — the growth in a month.`],
+    capitalLegendTwo: a => [`contribution<sub>1</sub> — what reaches the capital each month from the first contributions: ${a.investedEarly}; contribution<sub>2</sub> — from the others: ${a.invested};`,
+      `${a.N} — the number of contributions, 12 a year for ${enYrs(a.years)}; ${a.M} — how many of them are the first ones, with the other fee;`,
+      `${a.k} — how many months a contribution has been in the capital: 0 for the last one, ${a.last} for the first;`,
+      `${a.term} — what ${a.one} grows to in ${a.k} months; ${a.i} — the growth in a month.`],
     zeroSum: a => `${a.st} The growth is zero: every term ${a.term} equals 1, and ${a.n} contributions of ${a.one} add up to just ${a.sum}.`,
     seriesIntro: a => `${a.st} The sum is what ${a.n} contributions of ${a.one} grow to. It is a geometric series, and there is a standard formula for it:`,
     seriesLine: a => `${a.term} — the growth over ${a.months} months, that is ${enYrs(a.years)}: ${a.grown}. The sum is ${a.sum}`
       + (a.gained ? `: ${a.paidIn} from the contributions themselves and ${a.gained} from growth.` : `, less than the contributions themselves (${a.paidIn}): the growth is negative.`),
+    seriesRest: a => `The sum for the other ${a.rest} contributions, which have been in the capital for 0 to ${a.last} months, is found the same way: ${a.grown}, so the sum is ${a.sum}. `
+      + `The rest belongs to the first ${a.m} contributions: ${a.diff} = ${a.early}.`,
+    zeroRest: a => `Of that, ${a.early} is the first ${a.m} contributions and ${a.late} the other ${a.rest}.`,
+    oneFee: a => `${a.st} One fee instead of two. The first ${a.m} contributions make up ${a.calc} = ${a.share} of the sum`
+      + (a.flat ? '' : `; by number they are ${a.m} of ${a.n}, that is ${a.count}, but they have been in the capital longer than the others`)
+      + `. So one fee on every contribution would give the same capital: ${a.mix} = <b>${a.all}</b>.`,
     capitalLine: NOM ? a => `${a.st} Capital: ${a.calc} = ${a.atStop}, in the euros of the year contributions stop.`
         + (a.wait > 0 ? ` Then ${enYrs(a.wait)} without contributions: ${a.later}, so the capital is ${a.nominal}.` : '')
         + ` In today’s money, allowing for ${enYrs(a.start)} of rising prices: ${a.deflate}, so the capital is ${a.capital}.`
@@ -906,7 +954,7 @@ const TEXT = (() => {
     method: li([
       NOM ? '<b>Der Beitrag in Euro, alles andere in heutigem Geld.</b> Der Beitrag ist jeden Monat derselbe Euro-Betrag, alle Einzahljahre lang; in heutigem Geld wird er jedes Jahr um die Inflation von 2&nbsp;% kleiner. Die Marktrendite wird über der Inflation angegeben: 7&nbsp;% Rendite bei 2&nbsp;% Inflation sind etwa 5&nbsp;%. Die Rente ist in heutigen Euro: Angenommen wird, dass sie ihre Kaufkraft behält. Die Steuer folgt den Regeln von 2026; ihre Grenzen und Pauschbeträge gelten ebenfalls in heutigen Euro, steigen also mit den Preisen.'
         : '<b>Alles in heutigem Geld.</b> Die Marktrendite wird über der Inflation angegeben: 7&nbsp;% Rendite bei 2&nbsp;% Inflation sind etwa 5&nbsp;%. Beitrag und Rente sind in heutigen Euro: Angenommen wird, dass der Beitrag nominal mit den Preisen steigt und die Rente ihre Kaufkraft behält. Die Steuer folgt den Regeln von 2026; ihre Grenzen und Pauschbeträge gelten ebenfalls in heutigen Euro, steigen also mit den Preisen.',
-      '<b>Was im Kapital ankommt.</b> Erstattet das Finanzamt den Anteil r jedes Beitrags, kann man mit eigenen X&nbsp;€ im Monat <code>X ÷ (1 − r)</code> in den Vertrag zahlen: Die Erstattung deckt die Differenz. Davon gehen die Kosten ab, der Anteil f des Beitrags; ins Kapital fließt <code>X ÷ (1 − r) × (1 − f)</code>.',
+      '<b>Was im Kapital ankommt.</b> Erstattet das Finanzamt den Anteil r jedes Beitrags, kann man mit eigenen X&nbsp;€ im Monat <code>X ÷ (1 − r)</code> in den Vertrag zahlen: Die Erstattung deckt die Differenz. Davon gehen die Kosten ab, der Anteil f des Beitrags; ins Kapital fließt <code>X ÷ (1 − r) × (1 − f)</code>. Sind die Kosten in den ersten Jahren andere, gehen die Beiträge dieser Jahre nach ihren Kosten ins Kapital, die späteren nach ihren; die Seite nennt auch den einen Kostensatz, der dasselbe Kapital ergäbe.',
       NOM ? '<b>Wachstum im Jahr.</b> Über der Inflation wächst das Kapital um die Marktrendite abzüglich der laufenden Kosten in Prozent des Kapitals; eine Steuer, die jedes Jahr auf das Kapital anfällt, gehört zu diesen Kosten: <code>g = Rendite − Kosten</code>. Der Beitrag ist in Euro festgelegt, also wird auch das Kapital in Euro gerechnet, samt Inflation: <code>G = (1 + g) × (1 + 2&nbsp;%) − 1</code>. Das monatliche Wachstum ist <code>i = (1 + G)^(1/12) − 1</code>: Zwölf Monate hintereinander ergeben genau G.'
         : '<b>Wachstum im Jahr.</b> Das Kapital wächst um die Marktrendite abzüglich der laufenden Kosten in Prozent des Kapitals; eine Steuer, die jedes Jahr auf das Kapital anfällt, gehört zu diesen Kosten: <code>g = Rendite − Kosten</code>. Das monatliche Wachstum ist <code>i = (1 + g)^(1/12) − 1</code>: Zwölf Monate hintereinander ergeben genau g.',
       NOM ? '<b>Zinseszins.</b> Jeden Monat wächst das Kapital um i, dann kommt der Beitrag V hinzu. Nach n Jahren beträgt das Kapital <code>V × ((1 + G)^n − 1) ÷ i</code>, in Euro jenes Jahres. Beginnt die Entnahme später, als die Beiträge enden, wächst das Kapital ohne Beiträge weiter: <code>× (1 + G)^(Wartejahre)</code>. In heutiges Geld umgerechnet wird es mit dem Preisanstieg aller Jahre bis zur Entnahme: <code>÷ (1 + 2&nbsp;%)^(Jahre bis zur Entnahme)</code>.'
@@ -924,18 +972,19 @@ const TEXT = (() => {
       NOM ? '<b>Ansparen.</b> Beiträge 37 Jahre lang, Entnahme direkt danach. Marktrendite 5&nbsp;% über der Inflation. Inflation 2&nbsp;% im Jahr: Die eigenen 1.000&nbsp;€ des letzten Beitrags sind in heutigem Geld 1.000 ÷ 1,02<sup>37</sup> ≈ 481&nbsp;€ wert.'
         : '<b>Ansparen.</b> Beiträge 37 Jahre lang, Entnahme direkt danach. Marktrendite 5&nbsp;% über der Inflation.',
       '<b>ETF.</b> Laufende Kosten 0,48&nbsp;% des Kapitals im Jahr: 0,07&nbsp;% sind die Fondskosten (TER), 0,41&nbsp;% ist die Steuer auf die Vorabpauschale. Die Vorabpauschale beträgt 70&nbsp;% des Basiszinses von 3,2&nbsp;%, davon sind 70&nbsp;% mit 26,375&nbsp;% zu versteuern (Teilfreistellung): 3,2&nbsp;% × 70&nbsp;% × 70&nbsp;% × 26,375&nbsp;% ≈ 0,41&nbsp;%. Entnahme 3,5&nbsp;% im Jahr. Steuer auf den Gewinn; den Gewinnanteil an der Entnahme berechnet die Seite selbst, nach der Formel unter „So wird gerechnet“: mit diesen Zahlen 65,17&nbsp;%.',
-      '<b>Nürnberger, alle drei Varianten.</b> Steuererstattung: 47&nbsp;% des Beitrags. Laufende Kosten 0,77&nbsp;% des Kapitals im Jahr: 0,40&nbsp;% für den Vertrag selbst und 0,37&nbsp;% für die Fonds. Auszahlung 3&nbsp;% des Kapitals im Jahr; warum, steht im nächsten Punkt. Besteuert wie eine Rente: nach Tarif zusammen mit der gesetzlichen Rente.',
+      '<b>Nürnberger, beide Varianten.</b> Steuererstattung: 47&nbsp;% des Beitrags. Laufende Kosten 0,77&nbsp;% des Kapitals im Jahr: 0,40&nbsp;% für den Vertrag selbst und 0,37&nbsp;% für die Fonds. Auszahlung 3&nbsp;% des Kapitals im Jahr; warum, steht im nächsten Punkt. Besteuert wie eine Rente: nach Tarif zusammen mit der gesetzlichen Rente.',
       '<b>Auszahlung der Nürnberger: 3&nbsp;%.</b> Angesetzt ist die dynamische Rentenform des Vertrags. Sie beginnt mit 2,77&nbsp;% des Kapitals im Jahr (die Rente nach den heutigen Rechnungsgrundlagen des Vertrags, mit unserem Abschlag von 5&nbsp;%, falls diese bei Rentenbeginn ungünstiger festgelegt werden) und steigt jedes Jahr um die deklarierte Verzinsung minus 0,25&nbsp;%. Die deklarierte Gesamtverzinsung für laufende Renten: 2015 3,6&nbsp;%, 2016 3,1&nbsp;%, 2017 2,85&nbsp;%, 2018–2019 2,6&nbsp;%, 2020–2023 2,35&nbsp;%, 2024 3&nbsp;%, 2025–2026 3,2&nbsp;%; im Durchschnitt 2,8&nbsp;%. Die Kapitalanlagen des Versicherers selbst erzielten 2015–2025 im Durchschnitt 3&nbsp;% im Jahr (Nettoverzinsung). Bei 2,8&nbsp;% steigt die Auszahlung um 2,55&nbsp;% im Jahr, 0,55&nbsp;% schneller als die Preise. Ab 67 wird eine Rente im Durchschnitt etwa 21&nbsp;Jahre lang gezahlt; in der Mitte, nach 10&nbsp;Jahren, beträgt die Auszahlung in heutigem Geld 2,77&nbsp;% × 1,0055<sup>10</sup> ≈ 2,93&nbsp;% des Kapitals, bei 3&nbsp;% Verzinsung 2,77&nbsp;% × 1,0075<sup>10</sup> ≈ 2,98&nbsp;%. Gerundet: 3&nbsp;%.',
-      '<b>Kosten auf die Beiträge bei der Nürnberger.</b> Auf den laufenden Beitrag 4,5&nbsp;%, dazu bis 03/2030 weitere 19,4&nbsp;% Abschluss- und Vertriebskosten (A+V), zusammen 23,9&nbsp;%. Ab 2031, dem ersten vollen Jahr ohne A+V, bleiben 4,5&nbsp;%. Auf Zuzahlungen 7&nbsp;%.',
+      '<b>Kosten auf die Beiträge bei der Nürnberger.</b> Auf den laufenden Beitrag 4,5&nbsp;%, dazu weitere 19,4&nbsp;%, solange die Abschluss- und Vertriebskosten (A+V) verrechnet werden, zusammen 23,9&nbsp;%. Die A+V fallen in gleichen Beträgen an: 97,50&nbsp;€ im Monat bis 10/2029 und weitere 48,23&nbsp;€ bis 03/2030, bei 750&nbsp;€ Beitrag sind das 19,4&nbsp;%. Ab Januar 2027 sind davon noch 5.196&nbsp;€ offen, fast so viel wie 19,4&nbsp;% von 36 Beiträgen zu je 750&nbsp;€ (5.246&nbsp;€). Deshalb gelten in den ersten 3&nbsp;Jahren 23,9&nbsp;%, danach 4,5&nbsp;%. Auf Zuzahlungen 7&nbsp;%.',
     ]),
-    foot: (NOM ? 'Version 1.0 vom 08.12.2026. ' : 'Version 3.4 vom 07.12.2026. ') + 'Alles wird im Browser berechnet, die Zahlen werden in diesem Browser gespeichert. Die Seite rechnet nur mit den eingegebenen Zahlen und ist keine Anlageberatung.',
+    foot: (NOM ? 'Version 1.1 vom 09.12.2026. ' : 'Version 3.5 vom 09.12.2026. ') + 'Alles wird im Browser berechnet, die Zahlen werden in diesem Browser gespeichert. Die Seite rechnet nur mit den eingegebenen Zahlen und ist keine Anlageberatung.',
     fields: {own: 'Eigenes Geld im Monat, €', refund: 'Steuererstattung, % des Beitrags', fee: 'Kosten, % des Beitrags',
+             earlyYears: 'Jahre mit anderen Kosten am Anfang', earlyFee: 'Kosten in diesen Jahren, % des Beitrags',
              yearlyFee: 'Laufende Kosten im Jahr, % des Kapitals', withdrawal: 'Entnahme im Jahr, % des Kapitals',
              tax: 'Steuersatz auf die Auszahlung, %'},
     modes: {income: 'wie eine Rente (Tarif)', gain: 'wie ein ETF (Gewinn)', manual: 'mit eigenem Satz'},
     taxSelect: 'Steuer',
-    presets: {etf: 'ETF', regularNow: 'Nürnberger, laufender Beitrag (jetzt)', regular2031: 'Nürnberger, laufender Beitrag (ab 2031)',
-              zuzahlung: 'Nürnberger, Zuzahlung'},
+    presets: {etf: 'ETF', regular: 'Nürnberger, laufender Beitrag', zuzahlung: 'Nürnberger, Zuzahlung'},
+    was: {regularNow: 'Nürnberger, laufender Beitrag (jetzt)', regular2031: 'Nürnberger, laufender Beitrag (ab 2031)'},
     newName: n => `Produkt ${n}`, copySuffix: ' (Kopie)', noName: 'Ohne Namen', nameLabel: 'Name des Produkts',
     namePh: 'Name', copy: 'Duplizieren', remove: 'Entfernen', undo: 'Rückgängig', removed: x => `„${x}“ entfernt.`,
     allReset: 'Die gemeinsamen Werte und die Produkte sind zurückgesetzt.',
@@ -957,6 +1006,8 @@ const TEXT = (() => {
     netTitle: 'Rente nach Steuern', aMonth: 'im Monat', beforeTax: (g, x) => `vor Steuern ${g} − Steuer ${x}`,
     intoCapital: NOM ? (x, c) => `ins Kapital ${x} im Monat ohne Dynamik; Kapital bei Auszahlungsbeginn ${c} in heutigem Geld`
       : (x, c) => `ins Kapital ${x} im Monat; Kapital bei Auszahlungsbeginn ${c}`, noPayout: 'keine Auszahlung, also keine Steuer',
+    intoCapitalTwo: a => `von den ersten ${a.m} Beiträgen fließen ${a.early} im Monat ins Kapital, von den übrigen ${a.late}${NOM ? ', ohne Dynamik' : ''}; `
+      + `das entspricht Kosten von ${a.all} auf alle Beiträge; Kapital bei Auszahlungsbeginn ${a.capital}${NOM ? ' in heutigem Geld' : ''}`,
     taxNote: {income: r => `Steuer ${r}, nach Tarif zusammen mit der gesetzlichen Rente`,
               gain: (r, tariff) => `Steuer ${r}, besteuert wird nur der Gewinn` + (tariff ? ' (nach Tarif, weil das günstiger ist)' : ''),
               manual: r => `Steuer ${r}, eigener Steuersatz`},
@@ -997,6 +1048,9 @@ const TEXT = (() => {
     ownIn: a => `${a.st} Eingezahlt werden die eigenen ${a.own} im Monat.`,
     feeOn: a => `Nach Abzug der Kosten auf den Beitrag fließen ${a.calc} = ${a.invested} im Monat ins Kapital.`,
     noFee: 'Keine Kosten auf den Beitrag: Alles fließt ins Kapital.',
+    feeTwo: a => `Die Kosten auf den Beitrag ändern sich. Von den ersten ${a.m} Beiträgen, über ${deYrs(a.years)}, gehen ${a.early} ab: Ins Kapital fließen ${a.calcEarly} = ${a.investedEarly} im Monat. `
+      + `Von den übrigen ${a.rest} gehen ${a.late} ab: ${a.calcLate} = ${a.invested} im Monat.`,
+    allEarly: x => `Alle Beiträge fallen in die ersten Jahre, in denen die Kosten auf den Beitrag ${x} betragen.`,
     fixedLine: a => `Die eigenen ${a.own} sind jeden Monat derselbe Betrag, ${deYrs(a.years)} lang. In heutigem Geld ist der Beitrag jedes Jahr weniger wert: Der letzte ist ${a.calc} = ${a.last} wert.`,
     growthLine: NOM ? a => `${a.st} Wachstum des Kapitals im Jahr über der Inflation: ${a.year}; samt Inflation: ${a.nominal}. Im Monat: ${a.month}; zwölf solche Monate hintereinander ergeben genau ${a.g} im Jahr.`
       : a => `${a.st} Wachstum des Kapitals im Jahr: ${a.year}. Im Monat: ${a.month}; zwölf solche Monate hintereinander ergeben genau ${a.g} im Jahr.`,
@@ -1006,10 +1060,20 @@ const TEXT = (() => {
       `${a.N} – die Zahl der Beiträge, 12 im Jahr, ${deYrs(a.years)} lang;`,
       `${a.k} – wie viele Monate ein Beitrag im Kapital liegt: beim letzten 0, beim ersten ${a.last};`,
       `${a.term} – was aus ${a.one} in ${a.k} Monaten wird; ${a.i} – das Wachstum im Monat.`],
+    capitalLegendTwo: a => [`Beitrag<sub>1</sub> – was von den ersten Beiträgen im Monat ins Kapital fließt: ${a.investedEarly}; Beitrag<sub>2</sub> – von den übrigen: ${a.invested};`,
+      `${a.N} – die Zahl der Beiträge, 12 im Jahr, ${deYrs(a.years)} lang; ${a.M} – wie viele davon die ersten sind, mit den anderen Kosten;`,
+      `${a.k} – wie viele Monate ein Beitrag im Kapital liegt: beim letzten 0, beim ersten ${a.last};`,
+      `${a.term} – was aus ${a.one} in ${a.k} Monaten wird; ${a.i} – das Wachstum im Monat.`],
     zeroSum: a => `${a.st} Das Wachstum ist null: Jeder Summand ${a.term} ist 1, und ${a.n} Beiträge zu je ${a.one} ergeben einfach ${a.sum}.`,
     seriesIntro: a => `${a.st} Die Summe gibt an, was aus ${a.n} Beiträgen zu je ${a.one} wird. Das ist eine geometrische Reihe, für die es eine bekannte Formel gibt:`,
     seriesLine: a => `${a.term} – der Wachstumsfaktor für ${a.months} Monate, also für ${deYrs(a.years)}: ${a.grown}. Die Summe ist ${a.sum}`
       + (a.gained ? `: ${a.paidIn} aus den Beiträgen selbst und ${a.gained} aus dem Wachstum.` : `, weniger als die Beiträge selbst (${a.paidIn}): Das Wachstum ist negativ.`),
+    seriesRest: a => `Genauso ergibt sich die Summe für die übrigen ${a.rest} Beiträge, die 0 bis ${a.last} Monate im Kapital liegen: ${a.grown}, die Summe ist ${a.sum}. `
+      + `Auf die ersten ${a.m} Beiträge entfällt der Rest: ${a.diff} = ${a.early}.`,
+    zeroRest: a => `Davon entfallen ${a.early} auf die ersten ${a.m} Beiträge und ${a.late} auf die übrigen ${a.rest}.`,
+    oneFee: a => `${a.st} Ein Kostensatz statt zwei. Die ersten ${a.m} Beiträge machen ${a.calc} = ${a.share} der Summe aus`
+      + (a.flat ? '' : `; der Zahl nach sind es ${a.m} von ${a.n}, also ${a.count}, aber sie liegen länger im Kapital als die übrigen`)
+      + `. Dasselbe Kapital ergäbe daher ein einziger Kostensatz auf alle Beiträge: ${a.mix} = <b>${a.all}</b>.`,
     capitalLine: NOM ? a => `${a.st} Kapital: ${a.calc} = ${a.atStop}, in Euro des Jahres, in dem die Beiträge enden.`
         + (a.wait > 0 ? ` Dann ${deYrs(a.wait)} ohne Beiträge: ${a.later}, das Kapital beträgt ${a.nominal}.` : '')
         + ` In heutigem Geld, bereinigt um ${deYrs(a.start)} Preisanstieg: ${a.deflate}, das Kapital beträgt ${a.capital}.`
@@ -1191,6 +1255,15 @@ const EXPLAIN = code => {
   const CAPITAL_FM = formula(`<mtext>${t.capitalWord}</mtext>`, mo('='), `<mtext>${t.contributionWord}</mtext>`,
                              '<mo lspace="0.3em" rspace="0.3em">×</mo>', SUM);   // a word needs more room than a letter
   const SERIES_FM = formula(SUM, mo('='), `<mfrac>${mrow(mpow(ONE_I, mi('N')), mo('−'), mn(1))}${mi('i')}</mfrac>`);
+  // With a fee in two steps the contributions come in two amounts: the first M of them lie longest, k from N − M to
+  // N − 1, the other N − M from 0 to N − M − 1.
+  const sumOver = (from, to) => `<munderover>${mo('∑')}${mrow(mi('k'), mo('='), from)}${to}</munderover>${mpow(ONE_I, mi('k'))}`;
+  const nth = n => `<msub><mtext>${t.contributionWord}</mtext><mn>${n}</mn></msub><mo lspace="0.3em" rspace="0.3em">×</mo>`;
+  // On two lines, the plus under the equals sign, so that a phone's width holds each.
+  const CAPITAL_FM2 = formula(`<mtext>${t.capitalWord}</mtext>`, mo('='),
+                              nth(1), sumOver(mrow(mi('N'), mo('−'), mi('M')), mrow(mi('N'), mo('−'), mn(1))))
+    + formula(`<mphantom><mtext>${t.capitalWord}</mtext></mphantom>`, mo('+'),
+              nth(2), sumOver(mn(0), mrow(mi('N'), mo('−'), mi('M'), mo('−'), mn(1))));
   // Each numbered step of an instrument's «How it's calculated» takes the next number from `st`.
   const growthHow = (s, inst, r, st) => {
     const p = [], out = () => p.map(x => x.startsWith('<div') || x.startsWith('<ul') ? x : `<p>${x}</p>`).join('');   // formulas and lists stand alone
@@ -1201,9 +1274,21 @@ const EXPLAIN = code => {
     // back to today's money at the end; otherwise it grows by 1 + g and stays in today's money throughout.
     const prices = `(1${NB}+${NB}${pc(M.FUND.inflation)})`, G1 = r.nominal < 0 ? `(1 − ${pcg(-r.nominal)})` : `(1 + ${pcg(r.nominal)})`;
     const y1 = M.NOMINAL ? G1 : g1, n = r.payYears, months = 12 * n, last = months - 1;
+    // The fee on contributions: one for all of them, or another one for the first years. Two fees in a row are written
+    // out as two; years that cover every contribution, or the same fee twice, leave one.
+    const first = 12 * r.earlyYears, rest = months - first, allEarly = first > 0 && rest === 0;
+    const two = first > 0 && rest > 0 && inst.earlyFee !== inst.fee;
+    const fee = allEarly ? inst.earlyFee : inst.fee, invested = allEarly ? r.investedEarly : r.invested;
     p.push(inst.refund > 0 ? t.paidIn({st: st(), calc: `${eur2(inst.own)} ÷ (1 − ${pc(inst.refund)})`, paid: eur2(r.paid)})
       : t.ownIn({st: st(), own: eur2(inst.own)}));
-    p.push(inst.fee > 0 ? t.feeOn({calc: `${n2(r.paid)} × (1 − ${pc(inst.fee)})`, invested: eur2(r.invested)}) : t.noFee);
+    if (two) {
+      p.push(t.feeTwo({m: first, years: r.earlyYears, rest, early: pc(inst.earlyFee), late: pc(inst.fee),
+                       calcEarly: `${n2(r.paid)} × (1 − ${pc(inst.earlyFee)})`, investedEarly: eur2(r.investedEarly),
+                       calcLate: `${n2(r.paid)} × (1 − ${pc(inst.fee)})`, invested: eur2(r.invested)}));
+    } else {
+      p.push((allEarly && inst.earlyFee !== inst.fee ? t.allEarly(pc(fee)) + ' ' : '')
+        + (fee > 0 ? t.feeOn({calc: `${n2(r.paid)} × (1 − ${pc(fee)})`, invested: eur2(invested)}) : t.noFee));
+    }
     if (M.NOMINAL && n > 0 && inst.own > 0) {
       p.push(t.fixedLine({own: eur2(inst.own), years: n, calc: `${n2(inst.own)} ÷${NB}${prices}${up(n)}`,
                           last: eur2(inst.own / Math.pow(1 + M.FUND.inflation / 100, n))}));
@@ -1216,27 +1301,46 @@ const EXPLAIN = code => {
     // What the capital is: every contribution with the growth of the months it has lain, summed.
     const one = eur0(1), term = `${q}${up(k)}`, gained = r.perEuro - months;
     p.push(t.capitalIntro(st()));
-    p.push(CAPITAL_FM);
-    p.push('<ul class="lg">' + t.capitalLegend({invested: eur2(r.invested), N: `${N}${NB}=${NB}${months}`, years: n, k, last, term, one,
-                                                i: `${i}${NB}=${NB}${pc4(r.monthly)}`}).map(x => `<li>${x}</li>`).join('') + '</ul>');
-    // How the sum is found: it is a geometric series, and the series has a formula.
-    if (r.monthly === 0) p.push(t.zeroSum({st: st(), term, n: months, one, sum: eur2(r.perEuro)}));
-    else {
+    p.push(two ? CAPITAL_FM2 : CAPITAL_FM);
+    const rate = `${i}${NB}=${NB}${pc4(r.monthly)}`, count = `${N}${NB}=${NB}${months}`;
+    const legend = two ? t.capitalLegendTwo({investedEarly: eur2(r.investedEarly), invested: eur2(r.invested), N: count,
+                                             M: `<i>M</i>${NB}=${NB}${first}`, years: n, k, last, term, one, i: rate})
+      : t.capitalLegend({invested: eur2(invested), N: count, years: n, k, last, term, one, i: rate});
+    p.push('<ul class="lg">' + legend.map(x => `<li>${x}</li>`).join('') + '</ul>');
+    // How the sum is found: it is a geometric series, and the series has a formula. With two fees, the same formula
+    // gives the later contributions' part, and the first ones' is the rest.
+    if (r.monthly === 0) {
+      p.push(t.zeroSum({st: st(), term, n: months, one, sum: eur2(r.perEuro)})
+        + (two ? ' ' + t.zeroRest({early: eur2(r.earlyPerEuro), m: first, late: eur2(r.latePerEuro), rest}) : ''));
+    } else {
       const iNum = r.monthly < 0 ? `(${pc4(r.monthly)})` : pc4(r.monthly);
       p.push(t.seriesIntro({st: st(), n: months, one}));
       p.push(SERIES_FM);
       p.push(t.seriesLine({term: `${q}${up(N)}`, months, years: n, grown: `${y1}${up(n)} = ${n4(r.grown)}`,
                            sum: `(${n4(r.grown)} − 1) ÷ ${iNum} = ${eur2(r.perEuro)}`, paidIn: eur0(months), gained: gained >= 0 ? eur2(gained) : ''}));
+      if (two) {
+        p.push(t.seriesRest({rest, last: rest - 1, grown: `${y1}${up(n - r.earlyYears)} = ${n4(r.lateGrown)}`,
+                             sum: `(${n4(r.lateGrown)} − 1) ÷ ${iNum} = ${eur2(r.latePerEuro)}`, m: first,
+                             diff: `${n2(r.perEuro)} − ${n2(r.latePerEuro)}`, early: eur2(r.earlyPerEuro)}));
+      }
     }
     const atStart = r.atStop * r.later;            // the capital when withdrawals start, in the euros of that year
-    p.push(t.capitalLine({st: st(), calc: `${n2(r.invested)} × ${n2(r.perEuro)}`, atStop: eur0(r.atStop), wait: r.wait,
+    p.push(t.capitalLine({st: st(), calc: two ? `${n2(r.investedEarly)} × ${n2(r.earlyPerEuro)} + ${n2(r.invested)} × ${n2(r.latePerEuro)}`
+                            : `${n2(invested)} × ${n2(r.perEuro)}`, atStop: eur0(r.atStop), wait: r.wait,
                           later: `× ${y1}${up(r.wait)} = × ${n4(r.later)}`, nominal: eur0(atStart), capital: eur0(r.capital),
                           start: s.start, deflate: `÷${NB}${prices}${up(s.start)} = ÷${NB}${n4(r.prices)}`}));
+    // Two fees in a row weigh as one: the first contributions' share of the sum takes the early fee, the rest the other.
+    if (two) {
+      p.push(t.oneFee({st: st(), m: first, n: months, calc: `${n2(r.earlyPerEuro)} ÷ ${n2(r.perEuro)}`, share: pc1(r.earlyShare),
+                       flat: r.monthly === 0, count: pc1(first / months),
+                       mix: `${pc(inst.earlyFee)} × ${pc1(r.earlyShare)} + ${pc(inst.fee)} × ${pc1(1 - r.earlyShare)}`, all: pc2(r.feeAll / 100)}));
+    }
     // Where the capital comes from: own money, the refund, the fee on contributions, the growth; all in euros as paid.
-    const contract = r.paid * months, invested = r.invested * months, growth = atStart - invested;
+    const contract = r.paid * months, reached = r.investedEarly * first + r.invested * rest, growth = atStart - reached;
     p.push(t.origin({st: st(), refund: inst.refund > 0, contract: `${n2(r.paid)} × ${months} = ${eur0(contract)}`,
                      own: inst.refund > 0 ? eur0(r.ownTotal) : `${n2(inst.own)} × ${months} = ${eur0(r.ownTotal)}`,
-                     refunded: eur0(contract - r.ownTotal), fee: inst.fee > 0 ? eur0(contract - invested) : '', invested: eur0(invested),
+                     refunded: eur0(contract - r.ownTotal), fee: (two ? inst.fee > 0 || inst.earlyFee > 0 : fee > 0) ? eur0(contract - reached) : '',
+                     invested: eur0(reached),
                      growth: Math.abs(growth) < 0.5 ? 0 : growth > 0 ? 1 : -1, amount: eur0(Math.abs(growth)), nominal: eur0(atStart)}));
     return out();
   };
@@ -1330,9 +1434,11 @@ const EXPLAIN = code => {
   };
 
   // ---- One instrument: its card and its bar ----
-  const FIELDS = ['own', 'refund', 'fee', 'yearlyFee', 'withdrawal'], MODE_FIELDS = [['manual', 'tax']];
+  const FIELDS = ['own', 'refund', 'fee', 'earlyYears', 'earlyFee', 'yearlyFee', 'withdrawal'], MODE_FIELDS = [['manual', 'tax']];
+  const hasEarly = text => K.parse(text) > 0;     // the early fee is asked for only with years for it to apply to
   const fieldHtml = (it, k, mode) => {
-    const id = `f${it.id}-${k}`, only = mode ? ` data-mode="${mode}"${it.v.taxMode === mode ? '' : ' hidden'}` : '';
+    const id = `f${it.id}-${k}`, only = mode ? ` data-mode="${mode}"${it.v.taxMode === mode ? '' : ' hidden'}`
+      : k === 'earlyFee' ? ` data-early${hasEarly(it.v.earlyYears) ? '' : ' hidden'}` : '';
     return `<div class="fl"${only}><label for="${id}">${t.fields[k]}</label>`
       + `<input id="${id}" class="num" data-k="${k}" inputmode="decimal" autocomplete="off" value="${esc(it.v[k])}"></div>`;
   };
@@ -1350,8 +1456,15 @@ const EXPLAIN = code => {
   };
   const rateOf = (inst, r) => (inst.taxMode === 'manual' ? pc(inst.tax) : pc1(r.rate));
   const modeNote = (inst, r) => (!(r.yearly > 0) ? t.noPayout : t.taxNote[inst.taxMode](rateOf(inst, r), r.byTariff));
+  const intoCapital = (inst, r) => {             // one amount a month, or two where the fee changes
+    const first = 12 * r.earlyYears, rest = 12 * r.payYears - first;
+    if (first > 0 && rest > 0 && inst.earlyFee !== inst.fee) {
+      return t.intoCapitalTwo({m: first, early: eur2(r.investedEarly), late: eur2(r.invested), all: pc2(r.feeAll / 100), capital: eur0(r.capital)});
+    }
+    return t.intoCapital(eur2(first > 0 && rest === 0 ? r.investedEarly : r.invested), eur0(r.capital));
+  };
   const sumHtml = (inst, r) => `<p class="sk">${t.netTitle}</p><p class="sv">${eur0(r.net)} <small>${t.aMonth}</small></p>`
-    + `<p class="ss">${t.beforeTax(eur0(r.gross), eur0(r.tax))}<br>${modeNote(inst, r)}<br>${t.intoCapital(eur2(r.invested), eur0(r.capital))}</p>`;
+    + `<p class="ss">${t.beforeTax(eur0(r.gross), eur0(r.tax))}<br>${modeNote(inst, r)}<br>${intoCapital(inst, r)}</p>`;
   const instNote = good => `<p class="ss">${good ? t.instNeedsShared : t.instBad}</p>`;
   const barHtml = (it, inst, r, max) => {
     const name = `<div class="bn"><button type="button" class="lnk" data-go="${it.id}">${esc(it.name || t.noName)}</button></div>`;
@@ -1381,7 +1494,7 @@ const EXPLAIN = code => {
       return t.tip({rate: pc1(T.marginal(v)), v: eur0(v), part, total: eur0(tax.total), avg: v > 0 ? pc1(tax.total / v) : ''});
     },
   };
-  return {t, K, esc, scaleHtml, sharedHow, planNote, stateLine, sharedResult, instHtml, instHow, sumHtml, instNote, barHtml, chart};
+  return {t, K, esc, scaleHtml, sharedHow, planNote, stateLine, sharedResult, hasEarly, instHtml, instHow, sumHtml, instNote, barHtml, chart};
 };
 </script>
 <script id="ui">
@@ -1427,8 +1540,10 @@ const cleanShared = sh => ({...Object.fromEntries(M.SHARED_KEYS.map(k => [k, typ
                             mode: sh.mode === 'gkv' || sh.mode === 'pkv' ? sh.mode : M.SHARED.mode});
 const cleanInst = it => {
   const v = it && it.v && typeof it.v === 'object' ? it.v : {};
+  // A save made before 3.5 has no early fee: none it is.
+  const kept = k => (typeof v[k] === 'string' ? v[k] : k === 'earlyYears' || k === 'earlyFee' ? K.inStr(0) : '');
   return {id: ++seq, name: str(it && it.name),
-          v: {...Object.fromEntries(M.KEYS.map(k => [k, str(v[k])])), taxMode: M.TAX_MODES.includes(v.taxMode) ? v.taxMode : 'manual'}};
+          v: {...Object.fromEntries(M.KEYS.map(k => [k, kept(k)])), taxMode: M.TAX_MODES.includes(v.taxMode) ? v.taxMode : 'manual'}};
 };
 // Saved by version 1, which kept the state pension in a tax calculator of its own and the tax by hand on every card.
 // Its plan, state pension and cards carry over: a card's 9.1 % (the ETF's default then) becomes the tax on gains, 40 %
@@ -1448,21 +1563,35 @@ const fromV2 = d => {
 };
 // Saved before 3.3, when the Nürnbergers paid 2.94 % of their capital and the ETF's own rate, unused while its gain is
 // taxed, began at 9.1 %: a card still at those defaults takes the new ones, 3 % and 12 %. Anything typed stays.
-const DEFAULTS_REV = 2;                // the defaults a save was made with; saves before 3.3 have none
+const DEFAULTS_REV = 3;                // the defaults a save was made with; saves before 3.3 have none
 const renew = it => {
   const v = {...it.v};
   if (v.withdrawal === K.inStr(2.94)) v.withdrawal = K.inStr(3);
   if (v.taxMode === 'gain' && v.tax === K.inStr(9.1)) v.tax = K.inStr(12);
   return {...it, v};
 };
+// Saved before 3.5, when a fee on contributions was one number and the Nürnberger's regular contribution had two cards,
+// at 23.9 % («now») and at 4.5 % («from 2031»). A card still named and priced as the first takes the fee in two steps
+// and the new name; one still wholly at the second's defaults goes, unless nothing else is left. Anything typed stays.
+const twoFees = list => {
+  const p = M.PRESETS.find(q => q.key === 'regular'), is = (it, k, x) => it.v[k] === K.inStr(x);
+  const out = list.map(it => (it.name === t.was.regularNow && is(it, 'fee', p.earlyFee) && is(it, 'earlyYears', 0)
+    ? {...it, name: t.presets.regular, v: {...it.v, fee: K.inStr(p.fee), earlyYears: K.inStr(p.earlyYears), earlyFee: K.inStr(p.earlyFee)}}
+    : it));
+  const stale = it => it.name === t.was.regular2031 && it.v.taxMode === p.taxMode && is(it, 'earlyYears', 0)
+    && ['own', 'refund', 'fee', 'yearlyFee', 'withdrawal'].every(k => is(it, k, p[k]));
+  const left = out.filter(it => !stale(it));
+  return left.length ? left : out;
+};
 const load = () => {
   try {
     if (valid(saved)) {
       const list = saved.list.map(cleanInst);
-      return {shared: cleanShared(saved.shared), list: saved.rev === DEFAULTS_REV ? list : list.map(renew)};
+      return {shared: cleanShared(saved.shared),
+              list: saved.rev === DEFAULTS_REV ? list : twoFees(saved.rev === 2 ? list : list.map(renew))};
     }
     const old = fromV2(read(OLD_STORE));
-    return old && {...old, list: old.list.map(renew)};
+    return old && {...old, list: twoFees(old.list.map(renew))};
   } catch (e) { return null; }
 };
 const save = () => {
@@ -1603,7 +1732,8 @@ const update = () => {
   $('#sres').innerHTML = E.sharedResult(s, b, planOk);
   $('#shw').innerHTML = b ? E.sharedHow(s, b) : '';
   const rows = S.list.map(it => {
-    const art = listEl.querySelector(`.inst[data-id="${it.id}"]`), need = M.USES[it.v.taxMode], inst = {taxMode: it.v.taxMode};
+    const art = listEl.querySelector(`.inst[data-id="${it.id}"]`), early = E.hasEarly(it.v.earlyYears);
+    const need = M.USES[it.v.taxMode].filter(k => k !== 'earlyFee' || early), inst = {taxMode: it.v.taxMode};   // no early years, no early fee
     let good = true;
     for (const k of M.KEYS) {
       inst[k] = need.includes(k) ? value(k, it.v[k]) : NaN;
@@ -1692,6 +1822,7 @@ const onField = e => {
   if (!it || !el.dataset.k) return;
   if (el.dataset.k === 'name') it.name = el.value; else it.v[el.dataset.k] = el.value;
   if (el.dataset.k === 'taxMode') for (const f of art.querySelectorAll('[data-mode]')) f.hidden = f.dataset.mode !== el.value;
+  if (el.dataset.k === 'earlyYears') for (const f of art.querySelectorAll('[data-early]')) f.hidden = !E.hasEarly(el.value);
   update();
 };
 listEl.addEventListener('input', onField);
@@ -1779,7 +1910,7 @@ $('#add').addEventListener('click', () => {
   renderList();
   focusName(it.id);
 });
-$('#reset').addEventListener('click', () => {   // everything back to the defaults: the shared numbers and the four investments
+$('#reset').addEventListener('click', () => {   // everything back to the defaults: the shared numbers and the three investments
   undo = {list: JSON.parse(JSON.stringify(S.list)), shared: {...S.shared}};
   S.shared = sharedDefaults();
   S.list = presets();
