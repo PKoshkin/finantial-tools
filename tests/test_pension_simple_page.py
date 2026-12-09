@@ -23,7 +23,10 @@ tariff where that is lower (a fund), or at a rate typed in. Four layers:
   brought back to today's money when withdrawals start. One flag in the model and the tab's title are all that differ;
 - since 3.5 (09.12.2026) a fee on contributions may be another one for the first years: the Nürnberger's regular
   contribution pays 23.9 % for 3 years and 4.5 % after, on one card where 3.4 had two. The capital is written out as two
-  sums, and the page names the one fee that would give the same capital.
+  sums, and the page names the one fee that would give the same capital;
+- since 3.6 (09.12.2026) another income in retirement may be typed, such as rent after the flat's costs: it is taxed by
+  the tariff with the state pension, every instrument sits on top of both, and each chart shows it as a band of its own.
+  It changes nothing in health insurance, and at 0, the default, nothing at all.
 """
 from __future__ import annotations
 
@@ -51,11 +54,12 @@ ref = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ref)
 
 SHARED = {"years": 37, "start": 37, "market": 5, "work": 40, "points": 1.925, "rentenwert": 42.52, "mode": "pkv",
-          "health": 12.35, "premium": 538, "basis": 317, "care": 57}
+          "health": 12.35, "premium": 538, "basis": 317, "care": 57, "extra": 0}
 PLAN_KEYS = ["years", "start", "market"]
-SHARED_KEYS = [*PLAN_KEYS, "work", "points", "rentenwert", "health", "premium", "basis", "care"]
-SHARED_USES = {"gkv": [*PLAN_KEYS, "work", "points", "rentenwert", "health"],
-               "pkv": [*PLAN_KEYS, "work", "points", "rentenwert", "premium", "basis", "care"]}
+SHARED_KEYS = [*PLAN_KEYS, "work", "points", "rentenwert", "health", "premium", "basis", "care", "extra"]
+SHARED_USES = {"gkv": [*PLAN_KEYS, "work", "points", "rentenwert", "health", "extra"],
+               "pkv": [*PLAN_KEYS, "work", "points", "rentenwert", "premium", "basis", "care", "extra"]}
+RENT = {**SHARED, "extra": 800}    # 800 € a month of rent after the flat's costs (3.6)
 GKV = {**SHARED, "mode": "gkv"}
 PKV_EXAMPLE = {**SHARED, "premium": 600, "basis": 450, "care": 60}   # the example premiums of versions 1.4 and 1.5
 
@@ -204,9 +208,10 @@ def unrounded(x: float) -> float:
 
 
 def base(s: dict) -> dict:
-    """The state pension alone, what is deducted from it and its tax: the same for every instrument."""
+    """The state pension and any other income, what is deducted and their tax: the same for every instrument."""
     state = s["work"] * s["points"] * s["rentenwert"]
     state_year = 12 * state
+    extra_year = 12 * s["extra"]
     health_base = subsidy = basic_year = leftover = rest_year = cap = math.nan
     if s["mode"] == "pkv":
         subsidy = min(state * SUBSIDY, s["premium"] / 2)                 # a month, tax-free
@@ -219,16 +224,21 @@ def base(s: dict) -> dict:
         health_base = min(state, HEALTH_CAP)
         health_year = 12 * health_base * s["health"] / 100
     deductions = health_year + 102 + 36
-    alone_income = state_year - deductions
+    # The state pension with nothing else, then the other income on top: what that adds is the other income's tax.
+    state_income = state_year - deductions
+    state_alone = year_tax(state_income)
+    alone_income = state_income + extra_year
     alone = year_tax(alone_income)
-    return {"state": state, "stateYear": state_year, "healthBase": health_base, "subsidy": subsidy,
+    before = state_year + extra_year
+    return {"state": state, "stateYear": state_year, "extraYear": extra_year, "healthBase": health_base, "subsidy": subsidy,
             "basicYear": basic_year, "leftover": leftover, "restYear": rest_year, "cap": cap,
-            "healthYear": health_year, "deductions": deductions, "aloneIncome": alone_income, "alone": alone,
-            "aloneRate": alone["total"] / state_year if state_year > 0 else math.nan, "next": marginal(alone["zve"])}
+            "healthYear": health_year, "deductions": deductions, "stateIncome": state_income, "stateAlone": state_alone,
+            "extraTax": alone["total"] - state_alone["total"], "aloneIncome": alone_income, "alone": alone,
+            "aloneRate": alone["total"] / before if before > 0 else math.nan, "next": marginal(alone["zve"])}
 
 
 def on_top(b: dict, gross: float) -> dict:
-    """A pension taxed with the state pension by the tariff: the tax on both less the tax on the state pension."""
+    """A pension taxed by the tariff with the state pension and any other income: the tax on all less the tax without it."""
     yearly = 12 * gross
     both = year_tax(b["aloneIncome"] + yearly)
     tax_year = both["total"] - b["alone"]["total"]
@@ -270,7 +280,8 @@ def manual(gross: float, tax: float) -> dict:
 
 
 def compute(s: dict, inst: dict, nominal: bool = False) -> dict:
-    """One instrument: its pension and the tax on it, as if it were the only one on top of the state pension."""
+    """One instrument: its pension and the tax on it, as if it were the only one on top of the state pension and any
+    other income."""
     g, b = grow(s, inst, nominal), base(s)
     mode = inst["taxMode"]
     t = on_top(b, g["gross"]) if mode == "income" else on_gain(b, g["gross"], 100 * gain_share(s)["share"]) \
@@ -287,7 +298,8 @@ def random_shared(rng: random.Random) -> dict:
             "work": rng.randint(0, 50), "points": rng.choice([1.925, round(rng.uniform(0, 2.5), 3)]),
             "rentenwert": rng.choice([42.52, round(rng.uniform(20, 80), 2)]), "mode": rng.choice(["gkv", "pkv"]),
             "health": rng.choice([0, 12.35, round(rng.uniform(0, 20), 2)]),
-            "premium": premium, "basis": round(rng.uniform(0, premium), 2), "care": round(rng.uniform(0, 150), 2)}
+            "premium": premium, "basis": round(rng.uniform(0, premium), 2), "care": round(rng.uniform(0, 150), 2),
+            "extra": rng.choice([0, 0, round(rng.uniform(0, 3_000), 2)])}
 
 
 def random_inst(rng: random.Random) -> dict:
@@ -508,6 +520,39 @@ class TestTheTax:
         assert round(b["subsidy"], 2) == 286.48 and round(b["healthYear"], 2) == 2_682.26
         assert b["alone"]["zve"] == 36_468
 
+    def test_other_income_joins_the_state_pension_in_the_tariff(self):
+        # Pavel, 09.12.2026: «доп доход, который идет в шкалу налога. Например это доход с недвижимости. По умолчанию
+        # - 0». Typed after its own costs (rent less the flat's costs, interest and depreciation, as in Anlage V), it
+        # joins the state pension in the tariff, and its tax is what it adds there. Health insurance stays as it was:
+        # the KVdR charges nothing on rent (§237 SGB V), and a private premium does not depend on income.
+        rng = random.Random(29)
+        for _ in range(300):
+            s, extra = {**random_shared(rng), "extra": 0}, round(rng.uniform(1, 3_000), 2)
+            none, b = base(s), base({**s, "extra": extra})
+            assert none["alone"] == none["stateAlone"] and none["extraTax"] == 0 and none["aloneIncome"] == none["stateIncome"]
+            assert b["stateAlone"] == none["alone"] and b["deductions"] == none["deductions"]
+            assert b["extraYear"] == 12 * extra and b["aloneIncome"] == b["stateIncome"] + 12 * extra
+            assert b["extraTax"] == b["alone"]["total"] - b["stateAlone"]["total"] >= 0
+
+    def test_pinned_other_income(self):
+        # 800 € a month of rent after costs: taxable income 37,250 → 46,850 €, 3,107 € a year of tax on the rent.
+        b = base(RENT)
+        assert (b["stateAlone"]["zve"], b["alone"]["zve"], b["alone"]["total"], b["extraTax"]) == (37_250, 46_850, 9_459, 3_107)
+        assert round(b["extraTax"] / b["extraYear"] * 100, 1) == 32.4
+        assert round(b["aloneRate"] * 100, 2) == 19.35 and round(b["next"] * 100, 1) == 34.0
+        results = [compute(RENT, p) for p in PRESETS]
+        assert [round(r["net"], 2) for r in results] == [2_895.15, 2_624.87, 2_635.14]
+        assert [round(r["rate"] * 100, 1) for r in results] == [11.4, 42.8, 42.8]
+        for p, r in zip(PRESETS, results):     # every instrument sits on top of the state pension and the rent
+            assert r["bothIncome"] == b["aloneIncome"] + (12 * r["gross"] if p["taxMode"] == "income" else r["taxable"])
+        # The fund still pays the flat rate, so the rent costs it nothing; the Nürnbergers' pensions sit 9,600 € higher
+        # up the tariff and lose 117 € a month each.
+        assert not results[0]["byTariff"] and results[0]["net"] == compute(SHARED, ETF)["net"]
+        assert [round(compute(SHARED, p)["net"] - r["net"]) for p, r in zip(PRESETS, results)] == [0, 117, 117]
+        # Five years of work and 300 € of rent stay under the basic allowance: the tariff still wins for the fund.
+        small = compute({**SHARED, "work": 5, "extra": 300}, ETF)
+        assert base({**SHARED, "work": 5, "extra": 300})["extraTax"] == 0 and small["byTariff"] and small["tariffTax"] == 1_868
+
     def test_without_the_health_deduction_it_is_the_big_pages_tax(self):
         rng = random.Random(11)
         assert ref.DEDUCTIONS == 102 + 36 and ref.RENTENWERT == SHARED["rentenwert"]
@@ -515,7 +560,7 @@ class TestTheTax:
         assert ref.DEFAULTS["state"]["years_before"] + ref.DEFAULTS["state"]["years_from"] == SHARED["work"]
         for _ in range(500):
             state, extra = round(rng.uniform(0, 4_000), 2), round(rng.uniform(0, 8_000), 2)
-            b = base({"work": 1, "points": 1, "rentenwert": state, "mode": "gkv", "health": 0})
+            b = base({"work": 1, "points": 1, "rentenwert": state, "mode": "gkv", "health": 0, "extra": 0})
             assert b["alone"]["total"] == ref.year_tax(state)["total"]
             both = on_top(b, extra)["both"]["total"]
             assert abs(both - ref.year_tax(state + extra)["total"]) <= 1   # 12 × (a + b) against 12a + 12b
@@ -861,6 +906,13 @@ SCENARIOS = [
     scenario("the same fee twice", [{**NOW, "earlyFee": 4.5}]),
     scenario("no fee at first, no fee after", [{**NOW, "earlyFee": 0}, {**NOW, "fee": 0}, {**ETF, "earlyYears": 1, "earlyFee": 5}]),
     scenario("one fee", [FLAT_NOW, FLAT_LATER]),
+    # Other income (3.6): rent at the defaults, with statutory insurance, small enough to stay untaxed while the tariff
+    # wins for the fund, with no state pension, and under the deductions.
+    scenario("other income", PRESETS, extra=800),
+    scenario("other income, statutory insurance", [NOW], mode="gkv", extra=800),
+    scenario("other income, the tariff wins for the ETF", [ETF, NOW], work=5, extra=300),
+    scenario("other income, no state pension", [ETF, NOW], work=0, extra=800),
+    scenario("other income under the deductions", [NOW], work=1, points=1, extra=50),
 ]
 NUMBERS = [0, 1234.5, -5, 0.004, -0.4, 51944, 1.925, 42.52, 1_000_000.125, 26.375, 12.5]
 TYPED = ["1,925", "1.925", "51 944", "51.944", "51,944", "51.944,5", "51,944.5", "−5", "-5", "", "abc", "1.2.3", ",5",
@@ -885,14 +937,15 @@ for (const code of Object.keys(TEXT)) {
     const one = {name: sc.name, plan: E.planNote(s, true), state: E.stateLine(b), result: E.sharedResult(s, b, true), how: E.sharedHow(s, b), insts: []};
     sc.insts.forEach((inst, i) => {
       const r = rs[i], it = {id: i + 1, name: '', v: Object.fromEntries(Object.entries(inst).map(([k, x]) => [k, typeof x === 'number' ? K.inStr(x) : x]))};
-      const x = {card: E.instHtml(it, true, true), sum: E.sumHtml(inst, r), how: E.instHow(s, b, inst, r), bar: E.barHtml(it, inst, r, max), chart: ''};
+      const x = {card: E.instHtml(it, true, true), sum: E.sumHtml(inst, r, b), how: E.instHow(s, b, inst, r), bar: E.barHtml(it, inst, r, max), chart: ''};
       const income = inst.taxMode === 'income' && r.yearly > 0, gain = inst.taxMode === 'gain' && r.byTariff;
       if (income || gain) {
-        const d = income ? {kind: 'income', a: b.alone.zve, b: r.both.zve, rate: r.rate, aloneTotal: b.alone.total, taxYear: r.taxYear}
-          : {kind: 'gain', a: b.alone.zve, b: r.both.zve, rate: r.tariffTax / r.taxable, flat: T.GAIN.rate, aloneTotal: b.alone.total,
-             tariffTax: r.tariffTax, flatTax: r.flat};
+        const parts = {s: b.stateAlone.zve, a: b.alone.zve, stateTotal: b.stateAlone.total, extraTax: b.extraTax};
+        const d = income ? {kind: 'income', ...parts, b: r.both.zve, rate: r.rate, taxYear: r.taxYear}
+          : {kind: 'gain', ...parts, b: r.both.zve, rate: r.tariffTax / r.taxable, flat: T.GAIN.rate, tariffTax: r.tariffTax, flatTax: r.flat};
         x.chart = [E.chart.legend(d, d.b > d.a, gain), E.chart.aria(d, d.b > d.a, gain), E.chart.average(d.rate),
-                   ...[[0, 'state'], [d.a / 2, 'state'], [(d.a + d.b) / 2, gain ? 'gain' : 'pension'], [d.b + 5000, '']].map(([v, p]) => E.chart.tip(v, p))].join('\n');
+                   ...[[0, 'state'], [d.s / 2, 'state'], [(d.s + d.a) / 2, 'extra'], [(d.a + d.b) / 2, gain ? 'gain' : 'pension'],
+                       [d.b + 5000, '']].map(([v, p]) => E.chart.tip(v, p))].join('\n');
       }
       one.insts.push(x);
     });
@@ -963,17 +1016,17 @@ def pct(code: str, x: float) -> str:
 METHOD = {
     "ru": ["X ÷ (1 − r) × (1 − f)", "<code>g = рост − комиссия</code>", "i = (1 + g)^(1/12) − 1", "V × ((1 + g)^n − 1) ÷ i",
            "× (1 + g)^(годы ожидания)", "капитал × изъятие ÷ 12",
-           "<code>налог(гос.\u00a0пенсия + эта пенсия) − налог(гос.\u00a0пенсия)</code>",
+           "<code>налог(гос.\u00a0пенсия + другой доход + эта пенсия) − налог(гос.\u00a0пенсия + другой доход)</code>",
            "<code>(изъятие × доля прибыли × 70&nbsp;% − 1&nbsp;000&nbsp;€) × 26,375&nbsp;%</code>",
            "<code>доля = (1 − v ÷ r) × (1 − 1 ÷ (1 + r)^T)</code>", "T — годы до выплат + 10", "<code>налог = пенсия × ставка</code>"],
     "en": ["X ÷ (1 − r) × (1 − f)", "<code>g = growth − fee</code>", "i = (1 + g)^(1/12) − 1", "V × ((1 + g)^n − 1) ÷ i",
            "× (1 + g)^(years of waiting)", "capital × withdrawal ÷ 12",
-           "<code>tax(state pension + this pension) − tax(state pension)</code>",
+           "<code>tax(state pension + other income + this pension) − tax(state pension + other income)</code>",
            "<code>(withdrawal × gain share × 70% − €1,000) × 26.375%</code>",
            "<code>share = (1 − v ÷ r) × (1 − 1 ÷ (1 + r)^T)</code>", "T the years until payouts plus 10", "<code>tax = pension × rate</code>"],
     "de": ["X ÷ (1 − r) × (1 − f)", "<code>g = Rendite − Kosten</code>", "i = (1 + g)^(1/12) − 1", "V × ((1 + g)^n − 1) ÷ i",
            "× (1 + g)^(Wartejahre)", "Kapital × Entnahme ÷ 12",
-           "<code>Steuer(gesetzliche Rente + diese Rente) − Steuer(gesetzliche Rente)</code>",
+           "<code>Steuer(gesetzliche Rente + weitere Einkünfte + diese Rente) − Steuer(gesetzliche Rente + weitere Einkünfte)</code>",
            "<code>(Entnahme × Gewinnanteil × 70&nbsp;% − 1.000&nbsp;€) × 26,375&nbsp;%</code>",
            "<code>Gewinnanteil = (1 − v ÷ r) × (1 − 1 ÷ (1 + r)^T)</code>", "T den Jahren bis zur Auszahlung plus 10",
            "<code>Steuer = Rente × Steuersatz</code>"],
@@ -983,12 +1036,15 @@ DEFAULTS = {   # what the section on the defaults must name, each language's way
            "1&nbsp;000&nbsp;€", "638&nbsp;€", "349&nbsp;€", "57&nbsp;€", "15,7&nbsp;%", "638 × 84,3&nbsp;% ≈ 538&nbsp;€",
            "349 ÷ 1,1 ≈ 317&nbsp;€", "Это полные взносы, вместе 695&nbsp;€ в месяц",
            "возврат за год без счетов (Pauschalerstattung) из них не вычтен",
-           "при этих числах 65,17&nbsp;%", "Налог — как с пенсии, по шкале вместе с гос.\u00a0пенсией"],
+           "при этих числах 65,17&nbsp;%", "Налог — как с пенсии, по шкале вместе с гос.\u00a0пенсией",
+           "Другого дохода на пенсии нет."],
     "en": ["37 years", "40 years at 1.925 points", "€42.52", "€20,350", "26.375%", "30%", "€1,000", "€638", "€349", "€57",
-           "15.7%", "638 × 84.3% ≈ €538", "349 ÷ 1.1 ≈ €317", "€695", "Pauschalerstattung", "65.17% with these numbers"],
+           "15.7%", "638 × 84.3% ≈ €538", "349 ÷ 1.1 ≈ €317", "€695", "Pauschalerstattung", "65.17% with these numbers",
+           "No other income in retirement."],
     "de": ["37 Jahre", "40 Jahre mit je 1,925 Entgeltpunkten", "42,52&nbsp;€", "20.350&nbsp;€", "26,375&nbsp;%", "30&nbsp;%",
            "1.000&nbsp;€", "638&nbsp;€", "349&nbsp;€", "57&nbsp;€", "15,7&nbsp;%", "638 × 84,3&nbsp;% ≈ 538&nbsp;€",
-           "349 ÷ 1,1 ≈ 317&nbsp;€", "695&nbsp;€", "Pauschalerstattung", "mit diesen Zahlen 65,17&nbsp;%"],
+           "349 ÷ 1,1 ≈ 317&nbsp;€", "695&nbsp;€", "Pauschalerstattung", "mit diesen Zahlen 65,17&nbsp;%",
+           "Keine weiteren Einkünfte im Ruhestand."],
 }
 BAD = re.compile(r"undefined|NaN|\[object|\bnull\b|Infinity|\$\{|=>")
 
@@ -1119,9 +1175,49 @@ class TestTheText:
             for word in ["Krankentagegeld", "Pauschalerstattung", "Basisabsicherung", pct(code, 10)]:
                 assert word in hint, (code, word)
 
+    def test_other_income_is_written_out(self, page):
+        # 800 € of rent at the defaults (3.6): its line in the shared arithmetic, its tax as the difference it makes,
+        # its row in a tariff's table, and its band named in the chart's legend, words and pointer. At 0, none of it.
+        def plain(x: str) -> str:
+            return re.sub(r"<[^>]+>", "", x).replace("\u00a0", " ")
+        want = {
+            "ru": {"result": ["из них 259 € приходится на другой доход"],
+                   "how": ["Другой доход: 800,00 € в месяц, 9 600,00 € в год.", "39 288,48 + 9 600,00 − 1 900,00 − 102 − 36 = 46 850,48 €",
+                           "Без другого дохода было бы 6 352,00 €, так что на другой доход приходится 9 459,00 − 6 352,00 = "
+                           "3 107,00 € в год: 3 107,00 ÷ 9 600,00 = 32,4 % от него."],
+                   "tax": ["Налог: по шкале вместе с гос. пенсией и другим доходом", "Без этой пенсии"],
+                   "chart": ["налог с другого дохода: 3 107 €", "другой доход — от 37 250 € до 46 850 €", "здесь — другой доход"]},
+            "en": {"result": ["€259 of it on the other income"],
+                   "how": ["Other income: €800.00 a month, €9,600.00 a year.", "39,288.48 + 9,600.00 − 1,900.00 − 102 − 36 = €46,850.48",
+                           "Without the other income it would be €6,352.00, so 9,459.00 − 6,352.00 = €3,107.00 a year falls on "
+                           "the other income: 3,107.00 ÷ 9,600.00 = 32.4% of it."],
+                   "tax": ["Tax: at income tax rates, with the state pension and the other income", "Without this pension"],
+                   "chart": ["tax on the other income: €3,107", "the other income takes it from €37,250 to €46,850",
+                             "(from the other income)"]},
+            "de": {"result": ["davon 259 € auf die weiteren Einkünfte"],
+                   "how": ["Weitere Einkünfte: 800,00 € im Monat, 9.600,00 € im Jahr.", "39.288,48 + 9.600,00 − 1.900,00 − 102 − 36 = 46.850,48 €",
+                           "Ohne die weiteren Einkünfte wären es 6.352,00 €; auf sie entfallen also 9.459,00 − 6.352,00 = "
+                           "3.107,00 € im Jahr, 3.107,00 ÷ 9.600,00 = 32,4 % davon."],
+                   "tax": ["Steuer: nach Tarif zusammen mit der gesetzlichen Rente und den weiteren Einkünften", "Ohne diese Rente"],
+                   "chart": ["Steuer auf die weiteren Einkünfte: 3.107 €", "die weiteren Einkünfte reichen von 37.250 € bis 46.850 €",
+                             "hier: weitere Einkünfte"]},
+        }
+        named = {"ru": r"друг\w+ доход", "en": r"other income", "de": r"weiter\w* Einkünft"}
+        rent = next(k for k, sc in enumerate(SCENARIOS) if sc["name"] == "other income")
+        for code in LANGS:
+            one, now = page[code]["rendered"][rent], page[code]["rendered"][0]
+            got = {"result": plain(one["result"]), "how": plain(one["how"]), "tax": plain(one["insts"][1]["how"]),
+                   "chart": plain(one["insts"][1]["chart"])}
+            for part, words in want[code].items():
+                for w in words:
+                    assert w in got[part], (code, part, w)
+            for text in [now["result"], now["how"], *(x[k] for x in now["insts"] for k in ("sum", "how"))]:
+                assert not re.search(named[code], plain(text)), (code, plain(text)[:200])
+            assert want[code]["chart"][0] not in plain(now["insts"][1]["chart"]), code     # no amber in the legend at 0
+
     def test_the_page_stands_alone(self):
         assert "<script src" not in HTML and "<link" not in HTML and "http" not in HTML
-        for version in ["Версия 3.5 от 09.12.2026", "Version 3.5, 9 December 2026", "Version 3.5 vom 09.12.2026"]:
+        for version in ["Версия 3.6 от 09.12.2026", "Version 3.6, 9 December 2026", "Version 3.6 vom 09.12.2026"]:
             assert version in HTML, version
         assert "Налог в год" not in HTML                        # one yearly field since version 1.1
 
@@ -1248,6 +1344,14 @@ class TestTheLanguages:
                   for sc, _, x in results for i, r in zip(sc["insts"], x) if i["taxMode"] == "gain" and r["yearly"] > 0
                   for g in [gain_share(sc["s"])]}
         assert shares == {"loss", "none", "share"}
+        # Other income (3.6): taxed on top of a taxed state pension, untaxed under the basic allowance, with no state
+        # pension, under the deductions, with either insurance, and where the tariff still wins for a fund.
+        rent = [(sc, b, x) for sc, b, x in results if b["extraYear"] > 0]
+        assert any(b["stateAlone"]["zve"] > 0 and b["extraTax"] > 0 for _, b, _ in rent)
+        assert any(b["stateAlone"]["zve"] > 0 and b["extraTax"] == 0 for _, b, _ in rent)
+        assert any(b["stateYear"] == 0 for _, b, _ in rent) and any(b["aloneIncome"] < 0 for _, b, _ in rent)
+        assert {sc["s"]["mode"] for sc, *_ in rent} == set(SHARED_USES)
+        assert any(r.get("byTariff") for *_, x in rent for r in x) and any(r.get("byTariff") is False for *_, x in rent for r in x)
 
     def test_every_branch_reads_in_every_language(self, any_page):
         for code in LANGS:
@@ -1285,20 +1389,29 @@ class TestTheLayout:
         assert re.findall(r'id="s-(\w+)"', gkv) == ["health"]
         assert re.findall(r'id="s-(\w+)"', pkv) == ["premium", "basis", "care"]
         assert '<details><summary data-t="howCalc"></summary><div class="hw" id="shw"></div></details>' in shared
+        # Other income has a box of its own after health insurance, whichever insurance is picked (3.6).
+        box = re.search(r'<div class="box">\s*<h3 data-t="hExtra"></h3>(.*?)</div>\s*</div>', shared, re.S).group(1)
+        assert re.findall(r'id="s-(\w+)"', box) == ["extra"] and '<p class="hint" data-t="extraHint"></p>' in box
+        assert shared.index('data-t="hHealth"') < shared.index('data-t="hExtra"')
+        # The state pension and health insurance take two rows of the grid, so on a wide screen the box sits under the
+        # plan rather than alone on a row of its own.
+        assert len(re.findall(r'<div class="box two"( role="radiogroup" aria-labelledby="hmed")?>', shared)) == 2
+        assert ".shared .two{grid-row:span 2}" in HTML
 
     def test_each_instrument_has_its_tax_and_its_explanation(self):
         code = script("explain")
         assert "<details class=\"calc\"${open ? ' open' : ''}><summary>${t.howCalc}</summary>" in code
         assert "MODE_FIELDS = [['manual', 'tax']];" in code     # a fund's gain share is worked out, not typed (3.3)
-        for heading in ["hIncome", "hGain", "hManual", "hCapital", "hGross", "hNet"]:
+        for heading in ["hGain", "hManual", "hCapital", "hGross", "hNet"]:
             assert f"<h3>${{t.{heading}}}</h3>" in code, heading
+        assert "title = `<h3>${extra ? t.hIncomeExtra : t.hIncome}</h3>`" in code   # with other income it names it (3.6)
         assert 'head = `<h3 class="sh">${t.hShare}</h3>`' in code     # the method's link scrolls to it (3.4)
-        assert "${INCOME_FIG}" in code and "GAIN_FIG" in code.split("const gainHow")[1].split("const manualHow")[0]
+        assert "${INCOME_FIG(extra)}" in code and "GAIN_FIG" in code.split("const gainHow")[1].split("const manualHow")[0]
 
     def test_a_fund_shows_the_tariff_only_where_it_applies(self, page=None):
         # Pavel, 07.12.2026: where the tariff does not apply (the ETF), no chart, only the arithmetic of the flat rate.
         gain = script("explain").split("const gainHow")[1].split("const manualHow")[0]
-        assert "${r.byTariff ? GAIN_FIG : ''}" in gain
+        assert "${r.byTariff ? GAIN_FIG(extra) : ''}" in gain
         assert "inst.taxMode === 'gain' && r.byTariff));" in script("ui")   # no chart data, and no say in the common scale
         assert "Если по шкале вместе с гос. пенсией налог меньше" not in HTML and "больше, поэтому остаётся" not in HTML
         assert "вся площадь под линией" not in HTML and ".tsvg .bx" not in HTML and ".sw.x" not in HTML
@@ -1363,6 +1476,22 @@ class TestTheLayout:
         # Every step of an instrument's explanation takes its number from one counter, so none is skipped or repeated.
         steps = code.split("const growthHow")[1].split("// ---- One instrument: its card")[0]
         assert "const st = () => `<b>${++k}.</b>`;" in steps and not re.search(r"<b>\d+\.</b>", steps)
+
+    def test_other_income_has_its_own_band(self):
+        # Pavel, 09.12.2026: «Подсвети его отдельно в графике в рассчете». Each chart of the tariff shows the state
+        # pension's band, then the other income's in amber, then the instrument's; the legend and the pointer name it.
+        ui, explain = script("ui"), script("explain")
+        for line in ["const sa = d.s, extra = a > sa;", 'if (sa > 0) s += `<path class="ba" d="${area(0, sa)}"/>`;',
+                     'if (extra) s += `<path class="be" d="${area(sa, a)}"/>`;', "if (extra && sa > 0) s += gap(sa);",
+                     "if (sa > 0) band(0, sa, C.bands.state);", "if (extra) band(sa, a, C.bands.extra);",
+                     "E.chart.tip(v, v < g.s ? 'state' : v < g.a ? 'extra' : v < g.b ? (g.gain ? 'gain' : 'pension') : '')",
+                     "const parts = b ? {s: b.stateAlone.zve, a: b.alone.zve, stateTotal: b.stateAlone.total, extraTax: b.extraTax} : {};",
+                     "E.sumHtml(inst, r, b)"]:
+            assert line in ui, line
+        assert "if (d.a > d.s) leg.push(`<li><span class=\"sw e\"></span>${L.extra(eur0(d.extraTax))}</li>`);" in explain
+        # Amber against the state pension's teal: 14 apart in colour-blind vision, 16 in full colour (dark 15 and 21).
+        assert "--ex:light-dark(#a85d08,#e39a3b)" in HTML and ".tsvg .be{fill:var(--ex);fill-opacity:.7}" in HTML
+        assert ".sw.e{background:color-mix(in srgb,var(--ex) 70%,var(--bg))}" in HTML
 
     def test_every_chart_shares_one_scale(self):
         code = script("ui")
@@ -1440,19 +1569,19 @@ NOMINAL_TEXTS = {   # what says so at the top, in «How we calculate» and in th
            "method": ["<code>G = (1 + g) × (1 + 2&nbsp;%) − 1</code>", "<code>i = (1 + G)^(1/12) − 1</code>",
                       "<code>V × ((1 + G)^n − 1) ÷ i</code> — в евро того года", "× (1 + G)^(годы ожидания)",
                       "<code>÷ (1 + 2&nbsp;%)^(годы до изъятий)</code>"],
-           "defaults": "1&nbsp;000 ÷ 1,02<sup>37</sup> ≈ 481&nbsp;€", "foot": "Версия 1.1 от 09.12.2026"},
+           "defaults": "1&nbsp;000 ÷ 1,02<sup>37</sup> ≈ 481&nbsp;€", "foot": "Версия 1.2 от 09.12.2026"},
     "en": {"title": "Pension: contributions fixed in euros", "h1": "contributions fixed in euros",
            "lede": "the same number of euros every month for all the years of paying in",
            "method": ["<code>G = (1 + g) × (1 + 2%) − 1</code>", "<code>i = (1 + G)^(1/12) − 1</code>",
                       "<code>V × ((1 + G)^n − 1) ÷ i</code>, in the euros of that year", "× (1 + G)^(years of waiting)",
                       "<code>÷ (1 + 2%)^(years until withdrawals)</code>"],
-           "defaults": "1,000 ÷ 1.02<sup>37</sup> ≈ €481", "foot": "Version 1.1, 9 December 2026"},
+           "defaults": "1,000 ÷ 1.02<sup>37</sup> ≈ €481", "foot": "Version 1.2, 9 December 2026"},
     "de": {"title": "Rente: Beiträge ohne Dynamik", "h1": "Beiträge ohne Dynamik",
            "lede": "jeden Monat derselbe Euro-Betrag, alle Einzahljahre lang",
            "method": ["<code>G = (1 + g) × (1 + 2&nbsp;%) − 1</code>", "<code>i = (1 + G)^(1/12) − 1</code>",
                       "<code>V × ((1 + G)^n − 1) ÷ i</code>, in Euro jenes Jahres", "× (1 + G)^(Wartejahre)",
                       "<code>÷ (1 + 2&nbsp;%)^(Jahre bis zur Entnahme)</code>"],
-           "defaults": "1.000 ÷ 1,02<sup>37</sup> ≈ 481&nbsp;€", "foot": "Version 1.1 vom 09.12.2026"},
+           "defaults": "1.000 ÷ 1,02<sup>37</sup> ≈ 481&nbsp;€", "foot": "Version 1.2 vom 09.12.2026"},
 }
 
 
