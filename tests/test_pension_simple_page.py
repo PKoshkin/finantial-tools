@@ -34,9 +34,10 @@ tariff where that is lower (a fund), or at a rate typed in. Four layers:
   years, payouts 10 years after the last contribution, 30 years of work at 1.9 points taken at 20 € a point, the ETF
   withdrawing 4 % and the Nürnbergers paying 4.8 %, the insurer's declared factor. The arithmetic stays pinned on the
   defaults of 4.0, kept as the worked example (SHARED, PRESETS), and saves still at those defaults take the new ones;
-- since 4.2 (10.12.2026) the ETF and the Nürnbergers all pay 3.2 %: the Nürnbergers in their dynamic form, which never
-  falls (2.91 % rising by the declared total interest less 0.25 %, worth a level 3.24 %), the ETF the same, so that both
-  are worth the same. Saves still at the defaults of 4.1 take these.
+- since 4.2 (10.12.2026) the ETF and the Nürnbergers all pay the same rate: the Nürnbergers in their dynamic form, which
+  never falls (2.91 % rising by the declared total interest less 0.25 %, worth a level 3.24 % at today's 3.2 %, 3.09 % at
+  the 2015–2026 average of 2.8 %, 2.94 % at the 2.35 % of 2020–2023), the ETF the same, so that both are worth the same:
+  3.2 % in 4.2, the round 3 % since 4.3. Saves still at the defaults of 4.1 or 4.2 take these.
 """
 from __future__ import annotations
 
@@ -93,15 +94,16 @@ FUND = {"basiszins": 1.2, "deemed": 70, "years": 30}   # the Basiszins above inf
 # SHARED and PRESETS above are the worked example everything is pinned on: the page's defaults of 4.0. Since 4.1 the page
 # opens with Pavel's plan of 09.12.2026: «поменяй дефолт Свои деньги в месяц, € на 600 / Изъятие в год, % капитала - 4 для
 # etf, 4.8 - nuernberger / … работаю 30 а не 40 лет, контриьюшены завершаю за 10 лет до пенсии», then «пусть будет 1.9 бала в
-# год, но стоимость балла 20 евро». Since 4.2 every payout is 3.2 %, Pavel's «Да, поставь» of 10.12.2026 to «Поставить
-# на странице пару для динамической формы — ETF 3,2 % и Нюрнбергер 3,2 %?». The Nürnbergers' typed rate starts at their
-# rate by the tariff: 24 % (28 % in 4.1, 40 % before).
+# год, но стоимость балла 20 евро». In 4.2 every payout was 3.2 %, Pavel's «Да, поставь» of 10.12.2026 to «Поставить
+# на странице пару для динамической формы — ETF 3,2 % и Нюрнбергер 3,2 %?»; since 4.3 it is 3 %, his «Поменяй дефолт на 3%
+# вместо 3.2% для всех инструментов на страницу» of the same day. The Nürnbergers' typed rate starts at their rate by the
+# tariff: 24 % (28 % in 4.1, 40 % before).
 DEFAULT_SHARED = {**SHARED, "years": 27, "work": 30, "points": 1.9, "rentenwert": 20}
-DEFAULT_ETF = {**ETF, "own": 600, "withdrawal": 3.2}
-DEFAULT_REGULAR = {**REGULAR, "own": 600, "withdrawal": 3.2, "tax": 24}
-DEFAULT_ZUZAHLUNG = {**ZUZAHLUNG, "own": 600, "withdrawal": 3.2, "tax": 24}
+DEFAULT_ETF = {**ETF, "own": 600, "withdrawal": 3}
+DEFAULT_REGULAR = {**REGULAR, "own": 600, "withdrawal": 3, "tax": 24}
+DEFAULT_ZUZAHLUNG = {**ZUZAHLUNG, "own": 600, "withdrawal": 3, "tax": 24}
 DEFAULT_PRESETS = [DEFAULT_ETF, DEFAULT_REGULAR, DEFAULT_ZUZAHLUNG]
-DEFAULT_BLANK = {**BLANK, "own": 600, "withdrawal": 3.2}
+DEFAULT_BLANK = {**BLANK, "own": 600, "withdrawal": 3}
 
 FREE, END1, END2, END3 = 12_348, 17_799, 69_878, 277_825
 TARIFF = {"free": FREE, "end1": END1, "end2": END2, "end3": END3, "a1": 914.51, "b1": 1400, "a2": 173.10, "b2": 2397,
@@ -938,8 +940,8 @@ class TestTheGainShare:
     def test_pinned_page_defaults(self):
         # 27 years of contributions and 10 of waiting: the units are older when sold, the share hardly moves.
         g = gain_share(DEFAULT_SHARED, DEFAULT_ETF)
-        assert round(g["share"] * 100, 2) == 65.73 and (round(g["shares"][0] * 100, 1), round(g["shares"][-1] * 100, 1)) == (63.6, 67.4)
-        assert (round(g["held"][0], 1), round(g["held"][-1], 1)) == (37.2, 55.0)
+        assert round(g["share"] * 100, 2) == 65.80 and (round(g["shares"][0] * 100, 1), round(g["shares"][-1] * 100, 1)) == (63.6, 67.5)
+        assert (round(g["held"][0], 1), round(g["held"][-1], 1)) == (37.2, 55.8)
 
     def test_any_market_and_any_inflation(self):
         # Pavel, 09.12.2026: «Сделай так чтобы была верная модель при любых значениях рынка и инфляции». The more prices
@@ -983,11 +985,11 @@ class TestTheInstruments:
         results = [compute(DEFAULT_SHARED, p) for p in DEFAULT_PRESETS]
         assert [round(r["capital"], 2) for r in results] == [1_210_413.78, 1_956_721.04, 1_975_150.57]
         assert [round(r["today"], 2) for r in results] == [581_738.10, 940_421.52, 949_278.96]
-        assert [round(r["gross"], 2) for r in results] == [3_227.77, 5_217.92, 5_267.07]
-        assert [round(r["tax"], 2) for r in results] == [180.08, 1_269.00, 1_284.58]
-        assert [round(r["net"], 2) for r in results] == [3_047.69, 3_948.92, 3_982.48]
-        assert [round(r["netToday"], 2) for r in results] == [1_464.75, 1_897.90, 1_914.03]
-        assert [round(r["rate"] * 100, 2) for r in results] == [5.58, 24.32, 24.39]
+        assert [round(r["gross"], 2) for r in results] == [3_026.03, 4_891.80, 4_937.88]
+        assert [round(r["tax"], 2) for r in results] == [158.67, 1_166.42, 1_180.75]
+        assert [round(r["net"], 2) for r in results] == [2_867.37, 3_725.39, 3_757.13]
+        assert [round(r["netToday"], 2) for r in results] == [1_378.09, 1_790.46, 1_805.72]
+        assert [round(r["rate"] * 100, 2) for r in results] == [5.24, 23.84, 23.91]
         # With so small a state pension the tariff is lower than the flat tax for the fund too.
         assert results[0]["byTariff"] and round(results[1]["feeAll"], 2) == 7.87
         # Each typed rate starts at the instrument's own: the fund's flat tax on its gain share, the Nürnbergers' tariff.
@@ -995,8 +997,8 @@ class TestTheInstruments:
         assert [round(100 * r["rate"]) for r in results[1:]] == [DEFAULT_REGULAR["tax"], DEFAULT_ZUZAHLUNG["tax"]]
         # Contributions fixed in euros.
         fixed = [compute({**DEFAULT_SHARED, "contrib": "fixed"}, p) for p in DEFAULT_PRESETS]
-        assert [round(r["net"], 2) for r in fixed] == [2_509.98, 3_248.46, 3_297.73]
-        assert [round(r["netToday"], 2) for r in fixed] == [1_206.33, 1_561.25, 1_584.92]
+        assert [round(r["net"], 2) for r in fixed] == [2_361.19, 3_063.16, 3_109.70]
+        assert [round(r["netToday"], 2) for r in fixed] == [1_134.82, 1_472.19, 1_494.56]
 
     def test_with_prices_that_stay_the_nuernbergers_are_what_they_were(self):
         # At 0 % inflation every amount and the law are today's: the Nürnbergers' numbers are those of 3.6 to the cent,
@@ -1107,8 +1109,8 @@ class TestTheJavaScriptModel:
     def test_pinned_defaults(self, js):
         page, results = js[2]["results"][:3], js[2]["results"][3:9]                 # the page's defaults, the example
         assert [round(r["capital"], 2) for r in page] == [1_210_413.78, 1_956_721.04, 1_975_150.57]
-        assert [round(r["net"], 2) for r in page] == [3_047.69, 3_948.92, 3_982.48]
-        assert [round(r["netToday"], 2) for r in page] == [1_464.75, 1_897.90, 1_914.03]
+        assert [round(r["net"], 2) for r in page] == [2_867.37, 3_725.39, 3_757.13]
+        assert [round(r["netToday"], 2) for r in page] == [1_378.09, 1_790.46, 1_805.72]
         assert [round(r["capital"], 2) for r in results[:3]] == [2_330_792.08, 3_817_657.22, 3_833_806.21]
         assert [round(r["net"], 2) for r in results[:3]] == [6_023.80, 5_704.97, 5_726.42]
         assert [round(r["netToday"], 2) for r in results[:3]] == [2_895.10, 2_741.87, 2_752.18]
@@ -1362,32 +1364,32 @@ DEFAULTS = {   # what the section on the defaults must name, each language's way
            "1&nbsp;000&nbsp;€", "638&nbsp;€", "349&nbsp;€", "57&nbsp;€", "15,7&nbsp;%", "638 × 84,3&nbsp;% ≈ 538&nbsp;€",
            "349 ÷ 1,1 ≈ 317&nbsp;€", "Это полные взносы, вместе 695&nbsp;€ в месяц",
            "возврат за год без счетов (Pauschalerstattung) из них не вычтен",
-           "Изъятие 3,2&nbsp;% в год", "при этих числах 65,73&nbsp;%", "Выплата 3,2&nbsp;% капитала в год",
+           "Изъятие 3&nbsp;% в год", "при этих числах 65,80&nbsp;%", "Выплата 3&nbsp;% капитала в год",
            "Налог — как с пенсии, по шкале вместе с гос.\u00a0пенсией",
            "Другого дохода на пенсии нет.", "1,05 × 1,02 − 1 = 7,1&nbsp;%", "1,02<sup>37</sup> ≈ 2,08", "Комиссия фонда 0,07&nbsp;%",
            "1,012 × 1,02 − 1 ≈ 3,2&nbsp;%", "3,224&nbsp;% × 70&nbsp;% × 70&nbsp;% × 26,375&nbsp;% ≈ 0,42&nbsp;% капитала в год",
            "дальше она растёт вместе с ценами", "Взносы ПКВ растут вместе с ценами.",
            "Пороги шкалы и все суммы в законе растут вместе с ценами", "Взносы растут вместе с ценами.",
-           "3,24&nbsp;%, округлённо 3,2&nbsp;%"],
+           "Страница берёт круглые 3&nbsp;%"],
     "en": ["€600 of your own money a month into each investment, for 27 years", "payouts start in 37 years",
            "30 years at 1.9 points each", "A point is taken at a cautious €20 a month instead of today’s €42.52", "€20,350", "26.375%", "30%", "€1,000", "€638", "€349", "€57",
-           "15.7%", "638 × 84.3% ≈ €538", "349 ÷ 1.1 ≈ €317", "€695", "Pauschalerstattung", "Withdrawals of 3.2% a year", "65.73% with these numbers", "A payout of 3.2% of capital a year",
+           "15.7%", "638 × 84.3% ≈ €538", "349 ÷ 1.1 ≈ €317", "€695", "Pauschalerstattung", "Withdrawals of 3% a year", "65.80% with these numbers", "A payout of 3% of capital a year",
            "No other income in retirement.", "1.05 × 1.02 − 1 = 7.1%", "1.02<sup>37</sup> ≈ 2.08", "A fund fee of 0.07%",
            "1.012 × 1.02 − 1 ≈ 3.2%", "3.224% × 70% × 70% × 26.375% ≈ 0.42% of capital a year",
            "and rises with prices after that", "The PKV premiums rise with prices.",
            "The thresholds and every amount in the tax law rise with prices", "Contributions rise with prices.",
-           "3.24%, rounded to 3.2%"],
+           "The page uses a round 3%"],
     "de": ["In jede Anlage fließen 600&nbsp;€ eigenes Geld im Monat, 27 Jahre lang", "die Auszahlung beginnt in 37 Jahren",
            "30 Jahre mit je 1,9 Entgeltpunkten", "Der Rentenwert ist vorsichtig angesetzt: 20&nbsp;€ im Monat je Entgeltpunkt statt der aktuellen 42,52&nbsp;€", "20.350&nbsp;€", "26,375&nbsp;%", "30&nbsp;%",
            "1.000&nbsp;€", "638&nbsp;€", "349&nbsp;€", "57&nbsp;€", "15,7&nbsp;%", "638 × 84,3&nbsp;% ≈ 538&nbsp;€",
-           "349 ÷ 1,1 ≈ 317&nbsp;€", "695&nbsp;€", "Pauschalerstattung", "Entnahme 3,2&nbsp;% im Jahr", "mit diesen Zahlen 65,73&nbsp;%",
-           "Auszahlung 3,2&nbsp;% des Kapitals im Jahr",
+           "349 ÷ 1,1 ≈ 317&nbsp;€", "695&nbsp;€", "Pauschalerstattung", "Entnahme 3&nbsp;% im Jahr", "mit diesen Zahlen 65,80&nbsp;%",
+           "Auszahlung 3&nbsp;% des Kapitals im Jahr",
            "Keine weiteren Einkünfte im Ruhestand.", "1,05 × 1,02 − 1 = 7,1&nbsp;%", "1,02<sup>37</sup> ≈ 2,08",
            "Fondskosten (TER) 0,07&nbsp;%", "1,012 × 1,02 − 1 ≈ 3,2&nbsp;%",
            "3,224&nbsp;% × 70&nbsp;% × 70&nbsp;% × 26,375&nbsp;% ≈ 0,42&nbsp;% des Kapitals im Jahr",
            "danach steigt er mit den Preisen", "Die PKV-Beiträge steigen mit den Preisen.",
            "Die Tarifgrenzen und alle Beträge im Steuerrecht steigen mit den Preisen", "Die Beiträge steigen mit den Preisen.",
-           "3,24&nbsp;%, gerundet 3,2&nbsp;%"],
+           "Die Seite rechnet mit runden 3&nbsp;%"],
 }
 BAD = re.compile(r"undefined|NaN|\[object|\bnull\b|Infinity|\$\{|=>")
 
@@ -1496,44 +1498,63 @@ class TestTheText:
 
     def test_the_payouts_are_the_dynamic_forms_value(self, page):
         # Pavel, 10.12.2026: «Да, поставь», to «Поставить на странице пару для динамической формы — ETF 3,2 % и Нюрнбергер
-        # 3,2 %?». The dynamic form starts from the base: the insurer's 39.84 € a month per 10,000 € of 2024–2026
-        # (INSURER_SINCE_12_2024 in test_ruerup.py) less the cuttable Zusatzrente of 1.87 %. It rises every year by the
-        # declared total interest less 0.25 %, each rise guaranteed: 2.95 % at the 3.2 % of 2025–2026. A level payout of the
-        # same value (67, Gompertz 91/9, 2 % prices, 3 % discount) is 3.24 %, and the ETF withdraws the same. The chance
-        # that an ETF at 3.2 % runs out while its owner lives, 5.4 % at a swing of 17 % a year, is a Monte Carlo of
-        # data/ruerp/withdrawal_rate_2026-12-09/dynamic.py; an ETF paying the dynamic form's own euros, 6.0 %, matches a
-        # level 3.29 %.
+        # 3,2 %?», then «Поменяй дефолт на 3% вместо 3.2% для всех инструментов на страницу». The dynamic form starts from the
+        # base: the insurer's 39.84 € a month per 10,000 € of 2024–2026 (INSURER_SINCE_12_2024 in test_ruerup.py) less the
+        # cuttable Zusatzrente of 1.87 %. It rises every year by the declared total interest less 0.25 %, each rise
+        # guaranteed: 2.95 % at the 3.2 % of 2025–2026. A level payout of the same value (67, Gompertz 91/9, 2 % prices, 3 %
+        # discount) is 3.24 % at 3.2 %, 3.09 % at the 2015–2026 average of 2.8 % and 2.94 % at 2.35 %, the lowest of those
+        # years, declared for 2020–2023 (the insurer's total interest for pensions in payment, by its annual reports). The
+        # page takes the round 3 % between the two, and the ETF withdraws the same. The chance that an ETF at 3 % runs out
+        # while its owner lives, 4.3 % at a swing of 17 % a year, is a Monte Carlo of
+        # data/ruerp/withdrawal_rate_2026-12-09/dynamic.py.
         assert round(39.84 * 12 / 100, 2) == 4.78 and round(4.78 - 1.87, 2) == 2.91 and round(3.2 - 0.25, 2) == 2.95
         start = (39.84 - 10_000 * 0.0187 / 12) * 12 / 10_000
-        level = indexed_equivalent(start, age=67, yearly_inflation_rate=0.02, yearly_discount_rate=0.03, yearly_increase_rate=0.0295)
-        assert round(100 * start, 2) == 2.91 and round(100 * level, 2) == 3.24
-        assert (round(100 * level, 1) == DEFAULT_ETF["withdrawal"] == DEFAULT_REGULAR["withdrawal"] == DEFAULT_ZUZAHLUNG["withdrawal"]
-                == DEFAULT_BLANK["withdrawal"])
+        level = {d: indexed_equivalent(start, age=67, yearly_inflation_rate=0.02, yearly_discount_rate=0.03, yearly_increase_rate=d - 0.0025)
+                 for d in (0.032, 0.028, 0.0235)}
+        assert round(100 * start, 2) == 2.91 and [round(100 * v, 2) for v in level.values()] == [3.24, 3.09, 2.94]
+        declared = {2015: 3.60, 2016: 3.10, 2017: 2.85, 2018: 2.60, 2019: 2.60, 2020: 2.35, 2021: 2.35, 2022: 2.35, 2023: 2.35,
+                    2024: 3.00, 2025: 3.20, 2026: 3.20}
+        assert round(sum(declared.values()) / len(declared), 1) == 2.8 and min(declared.values()) == 2.35
+        assert level[0.0235] < 0.03 < level[0.028]
+        assert 3 == DEFAULT_ETF["withdrawal"] == DEFAULT_REGULAR["withdrawal"] == DEFAULT_ZUZAHLUNG["withdrawal"] == DEFAULT_BLANK["withdrawal"]
         assert round(100 * (1.0295 / 1.02 - 1), 1) == 0.9          # how much faster than prices it rises
-        for code, words in {"ru": ["<b>Выплата — 3,2&nbsp;% и у ETF, и у Нюрнбергера.</b>", "в динамической форме: в ней пенсия не снижается никогда",
+        for code, words in {"ru": ["<b>Выплата — 3&nbsp;% и у ETF, и у Нюрнбергера.</b>", "в динамической форме: в ней пенсия не снижается никогда",
                                    "39,84 × 12 ÷ 10&nbsp;000 = 4,78&nbsp;% в год", "4,78 − 1,87 = 2,91&nbsp;%",
-                                   "это 2,95&nbsp;% в год, примерно на 0,9&nbsp;% быстрее цен", "около 21&nbsp;года: 3,24&nbsp;%, округлённо 3,2&nbsp;%",
-                                   "примерно в 5 случаях из 100", "с 1,70 до 0,41&nbsp;% капитала в год"],
-                            "en": ["<b>Payout: 3.2% for the ETF and the Nürnberger alike.</b>", "its dynamic form, in which the pension never falls",
+                                   "это 2,95&nbsp;% в год, примерно на 0,9&nbsp;% быстрее цен",
+                                   "около 21&nbsp;года. Эта стоимость зависит от объявленной доходности: при нынешних 3,2&nbsp;% — 3,24&nbsp;%",
+                                   "при средних за 2015–2026 годы 2,8&nbsp;% — 3,09&nbsp;%", "при самых низких за эти годы 2,35&nbsp;% (2020–2023) — 2,94&nbsp;%",
+                                   "Страница берёт круглые 3&nbsp;%. ETF изымает те же 3&nbsp;%", "примерно в 4 случаях из 100",
+                                   "с 1,70 до 0,41&nbsp;% капитала в год"],
+                            "en": ["<b>Payout: 3% for the ETF and the Nürnberger alike.</b>", "its dynamic form, in which the pension never falls",
                                    "39.84 × 12 ÷ 10,000 = 4.78% a year", "4.78 − 1.87 = 2.91%",
-                                   "that is 2.95% a year, about 0.9% faster than prices", "about 21 years: 3.24%, rounded to 3.2%",
-                                   "in about 5 cases in 100", "from 1.70% to 0.41% of capital a year"],
-                            "de": ["<b>Auszahlung: 3,2&nbsp;% beim ETF wie bei der Nürnberger.</b>", "in der dynamischen Form gerechnet, in der die Rente nie sinkt",
+                                   "that is 2.95% a year, about 0.9% faster than prices",
+                                   "about 21 years. That value depends on the declared interest: 3.24% at today’s 3.2%",
+                                   "3.09% at the 2015–2026 average of 2.8%", "2.94% at the lowest of those years, 2.35% (2020–2023)",
+                                   "The page uses a round 3%. The ETF withdraws the same 3%", "in about 4 cases in 100",
+                                   "from 1.70% to 0.41% of capital a year"],
+                            "de": ["<b>Auszahlung: 3&nbsp;% beim ETF wie bei der Nürnberger.</b>", "in der dynamischen Form gerechnet, in der die Rente nie sinkt",
                                    "39,84 × 12 ÷ 10.000 = 4,78&nbsp;% im Jahr", "4,78 − 1,87 = 2,91&nbsp;%",
-                                   "sind das 2,95&nbsp;% im Jahr, etwa 0,9&nbsp;% schneller als die Preise", "etwa 21&nbsp;Jahren: 3,24&nbsp;%, gerundet 3,2&nbsp;%",
-                                   "in etwa 5 von 100 Fällen", "von 1,70 auf 0,41&nbsp;% des Kapitals im Jahr"]}.items():
+                                   "sind das 2,95&nbsp;% im Jahr, etwa 0,9&nbsp;% schneller als die Preise",
+                                   "etwa 21&nbsp;Jahren. Dieser Wert hängt von der deklarierten Gesamtverzinsung ab: 3,24&nbsp;% bei den heutigen 3,2&nbsp;%",
+                                   "3,09&nbsp;% beim Mittel der Jahre 2015–2026 von 2,8&nbsp;%", "2,94&nbsp;% beim niedrigsten Wert dieser Jahre, 2,35&nbsp;% (2020–2023)",
+                                   "Die Seite rechnet mit runden 3&nbsp;%. Der ETF entnimmt dieselben 3&nbsp;%", "in etwa 4 von 100 Fällen",
+                                   "von 1,70 auf 0,41&nbsp;% des Kapitals im Jahr"]}.items():
             text = page[code]["strings"]["defaults"]
             for want in words:
                 assert want in text, (code, want)
-        # What 4.1 said of the 4.8 %, an upper estimate, is gone.
-        for gone in ["Выплата Нюрнбергера — 4,8", "The Nürnberger payout: 4.8%", "Auszahlung der Nürnberger: 4,8", "верхняя оценка",
+        # What 4.2 said of the 3.2 %, and what 4.1 said of the 4.8 %, an upper estimate, is gone.
+        for gone in ["округлённо 3,2", "rounded to 3.2%", "gerundet 3,2", "5 случаях из 100", "5 cases in 100", "5 von 100",
+                     "Выплата Нюрнбергера — 4,8", "The Nürnberger payout: 4.8%", "Auszahlung der Nürnberger: 4,8", "верхняя оценка",
                      "upper estimate", "obere Schätzung", "округлённо 4,8", "rounded to 4.8%", "gerundet 4,8"]:
             assert gone not in HTML, gone
         # What 3.3–4.0 said of the 3 % is gone.
         for gone in ["Округляем до 3&nbsp;%", "Rounded, that is 3%", "Gerundet: 3&nbsp;%", "3&nbsp;% верны при любой инфляции",
                      "so 3% holds at any inflation", "Deshalb gelten 3&nbsp;% bei jeder Inflation.", "1,0055<sup>10</sup>", "1.0055<sup>10</sup>"]:
             assert gone not in HTML, gone
-        assert "2,94" not in HTML and "2.94%" not in HTML and "49,5" not in HTML and "49.5%" not in HTML
+        # The old payout of 2.94 % is gone too: since 4.3 the number stands only for the dynamic form's value at 2.35 %.
+        assert [m.start() for m in re.finditer(r"2,94|2\.94%", HTML)] == [HTML.index(t) for t in (
+            "2,94&nbsp;%. Страница берёт", "2.94% at the lowest of those years", "2,94&nbsp;% beim niedrigsten Wert")]
+        assert "49,5" not in HTML and "49.5%" not in HTML
 
     def test_the_private_defaults_are_the_2026_premiums_in_retirement(self, page):
         # The insurer's statement to the tax office for 2026 (also in test_real_payslips.py): 638 € health, 349 € of it
@@ -1593,7 +1614,7 @@ class TestTheText:
 
     def test_the_page_stands_alone(self):
         assert "<script src" not in HTML and "<link" not in HTML and "http" not in HTML
-        for version in ["Версия 4.2 от 10.12.2026", "Version 4.2, 10 December 2026", "Version 4.2 vom 10.12.2026"]:
+        for version in ["Версия 4.3 от 10.12.2026", "Version 4.3, 10 December 2026", "Version 4.3 vom 10.12.2026"]:
             assert version in HTML, version
         assert "Налог в год" not in HTML                        # one yearly field since version 1.1
 
@@ -2045,7 +2066,7 @@ class TestTheLayout:
                 in code)
         # Saved before 3.3: a card still at the old defaults (a payout of 2.94 %, the ETF's unused own rate 9.1 %) takes
         # the new ones; a save made since says so and keeps what it holds.
-        assert "const DEFAULTS_REV = 6;" in code
+        assert "const DEFAULTS_REV = 7;" in code
         assert f"if (v.withdrawal === K.inStr(2.94)) v.withdrawal = K.inStr({NUERNBERGER['withdrawal']:g});" in code
         assert f"if (v.taxMode === 'gain' && v.tax === K.inStr(9.1)) v.tax = K.inStr({ETF['tax']:g});" in code
         # Saved before 3.5 (no revision, or 2): no card has an early fee, and the regular Nürnberger was two cards. The
@@ -2074,11 +2095,15 @@ class TestTheLayout:
                 "manual: {own: 1000, withdrawal: 3.5}};") in code
         assert (ETF["own"], ETF["withdrawal"], NUERNBERGER["own"], NUERNBERGER["withdrawal"], NUERNBERGER["tax"], BLANK["withdrawal"]) == \
                (1000, 3.5, 1000, 3, 40, 3.5)
-        # Saved with the defaults of 4.1 (revision 5): a card still at 4 %, 4.8 % or the typed 28 % takes those of 4.2.
+        # Saved with the defaults of 4.1 (revision 5): a card still at 4 %, 4.8 % or the typed 28 % takes today's. Saved with
+        # those of 4.2 (revision 6): a card still at 3.2 % takes today's 3 %.
         assert "const RATES_41 = {gain: {withdrawal: 4}, income: {withdrawal: 4.8, tax: 28}, manual: {withdrawal: 4}};" in code
-        assert "const newCard = fromDefaults(OLD_CARD), newRates = fromDefaults(RATES_41);" in code
+        assert "const RATES_42 = {gain: {withdrawal: 3.2}, income: {withdrawal: 3.2}, manual: {withdrawal: 3.2}};" in code
+        assert "const newCard = fromDefaults(OLD_CARD), newRates = fromDefaults(RATES_41), newRates42 = fromDefaults(RATES_42);" in code
+        assert "if (saved.rev === 6) return {shared, list: list.map(newRates42)};" in code
         assert "if (saved.rev === 5) return {shared, list: list.map(newRates)};" in code
-        assert code.index("if (saved.rev === DEFAULTS_REV)") < code.index("if (saved.rev === 5)") < code.index("const kept = saved.rev === 4")
+        assert (code.index("if (saved.rev === DEFAULTS_REV)") < code.index("if (saved.rev === 6)") < code.index("if (saved.rev === 5)")
+                < code.index("const kept = saved.rev === 4"))
 
     @needs_node
     def test_saves_at_the_old_defaults_take_the_new_ones(self):
@@ -2093,20 +2118,25 @@ process.stdout.write(JSON.stringify({shared: newShared(old), typed: newShared(ty
   nb: card('income', {withdrawal: '3', tax: '40'}), manual: card('manual', {}), mine: card('income', {own: '750', withdrawal: '2.8', tax: '35'}),
   rates: ['gain', 'income', 'manual'].map(m => newRates({name: '', v: {taxMode: m, own: '600', withdrawal: m === 'income' ? '4.8' : '4', tax: m === 'income' ? '28' : '12'}}).v),
   ratesTyped: newRates({name: '', v: {taxMode: 'gain', own: '600', withdrawal: '3.5', tax: '12'}}).v,
-  ratesOld: newRates({name: '', v: {taxMode: 'income', own: '1000', withdrawal: '3', tax: '40'}}).v}));
+  ratesOld: newRates({name: '', v: {taxMode: 'income', own: '1000', withdrawal: '3', tax: '40'}}).v,
+  rates42: ['gain', 'income', 'manual'].map(m => newRates42({name: '', v: {taxMode: m, own: '600', withdrawal: '3.2', tax: m === 'income' ? '24' : '12'}}).v),
+  rates42Typed: newRates42({name: '', v: {taxMode: 'income', own: '600', withdrawal: '3.5', tax: '30'}}).v}));
 """
         out = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True, timeout=60).stdout)
         assert out["shared"] == {"years": "27", "start": "37", "market": "5", "inflation": "2", "work": "30", "points": "1.9",
                                  "rentenwert": "20", "health": "12.35"}
         assert out["typed"] == {"years": "30", "start": "37", "market": "5", "inflation": "2", "work": "35", "points": "1.7",
                                 "rentenwert": "42", "health": "12.35"}
-        assert (out["etf"]["own"], out["etf"]["withdrawal"], out["etf"]["tax"]) == ("600", "3.2", "12")
-        assert (out["nb"]["own"], out["nb"]["withdrawal"], out["nb"]["tax"]) == ("600", "3.2", "24")
-        assert (out["manual"]["own"], out["manual"]["withdrawal"]) == ("600", "3.2")
+        assert (out["etf"]["own"], out["etf"]["withdrawal"], out["etf"]["tax"]) == ("600", "3", "12")
+        assert (out["nb"]["own"], out["nb"]["withdrawal"], out["nb"]["tax"]) == ("600", "3", "24")
+        assert (out["manual"]["own"], out["manual"]["withdrawal"]) == ("600", "3")
         assert (out["mine"]["own"], out["mine"]["withdrawal"], out["mine"]["tax"]) == ("750", "2.8", "35")   # typed stays
-        # A save of 4.1: what still holds its defaults takes 3.2 % and 24 %; anything else, older defaults included, stays.
-        assert [(v["withdrawal"], v["tax"]) for v in out["rates"]] == [("3.2", "12"), ("3.2", "24"), ("3.2", "12")]
+        # A save of 4.1: what still holds its defaults takes today's 3 % and 24 %; anything else, older defaults included, stays.
+        assert [(v["withdrawal"], v["tax"]) for v in out["rates"]] == [("3", "12"), ("3", "24"), ("3", "12")]
         assert (out["ratesTyped"]["withdrawal"], out["ratesOld"]["withdrawal"], out["ratesOld"]["tax"]) == ("3.5", "3", "40")
+        # A save of 4.2: 3.2 % takes 3 %, the rest stays; so does anything typed.
+        assert [(v["withdrawal"], v["tax"]) for v in out["rates42"]] == [("3", "12"), ("3", "24"), ("3", "12")]
+        assert (out["rates42Typed"]["withdrawal"], out["rates42Typed"]["tax"]) == ("3.5", "30")
 
     def test_one_button_resets_everything(self):
         # Since 3.2 one button brings back every default: the shared numbers and the investments. Before, two
