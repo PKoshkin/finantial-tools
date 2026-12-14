@@ -37,7 +37,12 @@ tariff where that is lower (a fund), or at a rate typed in. Four layers:
 - since 4.2 (10.12.2026) the ETF and the Nürnbergers all pay the same rate: the Nürnbergers in their dynamic form, which
   never falls (2.91 % rising by the declared total interest less 0.25 %, worth a level 3.24 % at today's 3.2 %, 3.09 % at
   the 2015–2026 average of 2.8 %, 2.94 % at the 2.35 % of 2020–2023), the ETF the same, so that both are worth the same:
-  3.2 % in 4.2, the round 3 % since 4.3. Saves still at the defaults of 4.1 or 4.2 take these.
+  3.2 % in 4.2, the round 3 % since 4.3. Saves still at the defaults of 4.1 or 4.2 take these;
+- since 4.4 (14.12.2026) the state pension is a card of its own, for its points to be weighed against the others: the same
+  600 € of one's own money and the same 47 % refund as the Nürnberger buy points at the price of a year on average pay
+  (51,944 € × 18.6 % in 2026, the same in today's money every year), the points pay the value of a point typed with the
+  state pension, are taxed with it and change health insurance: more KVdR contributions, or a larger subsidy toward a
+  private premium. Every save made before gets the card.
 """
 from __future__ import annotations
 
@@ -77,19 +82,25 @@ RENT = {**SHARED, "extra": 800}    # 800 € a month of rent after the flat's co
 GKV = {**SHARED, "mode": "gkv"}
 PKV_EXAMPLE = {**TODAY, "premium": 600, "basis": 450, "care": 60}   # the example premiums of versions 1.4 and 1.5
 
-KEYS = ["own", "refund", "fee", "earlyYears", "earlyFee", "yearlyFee", "withdrawal", "tax"]
+KEYS = ["own", "refund", "fee", "earlyYears", "earlyFee", "yearlyFee", "withdrawal", "tax", "contribRate"]
 GROWTH = ["own", "refund", "fee", "earlyYears", "earlyFee", "yearlyFee", "withdrawal"]
-USES = {"income": GROWTH, "gain": GROWTH, "manual": [*GROWTH, "tax"]}
+USES = {"income": GROWTH, "gain": GROWTH, "manual": [*GROWTH, "tax"], "state": ["own", "refund", "contribRate"]}
+# The state pension's contribution rate in 2026 (and, by the government's report of 18.11.2026, in 2027) and the
+# provisional average pay of 2026 (SVBezGrV 2026): a point, a year on average pay, costs 51,944 € × 18.6 % = 9,661.58 €.
+RATE, PAY = 18.6, 51_944
 ETF = {"key": "etf", "own": 1000, "refund": 0, "fee": 0, "earlyYears": 0, "earlyFee": 0, "yearlyFee": 0.07, "withdrawal": 3.5,
-       "taxMode": "gain", "tax": 12}
+       "taxMode": "gain", "tax": 12, "contribRate": RATE}
 NUERNBERGER = {"own": 1000, "refund": 47, "earlyYears": 0, "earlyFee": 0, "yearlyFee": 0.77, "withdrawal": 3,
-               "taxMode": "income", "tax": 40}
+               "taxMode": "income", "tax": 40, "contribRate": RATE}
 REGULAR = {"key": "regular", **NUERNBERGER, "fee": 4.5, "earlyYears": 3, "earlyFee": 23.9}   # 23.9 % for 3 years, then 4.5 %
 ZUZAHLUNG = {"key": "zuzahlung", **NUERNBERGER, "fee": 7}
 PRESETS = [ETF, REGULAR, ZUZAHLUNG]
 FLAT_NOW, FLAT_LATER = {**NUERNBERGER, "fee": 23.9}, {**NUERNBERGER, "fee": 4.5}   # the two cards 3.4 had instead
 BLANK = {"own": 1000, "refund": 0, "fee": 0, "earlyYears": 0, "earlyFee": 0, "yearlyFee": 0, "withdrawal": 3.5,
-         "taxMode": "manual", "tax": 0}
+         "taxMode": "manual", "tax": 0, "contribRate": RATE}
+# The state pension as a card (4.4): its contributions out of pay before tax, so the same refund as the Nürnberger's.
+STATE = {"key": "state", "own": 1000, "refund": 47, "fee": 0, "earlyYears": 0, "earlyFee": 0, "yearlyFee": 0, "withdrawal": 0,
+         "taxMode": "state", "tax": 0, "contribRate": RATE}
 FUND = {"basiszins": 1.2, "deemed": 70, "years": 30}   # the Basiszins above inflation, the Vorabpauschale, years averaged
 # SHARED and PRESETS above are the worked example everything is pinned on: the page's defaults of 4.0. Since 4.1 the page
 # opens with Pavel's plan of 09.12.2026: «поменяй дефолт Свои деньги в месяц, € на 600 / Изъятие в год, % капитала - 4 для
@@ -97,13 +108,30 @@ FUND = {"basiszins": 1.2, "deemed": 70, "years": 30}   # the Basiszins above inf
 # год, но стоимость балла 20 евро». In 4.2 every payout was 3.2 %, Pavel's «Да, поставь» of 10.12.2026 to «Поставить
 # на странице пару для динамической формы — ETF 3,2 % и Нюрнбергер 3,2 %?»; since 4.3 it is 3 %, his «Поменяй дефолт на 3%
 # вместо 3.2% для всех инструментов на страницу» of the same day. The Nürnbergers' typed rate starts at their rate by the
-# tariff: 24 % (28 % in 4.1, 40 % before).
+# tariff: 24 % (28 % in 4.1, 40 % before). Since 4.4 a fourth card, Pavel's of 14.12.2026: «Я хочу добавить в сравнение
+# совершенно другой класс - гос пенсия в германии … То, чкоглько стоят балы - уже параметр нашей страницы. У этой пенсии есть
+# то же преимущество что и у нюрнбергера - она вычитается из налога, это учитываем так же как у нюрнбергера».
 DEFAULT_SHARED = {**SHARED, "years": 27, "work": 30, "points": 1.9, "rentenwert": 20}
 DEFAULT_ETF = {**ETF, "own": 600, "withdrawal": 3}
 DEFAULT_REGULAR = {**REGULAR, "own": 600, "withdrawal": 3, "tax": 24}
 DEFAULT_ZUZAHLUNG = {**ZUZAHLUNG, "own": 600, "withdrawal": 3, "tax": 24}
-DEFAULT_PRESETS = [DEFAULT_ETF, DEFAULT_REGULAR, DEFAULT_ZUZAHLUNG]
+DEFAULT_STATE = {**STATE, "own": 600}
+DEFAULT_GROWTH = [DEFAULT_ETF, DEFAULT_REGULAR, DEFAULT_ZUZAHLUNG]     # the cards with a capital
+DEFAULT_PRESETS = [*DEFAULT_GROWTH, DEFAULT_STATE]
 DEFAULT_BLANK = {**BLANK, "own": 600, "withdrawal": 3}
+# A state pension card in each branch of its arithmetic: a private subsidy that grows, reaches half the premium on the way
+# or is there already, with a deduction that changes or stays; the KVdR below its ceiling, reaching it, over it or at 0 %;
+# contributions fixed in euros with prices that rise, stay or fall; no contributions, or none yet; none of one's own;
+# no refund; no state pension; other income; under the deductions; the top zone.
+STATE_CASES = [
+    (DEFAULT_SHARED, {**STATE, "own": 3000}), (SHARED, STATE), ({**SHARED, "premium": 1500, "basis": 200, "care": 20}, STATE),
+    ({**DEFAULT_SHARED, "mode": "gkv"}, STATE), (GKV, STATE), ({**GKV, "rentenwert": 80}, STATE), ({**GKV, "health": 0}, STATE),
+    (FIXED, STATE), ({**FIXED, "inflation": 0}, STATE), ({**FIXED, "inflation": -2}, STATE), (TODAY, STATE),
+    ({**SHARED, "years": 0, "start": 0}, STATE), ({**SHARED, "years": 0}, STATE), ({**SHARED, "years": 40, "start": 30}, STATE),
+    (SHARED, {**STATE, "own": 0}), (SHARED, {**STATE, "refund": 0}), ({**SHARED, "work": 0}, STATE), ({**GKV, "work": 0}, STATE),
+    (RENT, STATE), ({**SHARED, "work": 1, "points": 1}, {**STATE, "own": 20}),
+    ({**SHARED, "work": 70, "points": 3, "rentenwert": 200}, {**STATE, "own": 10_000}),
+]
 
 FREE, END1, END2, END3 = 12_348, 17_799, 69_878, 277_825
 TARIFF = {"free": FREE, "end1": END1, "end2": END2, "end3": END3, "a1": 914.51, "b1": 1400, "a2": 173.10, "b2": 2397,
@@ -192,13 +220,14 @@ def prices(s: dict) -> float:
     return (1 + s["inflation"] / 100) ** s["start"]
 
 
-def base(s: dict) -> dict:
+def base(s: dict, more: float = 0) -> dict:
     """The state pension and any other income, what is deducted and their tax, in the euros of the year withdrawals
-    start: what is typed in today's euros grows with prices. The same for every instrument."""
+    start: what is typed in today's euros grows with prices. The same for every instrument; `more` points on top are a
+    state pension card's (4.4)."""
     k = prices(s)
     L = law(k)
     value = s["rentenwert"] * k
-    state = s["work"] * s["points"] * value
+    state = (s["work"] * s["points"] + more) * value
     state_year = 12 * state
     extra = s["extra"] * k
     extra_year = 12 * extra
@@ -352,6 +381,36 @@ def manual(gross: float, tax: float) -> dict:
     return {"yearly": yearly, "taxYear": yearly * tax / 100, "rate": tax / 100}
 
 
+def buy(s: dict, inst: dict) -> dict:
+    """A state pension card (4.4): its contributions buy points at the price of a year on average pay, the same in today's
+    money every year, as average pay rises with prices; contributions fixed in euros buy a month of prices less every
+    month. The points pay the value of a point typed with the state pension, in the euros of the first withdrawal."""
+    pay = min(s["years"], s["start"])
+    wait = s["start"] - pay
+    months = 12 * pay
+    paid = inst["own"] / (1 - inst["refund"] / 100)
+    price = PAY * inst["contribRate"] / 100
+    fixed, infl = s["contrib"] == "fixed", s["inflation"] / 100
+    infl_month = (1 + infl) ** (1 / 12) - 1
+    per_euro = months if not fixed or infl_month == 0 else (1 - (1 + infl) ** -pay) / infl_month
+    points = paid * per_euro / price
+    k = prices(s)
+    value = s["rentenwert"] * k
+    return {"payYears": pay, "wait": wait, "paid": paid, "price": price, "inflMonth": infl_month, "perEuro": per_euro,
+            "points": points, "prices": k, "value": value, "gross": points * value, "ownTotal": inst["own"] * 12 * pay}
+
+
+def on_state(s: dict, b: dict, gross: float, more: float) -> dict:
+    """The card's points join the state pension's: its tax is the tax on both less the tax without them, and health
+    insurance changes with the pension, by more KVdR contributions or by a larger subsidy toward a private premium."""
+    a = base(s, more)
+    yearly = 12 * gross
+    tax_year = a["alone"]["total"] - b["alone"]["total"]
+    health_change = 12 * (b["subsidy"] - a["subsidy"]) if s["mode"] == "pkv" else a["healthYear"] - b["healthYear"]
+    return {"all": a, "yearly": yearly, "bothIncome": a["aloneIncome"], "both": a["alone"], "taxYear": tax_year,
+            "healthChange": health_change, "rate": tax_year / yearly if yearly > 0 else math.nan}
+
+
 def grow(s: dict, inst: dict) -> dict:
     """The capital and the pension before tax, step by step as the page's «Как считаем» writes them: counted in today's
     money where contributions rise with prices, in euros where they are fixed, and brought to the euros of the first
@@ -394,6 +453,12 @@ def grow(s: dict, inst: dict) -> dict:
 def compute(s: dict, inst: dict) -> dict:
     """One instrument: its pension and the tax on it, as if it were the only one on top of the state pension and any
     other income, in the euros of the first withdrawal; the pension after tax also in today's money."""
+    if inst["taxMode"] == "state":
+        g, b = buy(s, inst), base(s)
+        t = on_state(s, b, g["gross"], g["points"])
+        tax, health = t["taxYear"] / 12, t["healthChange"] / 12
+        net = g["gross"] - tax - health
+        return {**g, **t, "tax": tax, "health": health, "net": net, "netToday": net / g["prices"]}
     g, b = grow(s, inst), base(s)
     mode = inst["taxMode"]
     t = on_top(b, g["gross"]) if mode == "income" else on_gain(b, g["gross"], 100 * gain_share(s, inst)["share"]) \
@@ -454,7 +519,8 @@ def random_inst(rng: random.Random) -> dict:
     return {"own": rng.choice([0, round(rng.uniform(1, 3_000), 2)]), "refund": round(rng.uniform(0, 60), 2),
             "fee": round(rng.uniform(0, 30), 2), "earlyYears": rng.choice([0, 0, rng.randint(1, 60)]),
             "earlyFee": round(rng.uniform(0, 40), 2), "yearlyFee": rng.choice([1.0, round(rng.uniform(0, 3), 2)]),
-            "withdrawal": round(rng.uniform(0, 8), 2), "taxMode": rng.choice(list(USES)), "tax": round(rng.uniform(0, 50), 2)}
+            "withdrawal": round(rng.uniform(0, 8), 2), "taxMode": rng.choice(list(USES)), "tax": round(rng.uniform(0, 50), 2),
+            "contribRate": rng.choice([RATE, round(rng.uniform(1, 30), 2)])}
 
 
 def same(got, want, where) -> None:
@@ -982,7 +1048,7 @@ class TestTheInstruments:
         b = base(DEFAULT_SHARED)
         assert round(b["state"], 2) == 2_371.98 and round(b["state"] / b["k"], 2) == 30 * 1.9 * 20 == 1_140
         assert (b["alone"]["zve"], b["alone"]["est"], b["aloneRate"], b["next"]) == (21_329, 0, 0, 0)
-        results = [compute(DEFAULT_SHARED, p) for p in DEFAULT_PRESETS]
+        results = [compute(DEFAULT_SHARED, p) for p in DEFAULT_GROWTH]
         assert [round(r["capital"], 2) for r in results] == [1_210_413.78, 1_956_721.04, 1_975_150.57]
         assert [round(r["today"], 2) for r in results] == [581_738.10, 940_421.52, 949_278.96]
         assert [round(r["gross"], 2) for r in results] == [3_026.03, 4_891.80, 4_937.88]
@@ -996,7 +1062,7 @@ class TestTheInstruments:
         assert round(100 * gain_share(DEFAULT_SHARED, DEFAULT_ETF)["share"] * (1 - EXEMPT) * GAIN_RATE) == DEFAULT_ETF["tax"]
         assert [round(100 * r["rate"]) for r in results[1:]] == [DEFAULT_REGULAR["tax"], DEFAULT_ZUZAHLUNG["tax"]]
         # Contributions fixed in euros.
-        fixed = [compute({**DEFAULT_SHARED, "contrib": "fixed"}, p) for p in DEFAULT_PRESETS]
+        fixed = [compute({**DEFAULT_SHARED, "contrib": "fixed"}, p) for p in DEFAULT_GROWTH]
         assert [round(r["net"], 2) for r in fixed] == [2_361.19, 3_063.16, 3_109.70]
         assert [round(r["netToday"], 2) for r in fixed] == [1_134.82, 1_472.19, 1_494.56]
 
@@ -1049,6 +1115,72 @@ class TestTheInstruments:
             assert r["bothIncome"] == b["aloneIncome"] + 12 * r["gross"]
 
 
+class TestTheStatePension:
+    """Pavel, 14.12.2026: «Я предстваляю что она не эффективна … Но я хочу рассчитать наскольок именно пенсия неэффективна».
+    The same 600 € of one's own money as on the other cards buy points instead of a capital."""
+
+    def test_pinned_page_defaults(self):
+        r = compute(DEFAULT_SHARED, DEFAULT_STATE)
+        assert round(r["paid"], 2) == 1_132.08 and round(r["price"], 2) == 9_661.58 and (r["payYears"], r["wait"]) == (27, 10)
+        assert round(r["points"], 4) == 37.9640 and round(r["points"] * DEFAULT_SHARED["rentenwert"], 2) == 759.28
+        assert round(r["gross"], 2) == 1_579.82 and round(r["tax"], 2) == 279.17 and round(r["rate"] * 100, 2) == 17.67
+        assert round(r["health"], 2) == -138.23                       # the subsidy toward the private premium grows
+        assert round(r["net"], 2) == 1_438.89 and round(r["netToday"], 2) == 691.55
+        # Fixed in euros, with statutory insurance, and at today's value of a point.
+        assert round(compute({**DEFAULT_SHARED, "contrib": "fixed"}, DEFAULT_STATE)["netToday"], 2) == 550.41
+        gkv = compute({**DEFAULT_SHARED, "mode": "gkv"}, DEFAULT_STATE)
+        assert (round(gkv["health"], 2), round(gkv["net"], 2), round(gkv["netToday"], 2)) == (195.11, 1_119.30, 537.95)
+        assert round(compute({**DEFAULT_SHARED, "rentenwert": 42.52}, DEFAULT_STATE)["netToday"], 2) == 1_177.45
+
+    def test_a_point_costs_a_year_on_average_pay(self):
+        # Rising with prices, every month's contribution buys the same: points = paid × months ÷ price.
+        r = compute(SHARED, STATE)
+        assert r["price"] == PAY * RATE / 100 and r["points"] == r["paid"] * (12 * 37) / r["price"]
+        # Fixed in euros, each month's buys a month of prices less: the sum month by month.
+        for s in (FIXED, {**FIXED, "inflation": -2}, {**FIXED, "years": 30}, {**FIXED, "inflation": 0}):
+            r = compute(s, STATE)
+            j = (1 + s["inflation"] / 100) ** (1 / 12)
+            points = 0.0
+            for m in range(1, 12 * r["payYears"] + 1):
+                points += r["paid"] / (r["price"] * j ** m)
+            assert math.isclose(r["points"], points, rel_tol=1e-9), s
+
+    def test_the_points_join_the_state_pension(self):
+        # The card's pension is what its points add to the state pension; its tax, the tax that adds.
+        for s in (SHARED, DEFAULT_SHARED, GKV, RENT, {**SHARED, "work": 0}, {**GKV, "rentenwert": 80}):
+            r, b = compute(s, STATE), base(s)
+            more = base(s, r["points"])
+            assert math.isclose(more["state"] - b["state"], r["gross"], rel_tol=1e-9), s
+            assert r["taxYear"] == more["alone"]["total"] - b["alone"]["total"] and r["net"] == r["gross"] - r["tax"] - r["health"]
+
+    def test_health_insurance_moves_with_the_pension(self):
+        # Private: the subsidy grows by 8.75 % of the pension until it is half the premium.
+        b, r = base(DEFAULT_SHARED), compute(DEFAULT_SHARED, DEFAULT_STATE)
+        assert math.isclose(-r["health"], SUBSIDY * r["gross"], rel_tol=1e-9)
+        big = compute(DEFAULT_SHARED, {**STATE, "own": 3000})
+        assert math.isclose(-big["health"], b["premium"] / 2 - b["subsidy"], rel_tol=1e-12)
+        assert compute(SHARED, STATE)["health"] == 0                     # half the premium already
+        # Statutory: the KVdR's 12.35 % of the pension, up to its ceiling.
+        g = compute({**DEFAULT_SHARED, "mode": "gkv"}, DEFAULT_STATE)
+        assert math.isclose(g["health"], g["gross"] * SHARED["health"] / 100, rel_tol=1e-9)
+        assert compute({**GKV, "rentenwert": 80}, STATE)["health"] == 0  # the state pension is over the ceiling
+
+    def test_how_inefficient(self):
+        # The value of a point at which the card pays as much as another, all of the page at that value: about 50 €
+        # against the ETF, 62 € against the regular Nürnberger. Today's 42.52 € leaves it 9 % below the ETF.
+        def even(other):
+            lo, hi = 20.0, 100.0
+            for _ in range(60):
+                mid = (lo + hi) / 2
+                s = {**DEFAULT_SHARED, "rentenwert": mid}
+                lo, hi = (mid, hi) if compute(s, DEFAULT_STATE)["netToday"] < compute(s, other)["netToday"] else (lo, mid)
+            return lo
+        assert round(even(DEFAULT_ETF), 2) == 50.42 and round(even(DEFAULT_REGULAR), 2) == 61.93
+        s = {**DEFAULT_SHARED, "rentenwert": 42.52}
+        state, etf = compute(s, DEFAULT_STATE)["netToday"], compute(s, DEFAULT_ETF)["netToday"]
+        assert (round(state, 2), round(etf, 2), round(100 * (1 - state / etf))) == (1_177.45, 1_299.64, 9)
+
+
 # --- The page's JavaScript -----------------------------------------------------------------------------------
 
 KS = [1.0, 1.02 ** 37, 0.6, 7.3]       # prices until withdrawals: none, the defaults, falling, high inflation
@@ -1082,6 +1214,7 @@ def js():
     rng = random.Random(20261207)
     cases = [{"s": DEFAULT_SHARED, "inst": p} for p in DEFAULT_PRESETS]
     cases += [{"s": s, "inst": p} for s in (SHARED, FIXED, TODAY, GKV, PKV_EXAMPLE) for p in PRESETS]
+    cases += [{"s": s, "inst": i} for s, i in STATE_CASES]
     cases += [{"s": random_shared(rng), "inst": random_inst(rng)} for _ in range(400)]
     xs = [FREE, END1, END2, END3, 100_000.0] + [rng.uniform(0, 400_000) for _ in range(400)]
     return cases, xs, run_js(cases, xs)
@@ -1107,17 +1240,18 @@ class TestTheJavaScriptModel:
                 same(got_share, gain_share(case["s"], case["inst"]), case)
 
     def test_pinned_defaults(self, js):
-        page, results = js[2]["results"][:3], js[2]["results"][3:9]                 # the page's defaults, the example
-        assert [round(r["capital"], 2) for r in page] == [1_210_413.78, 1_956_721.04, 1_975_150.57]
-        assert [round(r["net"], 2) for r in page] == [2_867.37, 3_725.39, 3_757.13]
-        assert [round(r["netToday"], 2) for r in page] == [1_378.09, 1_790.46, 1_805.72]
+        page, results = js[2]["results"][:4], js[2]["results"][4:10]                # the page's defaults, the example
+        assert [round(r["capital"], 2) for r in page[:3]] == [1_210_413.78, 1_956_721.04, 1_975_150.57]
+        assert [round(r["net"], 2) for r in page] == [2_867.37, 3_725.39, 3_757.13, 1_438.89]
+        assert [round(r["netToday"], 2) for r in page] == [1_378.09, 1_790.46, 1_805.72, 691.55]
+        assert round(page[3]["points"], 4) == 37.9640 and round(page[3]["health"], 2) == -138.23
         assert [round(r["capital"], 2) for r in results[:3]] == [2_330_792.08, 3_817_657.22, 3_833_806.21]
         assert [round(r["net"], 2) for r in results[:3]] == [6_023.80, 5_704.97, 5_726.42]
         assert [round(r["netToday"], 2) for r in results[:3]] == [2_895.10, 2_741.87, 2_752.18]
         assert [round(r["netToday"], 2) for r in results[3:]] == [2_252.28, 2_174.31, 2_197.27]   # fixed in euros
         assert round(results[1]["feeAll"], 2) == 7.39 and round(results[4]["feeAll"], 2) == 8.13
 
-    def test_the_defaults_are_the_three_instruments(self, js):
+    def test_the_defaults_are_the_four_instruments(self, js):
         out = js[2]
         assert out["now"] == YEAR_NOW and out["shared"] == DEFAULT_SHARED and out["planKeys"] == PLAN_KEYS and out["contribs"] == CONTRIBS
         assert out["sharedKeys"] == SHARED_KEYS and out["sharedUses"] == SHARED_USES
@@ -1137,6 +1271,7 @@ class TestTheJavaScriptModel:
         assert limits["earlyYears"] == limits["years"] and limits["earlyFee"] == limits["fee"]
         assert limits["basis"] == limits["premium"]         # and the page keeps the basic part within the premium
         assert limits["tax"][:2] == [0, 100]
+        assert limits["contribRate"][0] > 0                 # a point's price, divided by
 
     def test_the_area_under_the_line_is_the_tax(self, js):
         steps = steps_at_the_borders()
@@ -1247,6 +1382,23 @@ SCENARIOS = [
     scenario("falling prices, fixed in euros", [ETF], inflation=-2, contrib="fixed"),
     scenario("high inflation", [ETF, NOW], inflation=10),
     scenario("the advance sums capped by the growth", [ETF], market=0.25),
+    # A state pension card (4.4), as in STATE_CASES: the words of each branch.
+    scenario("state pension card", [STATE], work=30, points=1.9, rentenwert=20),
+    scenario("state pension card, the subsidy reaches half the premium", [{**STATE, "own": 3000}], work=30, points=1.9, rentenwert=20),
+    scenario("state pension card, the subsidy at half the premium", [STATE]),
+    scenario("state pension card, the deduction stays", [STATE], premium=1500, basis=200, care=20),
+    scenario("state pension card, statutory insurance", [STATE], mode="gkv", work=30, points=1.9, rentenwert=20),
+    scenario("state pension card, reaching the ceiling", [STATE], mode="gkv"),
+    scenario("state pension card, over the ceiling", [STATE], mode="gkv", rentenwert=80),
+    scenario("state pension card, no KVdR", [STATE], mode="gkv", health=0),
+    scenario("state pension card, fixed in euros", [STATE], contrib="fixed"),
+    scenario("state pension card, fixed in euros, falling prices", [STATE], contrib="fixed", inflation=-2),
+    scenario("state pension card, prices that stay", [STATE, {**STATE, "refund": 0}], inflation=0, contrib="fixed"),
+    scenario("state pension card, no contributions", [STATE, {**STATE, "own": 0}], years=0, start=0),
+    scenario("state pension card, no state pension", [STATE], work=0),
+    scenario("state pension card, other income", [STATE], extra=800),
+    scenario("state pension card, under the deductions", [{**STATE, "own": 20}], work=1, points=1),
+    scenario("state pension card, the top zone", [{**STATE, "own": 10_000}], work=70, points=3, rentenwert=200),
 ]
 NUMBERS = [0, 1234.5, -5, 0.004, -0.4, 51944, 1.925, 42.52, 1_000_000.125, 26.375, 12.5]
 TYPED = ["1,925", "1.925", "51 944", "51.944", "51,944", "51.944,5", "51,944.5", "−5", "-5", "", "abc", "1.2.3", ",5",
@@ -1273,7 +1425,7 @@ for (const code of Object.keys(TEXT)) {
     sc.insts.forEach((inst, i) => {
       const r = rs[i], it = {id: i + 1, name: '', v: Object.fromEntries(Object.entries(inst).map(([k, x]) => [k, typeof x === 'number' ? K.inStr(x) : x]))};
       const x = {card: E.instHtml(it, true, true), sum: E.sumHtml(s, inst, r, b), how: E.instHow(s, b, inst, r), bar: E.barHtml(it, inst, r, max, b), chart: ''};
-      const income = inst.taxMode === 'income' && r.yearly > 0, gain = inst.taxMode === 'gain' && r.byTariff;
+      const income = (inst.taxMode === 'income' || inst.taxMode === 'state') && r.yearly > 0, gain = inst.taxMode === 'gain' && r.byTariff;
       if (income || gain) {
         const parts = {s: b.stateAlone.zve, a: b.alone.zve, stateTotal: b.stateAlone.total, extraTax: b.extraTax, k: b.k, year: b.year};
         const d = income ? {kind: 'income', ...parts, b: r.both.zve, rate: r.rate, taxYear: r.taxYear}
@@ -1344,19 +1496,25 @@ METHOD = {
            "<code>G = (1 + g) × (1 + инфляция) − 1</code>", "<code>i = (1 + годовой рост)^(1/12) − 1</code>",
            "<code>V × ((1 + i)^(12n) − 1) ÷ i</code>", "<code>капитал × изъятие ÷ 12</code>",
            "<code>налог(гос.\u00a0пенсия + другой доход + эта пенсия) − налог(гос.\u00a0пенсия + другой доход)</code>",
-           "<code>(изъятие × доля прибыли × 70&nbsp;% − 1&nbsp;000&nbsp;€) × 26,375&nbsp;%</code>", "<code>налог = пенсия × ставка</code>"],
+           "<code>(изъятие × доля прибыли × 70&nbsp;% − 1&nbsp;000&nbsp;€) × 26,375&nbsp;%</code>", "<code>налог = пенсия × ставка</code>",
+           "<code>цена балла = средняя зарплата × ставка взноса</code>", "<code>взнос ÷ цена балла</code>",
+           "<code>баллы × стоимость балла</code>"],
     "en": ["X ÷ (1 − r) × (1 − f)", "<code>(1 + inflation)^n</code>", "<code>(1 + inflation)^(years until payouts)</code>",
            "<code>(1 + growth) × (1 + inflation) − 1</code>", "<code>g = growth − fee</code>",
            "<code>G = (1 + g) × (1 + inflation) − 1</code>", "<code>i = (1 + yearly growth)^(1/12) − 1</code>",
            "<code>V × ((1 + i)^(12n) − 1) ÷ i</code>", "<code>capital × withdrawal ÷ 12</code>",
            "<code>tax(state pension + other income + this pension) − tax(state pension + other income)</code>",
-           "<code>(withdrawal × gain share × 70% − €1,000) × 26.375%</code>", "<code>tax = pension × rate</code>"],
+           "<code>(withdrawal × gain share × 70% − €1,000) × 26.375%</code>", "<code>tax = pension × rate</code>",
+           "<code>price of a point = average pay × contribution rate</code>", "<code>contribution ÷ price of a point</code>",
+           "<code>points × value of a point</code>"],
     "de": ["X ÷ (1 − r) × (1 − f)", "<code>(1 + Inflation)^n</code>", "<code>(1 + Inflation)^(Jahre bis zur Auszahlung)</code>",
            "<code>(1 + Rendite) × (1 + Inflation) − 1</code>", "<code>g = Rendite − Kosten</code>",
            "<code>G = (1 + g) × (1 + Inflation) − 1</code>", "<code>i = (1 + Jahreswachstum)^(1/12) − 1</code>",
            "<code>V × ((1 + i)^(12n) − 1) ÷ i</code>", "<code>Kapital × Entnahme ÷ 12</code>",
            "<code>Steuer(gesetzliche Rente + weitere Einkünfte + diese Rente) − Steuer(gesetzliche Rente + weitere Einkünfte)</code>",
-           "<code>(Entnahme × Gewinnanteil × 70&nbsp;% − 1.000&nbsp;€) × 26,375&nbsp;%</code>", "<code>Steuer = Rente × Steuersatz</code>"],
+           "<code>(Entnahme × Gewinnanteil × 70&nbsp;% − 1.000&nbsp;€) × 26,375&nbsp;%</code>", "<code>Steuer = Rente × Steuersatz</code>",
+           "<code>Preis eines Entgeltpunkts = Durchschnittsentgelt × Beitragssatz</code>",
+           "<code>Beitrag ÷ Preis eines Entgeltpunkts</code>", "<code>Entgeltpunkte × Rentenwert</code>"],
 }
 DEFAULTS = {   # what the section on the defaults must name, each language's way
     "ru": ["В каждое вложение — 600&nbsp;€ своих денег в месяц, 27&nbsp;лет", "последние 10&nbsp;лет капитал только растёт",
@@ -1370,7 +1528,8 @@ DEFAULTS = {   # what the section on the defaults must name, each language's way
            "1,012 × 1,02 − 1 ≈ 3,2&nbsp;%", "3,224&nbsp;% × 70&nbsp;% × 70&nbsp;% × 26,375&nbsp;% ≈ 0,42&nbsp;% капитала в год",
            "дальше она растёт вместе с ценами", "Взносы ПКВ растут вместе с ценами.",
            "Пороги шкалы и все суммы в законе растут вместе с ценами", "Взносы растут вместе с ценами.",
-           "Страница берёт круглые 3&nbsp;%"],
+           "Страница берёт круглые 3&nbsp;%", "600 ÷ (1 − 47&nbsp;%) = 1&nbsp;132,08&nbsp;€ взноса в месяц",
+           "средняя зарплата 51&nbsp;944&nbsp;€", "Altersvorsorgeaufwendungen", "Erwerbsminderungsrente"],
     "en": ["€600 of your own money a month into each investment, for 27 years", "payouts start in 37 years",
            "30 years at 1.9 points each", "A point is taken at a cautious €20 a month instead of today’s €42.52", "€20,350", "26.375%", "30%", "€1,000", "€638", "€349", "€57",
            "15.7%", "638 × 84.3% ≈ €538", "349 ÷ 1.1 ≈ €317", "€695", "Pauschalerstattung", "Withdrawals of 3% a year", "65.80% with these numbers", "A payout of 3% of capital a year",
@@ -1378,7 +1537,8 @@ DEFAULTS = {   # what the section on the defaults must name, each language's way
            "1.012 × 1.02 − 1 ≈ 3.2%", "3.224% × 70% × 70% × 26.375% ≈ 0.42% of capital a year",
            "and rises with prices after that", "The PKV premiums rise with prices.",
            "The thresholds and every amount in the tax law rise with prices", "Contributions rise with prices.",
-           "The page uses a round 3%"],
+           "The page uses a round 3%", "600 ÷ (1 − 47%) = €1,132.08 of contributions a month", "average pay of €51,944",
+           "Altersvorsorgeaufwendungen", "Erwerbsminderungsrente"],
     "de": ["In jede Anlage fließen 600&nbsp;€ eigenes Geld im Monat, 27 Jahre lang", "die Auszahlung beginnt in 37 Jahren",
            "30 Jahre mit je 1,9 Entgeltpunkten", "Der Rentenwert ist vorsichtig angesetzt: 20&nbsp;€ im Monat je Entgeltpunkt statt der aktuellen 42,52&nbsp;€", "20.350&nbsp;€", "26,375&nbsp;%", "30&nbsp;%",
            "1.000&nbsp;€", "638&nbsp;€", "349&nbsp;€", "57&nbsp;€", "15,7&nbsp;%", "638 × 84,3&nbsp;% ≈ 538&nbsp;€",
@@ -1389,7 +1549,8 @@ DEFAULTS = {   # what the section on the defaults must name, each language's way
            "3,224&nbsp;% × 70&nbsp;% × 70&nbsp;% × 26,375&nbsp;% ≈ 0,42&nbsp;% des Kapitals im Jahr",
            "danach steigt er mit den Preisen", "Die PKV-Beiträge steigen mit den Preisen.",
            "Die Tarifgrenzen und alle Beträge im Steuerrecht steigen mit den Preisen", "Die Beiträge steigen mit den Preisen.",
-           "Die Seite rechnet mit runden 3&nbsp;%"],
+           "Die Seite rechnet mit runden 3&nbsp;%", "600 ÷ (1 − 47&nbsp;%) = 1.132,08&nbsp;€ Beitrag im Monat",
+           "Durchschnittsentgelt 51.944&nbsp;€", "Altersvorsorgeaufwendungen", "Erwerbsminderung"],
 }
 BAD = re.compile(r"undefined|NaN|\[object|\bnull\b|Infinity|\$\{|=>")
 
@@ -1410,7 +1571,7 @@ class TestTheText:
                          pct(code, round(SUBSIDY * 100, 2))]:
                 assert want in text, (code, want)
             for p in DEFAULT_PRESETS:
-                for k in ["refund", "fee", "earlyFee", "yearlyFee", "withdrawal"]:
+                for k in ["refund", "fee", "earlyFee", "yearlyFee", "withdrawal", "contribRate"]:
                     if p[k]:
                         assert pct(code, p[k]) in text, (code, p["key"], k)
 
@@ -1428,6 +1589,8 @@ class TestTheText:
         assert round(100 * compute(DEFAULT_SHARED, DEFAULT_REGULAR)["rate"]) == DEFAULT_REGULAR["tax"]
         # The plan: payouts 10 years after the last contribution; the state pension 1,140 € a month in today's money.
         assert DEFAULT_SHARED["start"] - DEFAULT_SHARED["years"] == 10 and round(30 * 1.9 * 20, 2) == 1_140
+        # The state pension card: 600 € and the refund make 1,132.08 € of contributions; a point costs 9,661.58 €.
+        assert round(600 / (1 - 0.47), 2) == 1_132.08 and round(PAY * RATE / 100, 2) == 9_661.58
 
     def test_the_gain_share_is_worked_out_in_five_parts(self, page):
         # Pavel, 07.12.2026: «Вообще не понятно откуда это берется … Либо надо разжевать сильнее, либо дать ссылку на
@@ -1614,7 +1777,7 @@ class TestTheText:
 
     def test_the_page_stands_alone(self):
         assert "<script src" not in HTML and "<link" not in HTML and "http" not in HTML
-        for version in ["Версия 4.3 от 10.12.2026", "Version 4.3, 10 December 2026", "Version 4.3 vom 10.12.2026"]:
+        for version in ["Версия 4.4 от 14.12.2026", "Version 4.4, 14 December 2026", "Version 4.4 vom 14.12.2026"]:
             assert version in HTML, version
         assert "Налог в год" not in HTML                        # one yearly field since version 1.1
 
@@ -1813,13 +1976,13 @@ class TestTheLanguages:
     def test_the_presets_are_named_in_every_language(self, page):
         # The Russian names are those saved before 3.0, so an old list switches language with the rest.
         assert page["ru"]["strings"]["presets"] == {"etf": "ETF", "regular": "Нюрнбергер, регулярный",
-                                                    "zuzahlung": "Нюрнбергер, Zuzahlung"}
+                                                    "zuzahlung": "Нюрнбергер, Zuzahlung", "state": "Гос.\u00a0пенсия"}
         # The two cards 3.4 had keep their names, for a save that still holds them.
         assert page["ru"]["strings"]["was"] == {"regularNow": "Нюрнбергер, регулярный сейчас",
                                                 "regular2031": "Нюрнбергер, регулярный с 2031"}
         for code in LANGS:
             names = page[code]["strings"]["presets"]
-            assert list(names) == [p["key"] for p in PRESETS] and len(set(names.values())) == len(PRESETS), code
+            assert list(names) == [p["key"] for p in DEFAULT_PRESETS] and len(set(names.values())) == len(DEFAULT_PRESETS), code
             was = page[code]["strings"]["was"]
             assert list(was) == ["regularNow", "regular2031"] and not set(was.values()) & set(names.values()), code
         assert [page[c]["words"]["newName"] for c in LANGS] == ["Инструмент 3", "Investment 3", "Produkt 3"]
@@ -1855,13 +2018,13 @@ class TestTheLanguages:
         zones = {b["alone"]["zone"] for _, b, _ in results} | {r["both"]["zone"] for *_, rs in results for r in rs if "both" in r}
         assert zones == {0, 1, 2, 3, 4}
         assert any(r.get("both", {}).get("soli", 0) > 0 for *_, rs in results for r in rs)
-        rs = [r for *_, x in results for r in x]
+        rs = [r for sc, _, x in results for i, r in zip(sc["insts"], x) if i["taxMode"] != "state"]   # the cards with a capital
         assert {r["growth"] > 0 for r in rs} == {True, False} and any(r["growth"] == 0 for r in rs)
         assert any(r["payYears"] == 0 for r in rs) and any(r["wait"] > 0 for r in rs)
         # The fee on contributions: one, two in a row (with growth, without, at a loss, with years of waiting), early
         # years that cover every contribution, the same fee twice, nothing taken at first or after.
         fees = [(i, r, 0 < r["earlyYears"] < r["payYears"] and i["earlyFee"] != i["fee"])
-                for sc, _, x in results for i, r in zip(sc["insts"], x)]
+                for sc, _, x in results for i, r in zip(sc["insts"], x) if i["taxMode"] != "state"]
         two = [(i, r) for i, r, both in fees if both]
         assert {(r["monthly"] > 0) - (r["monthly"] < 0) for _, r in two} == {1, 0, -1} and any(r["wait"] > 0 for _, r in two)
         assert any(i["earlyFee"] == 0 for i, _ in two) and any(i["fee"] == 0 for i, _ in two)
@@ -1897,6 +2060,21 @@ class TestTheLanguages:
         assert any(b["stateYear"] == 0 for _, b, _ in rent) and any(b["aloneIncome"] < 0 for _, b, _ in rent)
         assert {sc["s"]["mode"] for sc, *_ in rent} == set(SHARED_USES)
         assert any(r.get("byTariff") for *_, x in rent for r in x) and any(r.get("byTariff") is False for *_, x in rent for r in x)
+        # A state pension card (4.4): every branch of its points, its health insurance and its tax.
+        cards = [(sc["s"], i, b, r) for sc, b, x in results for i, r in zip(sc["insts"], x) if i["taxMode"] == "state"]
+        pkv = [(b, r) for s, _, b, r in cards if s["mode"] == "pkv" and r["yearly"] > 0]
+        assert {"there" if r["health"] == 0 else "grows" if r["all"]["subsidy"] < r["all"]["premium"] / 2 else "reaches"
+                for b, r in pkv} == {"there", "grows", "reaches"}
+        assert {r["all"]["healthYear"] == b["healthYear"] for b, r in pkv if r["health"] < 0} == {True, False}
+        assert {"none" if s["health"] == 0 else "below" if r["all"]["healthBase"] == r["all"]["state"]
+                else "over" if r["health"] == 0 else "reaches" for s, _, b, r in cards if s["mode"] == "gkv" and r["yearly"] > 0} == \
+               {"none", "below", "reaches", "over"}
+        assert {(s["contrib"], (s["inflation"] > 0) - (s["inflation"] < 0)) for s, _, _, r in cards if r["payYears"]} >= \
+               {("rise", 1), ("fixed", 1), ("fixed", 0), ("fixed", -1)}
+        assert any(r["payYears"] == 0 for *_, r in cards) and any(r["wait"] > 0 for *_, r in cards)
+        assert {i["refund"] > 0 for _, i, _, _ in cards} == {True, False} and any(i["own"] == 0 for _, i, _, _ in cards)
+        assert any(b["stateYear"] == 0 for _, _, b, _ in cards) and any(b["extraYear"] > 0 for _, _, b, _ in cards)
+        assert any(r["all"]["aloneIncome"] < 0 for *_, r in cards) and any(r["both"]["soli"] > 0 for *_, r in cards)
 
     def test_every_branch_reads_in_every_language(self, page):
         for code in LANGS:
@@ -1950,12 +2128,29 @@ class TestTheLayout:
     def test_each_instrument_has_its_tax_and_its_explanation(self):
         code = script("explain")
         assert "<details class=\"calc\"${open ? ' open' : ''}><summary>${t.howCalc}</summary>" in code
-        assert "MODE_FIELDS = [['manual', 'tax']];" in code     # a fund's gain share is worked out, not typed (3.3)
+        # A fund's gain share is worked out, not typed (3.3); a state pension card asks for its contribution rate (4.4).
+        assert "const MODE_FIELDS = [['manual', 'tax'], ['state', 'contribRate']], PICKED = M.TAX_MODES.filter(m => m !== 'state');" in code
         for heading in ["hGain", "hManual", "hCapital", "hGross", "hNet"]:
             assert f"<h3>${{t.{heading}}}</h3>" in code, heading
         assert "title = `<h3>${extra ? t.hIncomeExtra : t.hIncome}</h3>`" in code   # with other income it names it (3.6)
         assert 'head = `<h3 class="sh">${t.hShare}</h3>`' in code     # the method's link scrolls to it (3.4)
         assert "${INCOME_FIG(extra)}" in code and "GAIN_FIG" in code.split("const gainHow")[1].split("const manualHow")[0]
+
+    @needs_node
+    def test_a_state_pension_card_asks_only_for_its_own_numbers(self, page):
+        # 4.4: no choice of tax on it, its contribution rate after the refund, and no other card turns into one.
+        assert ": !M.USES[it.v.taxMode].includes(k) ? ' hidden'" in script("explain")
+        one = page["ru"]["rendered"][1]                     # the defaults
+        etf, card = one["insts"][0]["card"], one["insts"][3]["card"]
+        assert "<select" in etf and '<option value="state"' not in etf and "<select" not in card
+        for k in ("own", "refund", "contribRate"):
+            assert re.search(rf'<div class="fl"( data-mode="state")?><label for="f4-{k}">', card), k
+        for k in ("fee", "earlyYears", "earlyFee", "yearlyFee", "withdrawal", "tax"):
+            assert re.search(rf'<div class="fl"[^>]* hidden><label for="f4-{k}">', card), k
+        assert '<div class="fl" data-mode="state" hidden><label for="f1-contribRate">' in etf
+        # Its chart is a pension's on top of the state pension, and it has a say in the common scale.
+        assert "inst.taxMode === 'income' || inst.taxMode === 'state' ? r.yearly > 0 : inst.taxMode === 'gain' && r.byTariff));" in script("ui")
+        assert "chartData.set(it.id, inst.taxMode !== 'gain'" in script("ui")
 
     def test_a_fund_shows_the_tariff_only_where_it_applies(self, page=None):
         # Pavel, 07.12.2026: where the tariff does not apply (the ETF), no chart, only the arithmetic of the flat rate.
@@ -2066,7 +2261,7 @@ class TestTheLayout:
                 in code)
         # Saved before 3.3: a card still at the old defaults (a payout of 2.94 %, the ETF's unused own rate 9.1 %) takes
         # the new ones; a save made since says so and keeps what it holds.
-        assert "const DEFAULTS_REV = 7;" in code
+        assert "const DEFAULTS_REV = 8;" in code
         assert f"if (v.withdrawal === K.inStr(2.94)) v.withdrawal = K.inStr({NUERNBERGER['withdrawal']:g});" in code
         assert f"if (v.taxMode === 'gain' && v.tax === K.inStr(9.1)) v.tax = K.inStr({ETF['tax']:g});" in code
         # Saved before 3.5 (no revision, or 2): no card has an early fee, and the regular Nürnberger was two cards. The
@@ -2074,12 +2269,14 @@ class TestTheLayout:
         assert "if (saved.rev === DEFAULTS_REV) return {shared, list};" in code
         assert ("const kept = saved.rev === 4 ? list : saved.rev === 3 ? list.map(fundFee) : "
                 "twoFees(saved.rev === 2 ? list : list.map(renew)).map(fundFee);") in code
-        assert "return {shared: newShared(shared), list: kept.map(newCard)};" in code
-        assert "return old && {shared: newShared(old.shared), list: twoFees(old.list.map(renew)).map(fundFee).map(newCard)};" in code
+        assert "return {shared: newShared(shared), list: withState(kept.map(newCard))};" in code
+        assert ("return old && {shared: newShared(old.shared), list: withState(twoFees(old.list.map(renew)).map(fundFee).map(newCard))};"
+                in code)
         # Saved before 4.0: a fund's yearly fee of 0.48 % held the tax on its advance sums, worked out by the page since.
         assert ("const fundFee = it => (it.v.taxMode === 'gain' && it.v.yearlyFee === K.inStr(0.48) "
                 "? {...it, v: {...it.v, yearlyFee: K.inStr(0.07)}} : it);") in code
-        assert "const kept = k => (typeof v[k] === 'string' ? v[k] : k === 'earlyYears' || k === 'earlyFee' ? K.inStr(0) : '');" in code
+        assert ("const kept = k => (typeof v[k] === 'string' ? v[k] : k === 'earlyYears' || k === 'earlyFee' ? K.inStr(0)\n"
+                "    : k === 'contribRate' ? K.inStr(M.BLANK.contribRate) : '');") in code   # and no contribution rate before 4.4
         migrate = code.split("const twoFees = list => {")[1].split("\n};")[0]
         for line in ["it.name === t.was.regularNow && is(it, 'fee', p.earlyFee) && is(it, 'earlyYears', 0)",
                      "name: t.presets.regular, v: {...it.v, fee: K.inStr(p.fee), earlyYears: K.inStr(p.earlyYears), earlyFee: K.inStr(p.earlyFee)}",
@@ -2100,10 +2297,12 @@ class TestTheLayout:
         assert "const RATES_41 = {gain: {withdrawal: 4}, income: {withdrawal: 4.8, tax: 28}, manual: {withdrawal: 4}};" in code
         assert "const RATES_42 = {gain: {withdrawal: 3.2}, income: {withdrawal: 3.2}, manual: {withdrawal: 3.2}};" in code
         assert "const newCard = fromDefaults(OLD_CARD), newRates = fromDefaults(RATES_41), newRates42 = fromDefaults(RATES_42);" in code
-        assert "if (saved.rev === 6) return {shared, list: list.map(newRates42)};" in code
-        assert "if (saved.rev === 5) return {shared, list: list.map(newRates)};" in code
-        assert (code.index("if (saved.rev === DEFAULTS_REV)") < code.index("if (saved.rev === 6)") < code.index("if (saved.rev === 5)")
-                < code.index("const kept = saved.rev === 4"))
+        assert "if (saved.rev === 6) return {shared, list: withState(list.map(newRates42))};" in code
+        assert "if (saved.rev === 5) return {shared, list: withState(list.map(newRates))};" in code
+        # Saved before 4.4 (revision 7 and every one before): the state pension card is added at the end.
+        assert "if (saved.rev === 7) return {shared, list: withState(list)};" in code
+        assert (code.index("if (saved.rev === DEFAULTS_REV)") < code.index("if (saved.rev === 7)") < code.index("if (saved.rev === 6)")
+                < code.index("if (saved.rev === 5)") < code.index("const kept = saved.rev === 4"))
 
     @needs_node
     def test_saves_at_the_old_defaults_take_the_new_ones(self):
@@ -2137,6 +2336,22 @@ process.stdout.write(JSON.stringify({shared: newShared(old), typed: newShared(ty
         # A save of 4.2: 3.2 % takes 3 %, the rest stays; so does anything typed.
         assert [(v["withdrawal"], v["tax"]) for v in out["rates42"]] == [("3", "12"), ("3", "24"), ("3", "12")]
         assert (out["rates42Typed"]["withdrawal"], out["rates42Typed"]["tax"]) == ("3.5", "30")
+
+    @needs_node
+    def test_saves_made_before_get_the_state_pension_card(self):
+        code = script("ui")
+        js = (script("model") + "const M = MODEL, K = {inStr: x => String(x)}, t = {presets: {state: 'Гос. пенсия'}};\nlet seq = 0;\n"
+              + code[code.index("const fresh = "):code.index("const presets = ")]
+              + code[code.index("const withState = "):code.index("const load = () =>")] + """
+const card = taxMode => ({id: ++seq, name: '', v: {taxMode}});
+process.stdout.write(JSON.stringify({added: withState([card('gain'), card('income'), card('income')]),
+                                     kept: withState([card('state'), card('gain')])}));
+""")
+        out = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True, timeout=60).stdout)
+        assert [c["v"]["taxMode"] for c in out["added"]] == ["gain", "income", "income", "state"]
+        assert out["added"][3]["name"] == "Гос. пенсия" and out["added"][3]["v"] == {**{k: str(DEFAULT_STATE[k]) for k in KEYS},
+                                                                                     "taxMode": "state"}
+        assert [c["v"]["taxMode"] for c in out["kept"]] == ["state", "gain"]     # one there already: nothing added
 
     def test_one_button_resets_everything(self):
         # Since 3.2 one button brings back every default: the shared numbers and the investments. Before, two

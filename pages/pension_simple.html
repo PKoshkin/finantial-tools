@@ -259,9 +259,11 @@ const MODEL = (() => {
   // and its gain share is worked out too, not typed.
   // The fee on contributions may be another one at first: the contributions of the first `earlyYears` years pay
   // `earlyFee`, the later ones `fee`. With no such years `earlyFee` is not read.
-  const KEYS = ['own', 'refund', 'fee', 'earlyYears', 'earlyFee', 'yearlyFee', 'withdrawal', 'tax'];
+  // Since 4.4 (14.12.2026) the state pension is an instrument too (`state`): its contributions buy points rather than
+  // capital, so it reads only its money, the refund and the contribution rate, and has no other way to be taxed.
+  const KEYS = ['own', 'refund', 'fee', 'earlyYears', 'earlyFee', 'yearlyFee', 'withdrawal', 'tax', 'contribRate'];
   const GROWTH = ['own', 'refund', 'fee', 'earlyYears', 'earlyFee', 'yearlyFee', 'withdrawal'];
-  const USES = {income: GROWTH, gain: GROWTH, manual: [...GROWTH, 'tax']};   // by how the payout is taxed
+  const USES = {income: GROWTH, gain: GROWTH, manual: [...GROWTH, 'tax'], state: ['own', 'refund', 'contribRate']};
   const TAX_MODES = Object.keys(USES);
   // Since 4.3 (10.12.2026) both pay 3 % of their capital a year (3.2 % in 4.2). The Nürnberger is taken in its dynamic
   // form, which never falls: it starts from the base, 4.78 % (39.84 € a month per 10,000 €, the insurer's documents of
@@ -275,18 +277,26 @@ const MODEL = (() => {
   // 10.2029 and 48.23 € more to 03.2030, 19.4 % of the 750 € contribution. From 01.2027 that leaves 5,196 €, about what
   // 19.4 % of 36 contributions come to (5,246 €): the first 3 years pay 23.9 %, the later ones 4.5 %.
   const NUERNBERGER = {own: 600, refund: 47, earlyYears: 0, earlyFee: 0, yearlyFee: 0.77, withdrawal: 3, taxMode: 'income', tax: 24};
+  // The state pension (4.4): what contributions to the Deutsche Rentenversicherung buy, for the same 600 € of one's own
+  // money. Both halves of a contribution are money before tax, the employer's untaxed (§3 Nr. 62 EStG) and the
+  // employee's deducted with Rürup contributions, under one cap (§10 Abs. 1 Nr. 2, Abs. 3 EStG): the same 47 % refund as
+  // the Nürnberger's. The contribution rate is 2026's, 18.6 %, which the government keeps for 2027 (Rentenversicherungs-
+  // bericht 2026). A point is a year of average pay, the vorläufiges Durchschnittsentgelt of 2026, and costs that pay
+  // times the rate. Every card holds every number; what a card does not read is never asked for.
+  const PAY = 51944, RATE = 18.6;
   const PRESETS = [                // the names are words, in each language's TEXT under these keys
-    {key: 'etf', own: 600, refund: 0, fee: 0, earlyYears: 0, earlyFee: 0, yearlyFee: 0.07, withdrawal: 3, taxMode: 'gain', tax: 12},
-    {key: 'regular', ...NUERNBERGER, fee: 4.5, earlyYears: 3, earlyFee: 23.9},
-    {key: 'zuzahlung', ...NUERNBERGER, fee: 7},
+    {key: 'etf', own: 600, refund: 0, fee: 0, earlyYears: 0, earlyFee: 0, yearlyFee: 0.07, withdrawal: 3, taxMode: 'gain', tax: 12, contribRate: RATE},
+    {key: 'regular', ...NUERNBERGER, fee: 4.5, earlyYears: 3, earlyFee: 23.9, contribRate: RATE},
+    {key: 'zuzahlung', ...NUERNBERGER, fee: 7, contribRate: RATE},
+    {key: 'state', own: 600, refund: 47, fee: 0, earlyYears: 0, earlyFee: 0, yearlyFee: 0, withdrawal: 0, taxMode: 'state', tax: 0, contribRate: RATE},
   ];
-  const BLANK = {own: 600, refund: 0, fee: 0, earlyYears: 0, earlyFee: 0, yearlyFee: 0, withdrawal: 3, taxMode: 'manual', tax: 0};
+  const BLANK = {own: 600, refund: 0, fee: 0, earlyYears: 0, earlyFee: 0, yearlyFee: 0, withdrawal: 3, taxMode: 'manual', tax: 0, contribRate: RATE};
   // [lowest, highest, whole numbers only]. The refund stays below 100 % (X ÷ (1 − r)); the yearly growth and the prices
-  // stay above −100 %.
+  // stay above −100 %; a point costs something.
   const LIMITS = {years: [0, 80, true], start: [0, 80, true], market: [-50, 50], inflation: [-20, 50], work: [0, 70, true],
     points: [0, 3], rentenwert: [0, 200], health: [0, 30], premium: [0, 5000], basis: [0, 5000], care: [0, 1000], extra: [0, 1e5],
     own: [0, 1e7], refund: [0, 99], fee: [0, 100], earlyYears: [0, 80, true], earlyFee: [0, 100], yearlyFee: [0, 20],
-    withdrawal: [0, 100], tax: [0, 100]};
+    withdrawal: [0, 100], tax: [0, 100], contribRate: [1, 100]};
   // A fund's Basiszins is taken at 1.2 % above inflation (3.2 % in 2026, at 2 %); its advance sum is 70 % of it. Its
   // gain share is the average over 30 years of withdrawals.
   const FUND = {basiszins: 1.2, deemed: 70, years: 30};
@@ -364,9 +374,10 @@ const MODEL = (() => {
         return pts;
       };
       // The state pension and the other income, and what is deducted from them: the same for every instrument. What is
-      // typed in today's euros grows with prices: the value of a point, the other income, the premiums.
-      const base = s => {
-        const value = s.rentenwert * k, state = s.work * s.points * value, stateYear = 12 * state;   // a month, a year
+      // typed in today's euros grows with prices: the value of a point, the other income, the premiums. `more` points
+      // on top of the state pension's own are those a state pension card buys (4.4).
+      const base = (s, more = 0) => {
+        const value = s.rentenwert * k, state = (s.work * s.points + more) * value, stateYear = 12 * state;   // a month, a year
         const extra = s.extra * k, extraYear = 12 * extra;                                         // the other income
         const premium = s.premium * k, basis = s.basis * k, care = s.care * k;
         let healthBase = NaN, subsidy = NaN, basicYear = NaN, leftover = NaN, restYear = NaN, top = NaN, healthYear;
@@ -412,9 +423,20 @@ const MODEL = (() => {
         const yearly = 12 * gross;
         return {yearly, taxYear: yearly * tax / 100, rate: tax / 100};
       };
+      // More points of the state pension, `gross` a month: they join its points, so their pension is taxed with it, and
+      // they change health insurance as it does. The KVdR takes its contributions on them too, up to its ceiling; a
+      // private insurer's premium gets 8.75 % of them more in subsidy, up to half of it. The tax is that on everything
+      // with them less that without them, the deduction for health insurance redone; `healthChange` is what they add to
+      // a year's health costs, less than nothing where the subsidy grows.
+      const onState = (s, b, gross, more) => {
+        const all = base(s, more), yearly = 12 * gross, taxYear = all.alone.total - b.alone.total;
+        const healthChange = s.mode === 'pkv' ? 12 * (b.subsidy - all.subsidy) : all.healthYear - b.healthYear;
+        return {all, yearly, bothIncome: all.aloneIncome, both: all.alone, taxYear, healthChange,
+                rate: yearly > 0 ? taxYear / yearly : NaN};
+      };
       return {k, TARIFF: R, SOLI: S, ALLOWANCE: allowance, SPECIAL: special, HEALTH_CAP: healthCap, SUBSIDY, CAP: cap,
               CAP_ALONE: capAlone, GAIN: G, SOLI_START, SOLI_FULL, BREAKS, tariff, zone, soli, year, marginal, curve, base,
-              onTop, onGain, manual};
+              onTop, onGain, manual, onState};
     };
     const now = make(1);
     let last = now;                            // the law asked for last, kept: the page asks for the same one many times
@@ -553,17 +575,41 @@ const MODEL = (() => {
             perEuro, lateGrown, latePerEuro, earlyPerEuro, earlyShare, feeAll, atStop, later, prices: k, capital, today, gross,
             ownTotal: inst.own * 12 * payYears};
   }
+  // The state pension bought with contributions (4.4). A point costs a year of average pay times the contribution
+  // rate, both halves of it. Average pay is taken to grow with prices, like everything typed in euros, so a point costs
+  // the same in today's money every year. A contribution that rises with prices is the same in today's money too and
+  // buys the same part of a point every month; one fixed in euros is worth less every month, the month m one paid ÷
+  // (1 + j)^m in today's money at j a month of inflation, and buys that much less. Points earn no interest, but keep
+  // their worth: a point's value, the shared one, rises with prices. The pension is the points times that value.
+  function buy(s, inst) {
+    const payYears = Math.min(s.years, s.start), wait = s.start - payYears, months = 12 * payYears;   // as `grow`
+    const paid = inst.own / (1 - inst.refund / 100);               // into the pension fund a month: the refund pays the rest
+    const price = PAY * inst.contribRate / 100;                    // a point, in today's money
+    const fixed = s.contrib === 'fixed', infl = s.inflation / 100;
+    const inflMonth = Math.pow(1 + infl, 1 / 12) - 1;              // a month of prices
+    const perEuro = !fixed || inflMonth === 0 ? months : (1 - Math.pow(1 + infl, -payYears)) / inflMonth;   // Σ (1 + j)^−m, m = 1…N
+    const points = paid * perEuro / price;
+    const k = prices(s), value = s.rentenwert * k, gross = points * value;   // a month, in the euros of that year
+    return {payYears, wait, paid, price, inflMonth, perEuro, points, prices: k, value, gross, ownTotal: inst.own * 12 * payYears};
+  }
   // One instrument: its capital and pension, and the tax on the pension as if it were the only one on top of the
-  // state pension and the other income; the pension after tax also in today's money.
+  // state pension and the other income; the pension after tax also in today's money. The state pension's points come
+  // on top of its own, and what they change in health insurance comes off too.
   function compute(s, inst) {
-    const g = grow(s, inst), law = taxFor(s), b = law.base(s);
+    const law = taxFor(s), b = law.base(s);
+    if (inst.taxMode === 'state') {
+      const g = buy(s, inst), t = law.onState(s, b, g.gross, g.points);
+      const tax = t.taxYear / 12, health = t.healthChange / 12, net = g.gross - tax - health;
+      return {...g, ...t, tax, health, net, netToday: net / g.prices};
+    }
+    const g = grow(s, inst);
     const t = inst.taxMode === 'income' ? law.onTop(b, g.gross)
       : inst.taxMode === 'gain' ? law.onGain(b, g.gross, 100 * gainShare(s, inst).share) : law.manual(g.gross, inst.tax);
     const tax = t.taxYear / 12, net = g.gross - tax;
     return {...g, ...t, tax, net, netToday: net / g.prices};
   }
   return {NOW, SHARED, PLAN_KEYS, CONTRIBS, SHARED_KEYS, SHARED_USES, KEYS, USES, TAX_MODES, PRESETS, BLANK, LIMITS, FUND,
-          prices, taxFor, base, fund, gainShare, grow, compute, TAX};
+          PAY, prices, taxFor, base, fund, gainShare, grow, buy, compute, TAX};
 })();
 </script>
 <script id="text">
@@ -658,6 +704,7 @@ const TEXT = (() => {
       '<b>Налог как с пенсии</b> — Rürup (Basisrente). Пенсия облагается по шкале вместе с гос. пенсией и другим доходом, например от сдачи квартиры, налог на неё — разница: <code>налог(гос. пенсия + другой доход + эта пенсия) − налог(гос. пенсия + другой доход)</code>. Из дохода вычитаются медстраховка и уход, расходы на получение пенсии и особые расходы — 102&nbsp;€ и 36&nbsp;€ в сегодняшних деньгах. Обе пенсии облагаются целиком — так будет с пенсиями, которые начнутся с 2058 года.',
       '<b>Налог с прибыли</b> — ETF. С изъятия облагается только прибыль, у фонда акций — 70&nbsp;% её, и первые 1&nbsp;000&nbsp;€ прибыли в год (в сегодняшних деньгах) без налога: <code>(изъятие × доля прибыли × 70&nbsp;% − 1&nbsp;000&nbsp;€) × 26,375&nbsp;%</code>. Доля прибыли одна на все годы — средняя за 30&nbsp;лет выплат. Страница считает её по каждой покупке паёв: каждый месячный взнос покупает паи по цене того месяца, каждый год с паёв берут налог на авансовую сумму, изъятия продают самые старые паи (§&nbsp;20 Abs.&nbsp;4 Satz&nbsp;7 EStG). Прибыль в проданном — цена продажи минус цена покупки и уже обложенные авансовые суммы.<span data-share-ref> <button type="button" class="lnk" data-share>Как это считается — по шагам</button>.</span> Если по шкале вместе с гос. пенсией и другим доходом выходит меньше, налоговая по заявлению в декларации берёт по шкале (Günstigerprüfung).',
       '<b>Своя ставка.</b> Налог — заданная доля пенсии: <code>налог = пенсия × ставка</code>.',
+      '<b>Гос. пенсия как вложение.</b> Взнос в пенсионную кассу покупает баллы. Балл — год со средней зарплатой, и стоит он взносов с неё: <code>цена балла = средняя зарплата × ставка взноса</code>, в 2026 году 51&nbsp;944&nbsp;€ × 18,6&nbsp;% = 9&nbsp;661,58&nbsp;€. Средняя зарплата на странице растёт вместе с ценами: тогда в сегодняшних деньгах балл стоит одинаково каждый год, а взнос, растущий с ценами, каждый месяц покупает <code>взнос ÷ цена балла</code> балла. Пенсия в месяц — <code>баллы × стоимость балла</code>, стоимость балла — из общих чисел. Баллы не растут, как капитал, но и не дешевеют: стоимость балла растёт вместе с ценами. Пенсия с них прибавляется к общей гос. пенсии, и налог на неё — разница, как у Rürup. Меняется и медстраховка: в больничной кассе пенсионеров с этой пенсии платят взносы, а к взносу ПКВ пенсионная касса доплачивает 8,75&nbsp;% и с неё, пока доплата не больше половины взноса.',
     ]),
     hDefaults: 'Откуда числа по умолчанию',
     defaults: li([
@@ -669,15 +716,17 @@ const TEXT = (() => {
       '<b>Нюрнбергер, оба.</b> Возврат налога 47&nbsp;% со взноса. Комиссия в год 0,77&nbsp;% капитала: 0,40&nbsp;% берёт сам договор и 0,37&nbsp;% — фонды. Выплата 3&nbsp;% капитала в год — откуда это число, в следующем пункте. Налог — как с пенсии, по шкале вместе с гос. пенсией.',
       '<b>Выплата — 3&nbsp;% и у ETF, и у Нюрнбергера.</b> Нюрнбергер взят в динамической форме: в ней пенсия не снижается никогда. Она начинается с базы. По нынешним документам страховщика на каждые 10&nbsp;000&nbsp;€ капитала приходится 39,84&nbsp;€ пенсии в месяц, 39,84 × 12 ÷ 10&nbsp;000 = 4,78&nbsp;% в год; из них 1,87&nbsp;% — надбавка из избыточной доходности (Zusatzrente), без неё остаётся 4,78 − 1,87 = 2,91&nbsp;%. Каждый год пенсия растёт на объявленную страховщиком доходность минус 0,25&nbsp;%, и каждая прибавка гарантирована пожизненно: при 3,2&nbsp;%, объявленных на 2025–2026 годы, это 2,95&nbsp;% в год, примерно на 0,9&nbsp;% быстрее цен. Страница держит каждую выплату постоянной в сегодняшних деньгах, поэтому растущая пенсия заменена постоянной той же стоимости за среднюю жизнь на пенсии, около 21&nbsp;года. Эта стоимость зависит от объявленной доходности: при нынешних 3,2&nbsp;% — 3,24&nbsp;%, при средних за 2015–2026 годы 2,8&nbsp;% — 3,09&nbsp;%, при самых низких за эти годы 2,35&nbsp;% (2020–2023) — 2,94&nbsp;%. Страница берёт круглые 3&nbsp;%. ETF изымает те же 3&nbsp;%, чтобы обе выплаты стоили одинаково. Риски у них разные: деньги ETF могут кончиться ещё при жизни — при колебаниях рынка 17&nbsp;% в год примерно в 4 случаях из 100, — зато остаток достаётся наследникам; пенсия Нюрнбергера в евро не падает, но и за ценами не гонится и дешевеет, если они растут быстрее прибавок. Форма с надбавкой начинает выше, с 4,78&nbsp;%, но надбавку могут снизить, вплоть до нуля, и после начала выплат: у пенсий прежнего поколения она падала с 1,70 до 0,41&nbsp;% капитала в год.',
       '<b>Комиссия со взноса у Нюрнбергера.</b> Регулярный взнос — 4,5&nbsp;%, а пока по договору списываются расходы на заключение и сбыт (A+V) — ещё 19,4&nbsp;%, итого 23,9&nbsp;%. A+V списывают равными суммами: 97,50&nbsp;€ в месяц до 10.2029 и ещё 48,23&nbsp;€ до 03.2030, при взносе 750&nbsp;€ это 19,4&nbsp;%. С января 2027 года их осталось 5&nbsp;196&nbsp;€ — почти столько же, сколько 19,4&nbsp;% с 36 взносов по 750&nbsp;€ (5&nbsp;246&nbsp;€). Поэтому первые 3&nbsp;года комиссия 23,9&nbsp;%, потом 4,5&nbsp;%. Дополнительный взнос (Zuzahlung) — 7&nbsp;%.',
+      '<b>Гос. пенсия.</b> Те же 600&nbsp;€ своих денег в месяц и тот же возврат налога 47&nbsp;%, что у Нюрнбергера: взносы в пенсионную кассу — тоже деньги до налога. Половину взноса платит работодатель, и налогом она не облагается; свою половину работник вычитает из дохода как расходы на старость (Altersvorsorgeaufwendungen), в одном лимите со взносами в Rürup. Поэтому 600&nbsp;€ своих денег — это 600 ÷ (1 − 47&nbsp;%) = 1&nbsp;132,08&nbsp;€ взноса в месяц. Ставка взноса 18,6&nbsp;% и средняя зарплата 51&nbsp;944&nbsp;€ — числа 2026 года. На 2027 год правительство оставляет ставку той же, а дальше, по его расчётам, она растёт, и балл дорожает. Зарплаты обычно растут быстрее цен: от этого балл в сегодняшних деньгах тоже дороже, но и стоимость балла идёт за зарплатами — в общих числах она задана такой, какой будет к началу выплат. Сверх обязательных взносов работающий по найму платить в кассу не может (кроме выкупа скидки за досрочную пенсию, с 50&nbsp;лет): карточка показывает, сколько пенсии дают взносы, которые и так идут с зарплаты, на 600&nbsp;€ своих денег. Эти же взносы дают пенсию при потере трудоспособности (Erwerbsminderungsrente) и пенсию вдове и детям; их страница не оценивает.',
     ]),
-    foot: 'Версия 4.3 от 10.12.2026. Всё считается в браузере, числа запоминаются в этом браузере. Это арифметика по заданным числам, а не инвестиционный совет.',
+    foot: 'Версия 4.4 от 14.12.2026. Всё считается в браузере, числа запоминаются в этом браузере. Это арифметика по заданным числам, а не инвестиционный совет.',
     // An instrument's card, the status lines
     fields: {own: 'Свои деньги в месяц, €', refund: 'Возврат налога со взноса, %', fee: 'Комиссия со взноса, %',
              earlyYears: 'Первые годы с другой комиссией, лет', earlyFee: 'Комиссия со взноса в эти годы, %',
-             yearlyFee: 'Комиссия в год, % капитала', withdrawal: 'Изъятие в год, % капитала', tax: 'Ставка налога, %'},
+             yearlyFee: 'Комиссия в год, % капитала', withdrawal: 'Изъятие в год, % капитала', tax: 'Ставка налога, %',
+             contribRate: 'Ставка взноса, % зарплаты'},
     modes: {income: 'как с пенсии, по шкале', gain: 'с прибыли, как у ETF', manual: 'своя ставка'},
     taxSelect: 'Налог с выплаты',
-    presets: {etf: 'ETF', regular: 'Нюрнбергер, регулярный', zuzahlung: 'Нюрнбергер, Zuzahlung'},
+    presets: {etf: 'ETF', regular: 'Нюрнбергер, регулярный', zuzahlung: 'Нюрнбергер, Zuzahlung', state: 'Гос. пенсия'},
     was: {regularNow: 'Нюрнбергер, регулярный сейчас', regular2031: 'Нюрнбергер, регулярный с 2031'},   // the two cards before 3.5
     newName: n => `Инструмент ${n}`, copySuffix: ' (копия)', noName: 'Без названия', nameLabel: 'Название инструмента',
     namePh: 'Название', copy: 'Сделать копию', remove: 'Убрать', undo: 'Вернуть как было', removed: x => `Убрано: «${x}».`,
@@ -713,7 +762,14 @@ const TEXT = (() => {
       + `это как одна комиссия ${a.all} со всех взносов; к началу выплат накопится ${a.capital}${a.today ? ` (${a.today} в сегодняшних деньгах)` : ''}`,
     taxNote: {income: (r, _, extra) => `налог ${r} — по шкале вместе с гос. пенсией${extra ? ' и другим доходом' : ''}`,
               gain: (r, tariff) => `налог ${r} — облагается только прибыль` + (tariff ? ', по шкале: так меньше' : ''),
-              manual: r => `налог ${r} — своя ставка`},
+              manual: r => `налог ${r} — своя ставка`,
+              state: (r, _, extra) => `налог ${r} — по шкале вместе с гос. пенсией${extra ? ' и другим доходом' : ''}`},
+    // A state pension card (4.4): what its points change in health insurance, and its points instead of a capital
+    pointsBefore: a => `до налога ${a.gross} − налог ${a.tax}` + (a.health ? (a.gain ? ` + доплата к ПКВ ${a.health}` : ` − медстраховка ${a.health}`) : ''),
+    intoPoints: a => `в пенсионную кассу ${a.paid} в месяц${a.rise ? ' в сегодняшних деньгах' : a.fixed ? ' — одна и та же сумма в евро' : ''}, `
+      + `за ${ruYrs(a.years)} — ${a.points} ${ruPts(a.n)}`,
+    barPoints: a => (a.today ? `в сегодняшних деньгах ${a.today} · ` : '') + `до налога ${a.gross} − налог ${a.tax}${a.rate ? ` (${a.rate})` : ''}`
+      + (a.health ? (a.gain ? ` + доплата к ПКВ ${a.health}` : ` − медстраховка ${a.health}`) : '') + ` · ${a.points} ${ruPts(a.n)}`,
     // The state pension and its tax, written out
     item: 'Что считаем', taxOn: z => `Налог с ${z}`,
     zone0: (x, free) => `${x}: доход не больше ${free}, налога нет`,
@@ -820,7 +876,8 @@ const TEXT = (() => {
     rows: {state: 'Гос. пенсия', extra: 'Другой доход', pension: 'Эта пенсия', health: 'Мед&shy;страховка и уход',
            healthPkv: x => `ПКВ: вычитаемая часть после доплаты ${x} в месяц`, healthGkv: x => `${x} гос. пенсии`, allowances: 'Вычеты по закону',
            taxable: 'Облагаемый доход', est: 'Подоходный налог', estSub: y => `по шкале ${y} года`, soli: 'Солидарный сбор',
-           soliSub: x => `если налог больше ${x}`, total: 'Налог за год'},
+           soliSub: x => `если налог больше ${x}`, total: 'Налог за год',
+           points: 'Эти баллы', healthPkvBoth: 'ПКВ: вычитаемая часть после доплаты'},
     incomeIntro: (st, extra) => (extra
       ? `${st} Эта пенсия облагается по шкале вместе с гос. пенсией и другим доходом. Налог на неё — разница: налог со всего вместе минус налог без неё. `
         + 'Гос. пенсия, другой доход, медстраховка и вычеты у всех инструментов общие; как они посчитаны — в разделе «Общее для всех инструментов».'
@@ -872,6 +929,35 @@ const TEXT = (() => {
     hNet: 'На руки',
     netLine: a => `${a.calc} = <b>${a.net}</b> в месяц` + (a.today ? `; в сегодняшних деньгах ${a.todayCalc} = <b>${a.today}</b>` : '') + '.',
     rounded: 'Промежуточные числа показаны округлёнными; сам расчёт идёт без округлений, кроме тех, что требует закон: вниз до целого евро или цента.',
+    // A state pension card, written out (4.4)
+    hPoints: 'Баллы', hPointsHealth: 'Медстраховка',
+    paidFund: a => `${a.st} В пенсионную кассу идёт ${a.calc} = ${a.paid} в месяц: разницу покрывает возврат налога.`,
+    ownFund: a => `${a.st} В пенсионную кассу идут свои ${a.own} в месяц.`,
+    pointPrice: a => `${a.st} Балл — год со средней зарплатой, ${a.pay} в 2026 году, и стоит он взносов с неё: ${a.calc} = ${a.price}. `
+      + 'Средняя зарплата растёт вместе с ценами, поэтому в сегодняшних деньгах балл стоит столько же каждый год.',
+    noPoints: st => `${st} Взносов нет — нет и баллов.`,
+    pointsEach: a => `${a.st} ${a.rise ? 'Взнос растёт вместе с ценами, как и цена балла, поэтому каждый месяц покупает одно и то же: ' : 'Каждый месяц взнос покупает '}`
+      + `${a.calc} = ${a.month} балла, за год — ${a.year}. За ${ruYrs(a.years)} — <b>${a.points}</b> ${ruPts(a.n)}.`,
+    pointsFixed: a => `${a.st} Взнос — одни и те же ${a.paid} каждый месяц, а балл дорожает вместе с ценами, на j = ${a.j} в месяц. `
+      + `Поэтому взнос месяца m покупает ${a.one} ÷ (1 + j)<sup>m</sup> балла. ${a.months}${NB}${ruPl(a.months, 'множитель', 'множителя', 'множителей')} (1 + j)<sup>−m</sup> — геометрическая прогрессия, их сумма — ${a.series}. `
+      + `Баллов — ${a.calc} = <b>${a.points}</b> ${ruPts(a.n)}.`,
+    pointsWait: n => `Ещё ${ruYrs(n)} без взносов: баллов не прибавляется, но они и не дешевеют — стоимость балла растёт вместе с ценами.`,
+    pointsGross: a => `${a.st} Балл стоит столько же, сколько в общих числах: ${a.grown ? `в ${a.year} году ${a.valueCalc} = ${a.value}` : a.value} в месяц. `
+      + `Пенсия с этих баллов: ${a.calc} = ${a.month} в месяц, ${a.yearly} в год${a.grown ? '; дальше она растёт вместе с ценами' : ''}.`,
+    pointsPkv: a => `${a.st} Пенсионная касса доплачивает к взносу ПКВ ${a.sub} гос. пенсии, но не больше половины взноса за медстраховку. `
+      + (a.more ? `С этими баллами гос. пенсия — ${a.state} в месяц, и доплата — меньшее из ${a.byPension} и ${a.half}: ${a.subsidy} вместо ${a.before}, на <b>${a.gain}</b> в месяц больше. `
+        + 'Доплата не облагается налогом, ' + (a.same ? `а вычет за медстраховку не меняется: ${a.deduction} в год.` : `но вычет за медстраховку уменьшается: ${a.deduction} в год вместо ${a.was}.`)
+        : `Доплата и без этих баллов — ${a.before} в месяц, половина взноса, и с ними не растёт.`),
+    pointsGkv: a => `${a.st} В больничной кассе пенсионеров с гос. пенсии берут ${a.rate}${a.cap ? `, но не больше чем с ${a.cap} в месяц` : ''}. `
+      + (a.more ? `С этими баллами взносы — ${a.calc} = ${a.month} в месяц вместо ${a.before}, на <b>${a.cost}</b> больше. `
+        + (a.same ? `Вычет за медстраховку не меняется: ${a.deduction} в год.` : `Они вычитаются из дохода целиком: вычет ${a.deduction} в год вместо ${a.was}.`)
+        : a.cap ? 'Общая гос. пенсия уже выше этого потолка, и с этих баллов взносов нет.' : 'С этих баллов взносов нет.'),
+    pointsCols: ['Без этих баллов', 'С этими баллами'],
+    pointsIntro: (st, extra) => `${st} Пенсия с этих баллов прибавляется к общей гос. пенсии и облагается вместе с ней${extra ? ' и с другим доходом' : ''}. `
+      + 'Налог на неё — разница: налог со всего вместе минус налог без этих баллов. Общая гос. пенсия, другой доход и вычеты по закону у всех инструментов одни и те же; вычет за медстраховку — из шага выше.',
+    pointsAloneTax: (zone, soli) => `Без этих баллов — налог с ${zone}. ${soli}`,
+    pointsBothTax: a => `С этими баллами облагаемый доход ${a.calc} = ${a.income}`
+      + (a.negative ? `, но меньше нуля он не бывает — ${a.zve}.` : `, с округлением вниз — ${a.zve}.`) + ` Налог с ${a.zone}. ${a.soli}`,
     // The chart
     figAria: 'График ставки налога',
     figNote: 'Горизонтальная ось у всех инструментов одна и та же. Наведите курсор на график или коснитесь его, чтобы увидеть ставку и налог в любой точке.',
@@ -931,6 +1017,7 @@ const TEXT = (() => {
       '<b>Taxed as a pension</b> (the Rürup pension, also called Basisrente). The pension is taxed at income tax rates together with the state pension and any other income, such as rent from a flat, and its tax is the difference: <code>tax(state pension + other income + this pension) − tax(state pension + other income)</code>. Health and long-term care contributions are deducted from income, along with standard allowances for the costs of receiving a pension and for special expenses, €102 and €36 in today’s money. Both pensions are taxed in full, as pensions starting in 2058 or later will be.',
       '<b>Taxed on the gain</b> (ETF). Only the gain in each withdrawal is taxed (for an equity fund, only 70% of it), and the first €1,000 of gains a year, in today’s money, is tax-free: <code>(withdrawal × gain share × 70% − €1,000) × 26.375%</code>. The gain share is one figure for every year, the average over 30 years of withdrawals. The page works it out unit by unit: each monthly contribution buys units at that month’s price, every year tax is charged on the units’ advance lump sum, and withdrawals sell the oldest units first (§&nbsp;20 Abs.&nbsp;4 Satz&nbsp;7 EStG). The gain in what is sold is the sale price less the purchase price and the advance lump sums already taxed.<span data-share-ref> <button type="button" class="lnk" data-share>How this is worked out, step by step</button>.</span> If the tax at income tax rates, together with the state pension and any other income, comes out lower, the tax office charges that instead when you claim it in your tax return (Günstigerprüfung).',
       '<b>Taxed at your own rate.</b> The tax is a set share of the pension: <code>tax = pension × rate</code>.',
+      '<b>The state pension as an investment.</b> A contribution to the Deutsche Rentenversicherung buys pension points. A point is a year on average pay and costs the contributions on that pay: <code>price of a point = average pay × contribution rate</code>: in 2026, €51,944 × 18.6% = €9,661.58. On this page average pay rises with prices, so in today’s money a point costs the same every year, and a contribution that rises with prices buys <code>contribution ÷ price of a point</code> points every month. The pension a month is <code>points × value of a point</code>, with the value of a point from the common numbers. Points earn no interest, but they keep their value: the value of a point rises with prices. The pension from them adds to the state pension, and its tax is the difference, as for a Rürup. Health insurance changes too: the pensioners’ health insurance (KVdR) charges contributions on that pension, and the Deutsche Rentenversicherung pays 8.75% of it towards a PKV premium as well, as long as the subsidy stays within half the premium.',
     ]),
     hDefaults: 'Where the default numbers come from',
     defaults: li([
@@ -942,14 +1029,16 @@ const TEXT = (() => {
       '<b>Nürnberger, both.</b> A tax refund of 47% on contributions. A yearly fee of 0.77% of capital: 0.40% for the contract itself and 0.37% for the funds. A payout of 3% of capital a year; where that comes from, in the next item. Taxed as a pension, at income tax rates together with the state pension.',
       '<b>Payout: 3% for the ETF and the Nürnberger alike.</b> The Nürnberger is taken in its dynamic form, in which the pension never falls. It starts from the base. By the insurer’s current documents every €10,000 of capital brings €39.84 of pension a month, 39.84 × 12 ÷ 10,000 = 4.78% a year; of that, 1.87% is a top-up from surplus returns (Zusatzrente), and without it 4.78 − 1.87 = 2.91% is left. Every year the pension rises by the insurer’s declared total interest minus 0.25%, and each rise is guaranteed for life: at the 3.2% declared for 2025–2026 that is 2.95% a year, about 0.9% faster than prices. This page keeps every payout level in today’s money, so the rising pension is replaced by a level one of the same value over an average retirement of about 21 years. That value depends on the declared interest: 3.24% at today’s 3.2%, 3.09% at the 2015–2026 average of 2.8%, and 2.94% at the lowest of those years, 2.35% (2020–2023). The page uses a round 3%. The ETF withdraws the same 3%, so that both payouts are worth the same. Their risks differ: the ETF’s money can run out while its owner is still alive, in about 4 cases in 100 with the market swinging 17% a year, but whatever is left goes to the heirs; the Nürnberger pension never falls in euros, but doesn’t keep up with prices either and loses value when they rise faster than its increases. The form with a top-up starts higher, at 4.78%, but the top-up can be cut, even to zero, also after payouts start: for pensions of an earlier generation it fell from 1.70% to 0.41% of capital a year.',
       '<b>Fee on Nürnberger contributions.</b> 4.5% on the regular contribution, plus another 19.4% while the acquisition and distribution costs (A+V) are being charged: 23.9% in all. The A+V come in equal amounts, €97.50 a month until October 2029 and another €48.23 until March 2030, which is 19.4% of a €750 contribution. From January 2027, €5,196 of them is left, almost as much as 19.4% of 36 contributions of €750 (€5,246). So the fee is 23.9% for the first 3 years and 4.5% after that. On the top-up (Zuzahlung), 7%.',
+      '<b>State pension.</b> The same €600 of your own money a month and the same 47% tax refund as the Nürnberger: contributions to the Deutsche Rentenversicherung are money before tax too. The employer pays half of each contribution, untaxed; the employee deducts their half from income as retirement provision (Altersvorsorgeaufwendungen), within one limit together with Rürup contributions. So €600 of your own money buys 600 ÷ (1 − 47%) = €1,132.08 of contributions a month. The contribution rate of 18.6% and average pay of €51,944 are the figures for 2026. The government keeps the rate for 2027, and in its projections it rises after that, which makes a point dearer. Pay usually rises faster than prices: that makes a point dearer in today’s money as well, but the value of a point follows pay too, and the common numbers set it as it will be when payouts start. An employee cannot pay in more than the compulsory contributions (except to buy out the reduction for retiring early, from age 50): the card shows how much pension the contributions that come out of pay anyway buy, per €600 of your own money. The same contributions also pay a pension on losing the ability to work (Erwerbsminderungsrente) and pensions to a surviving spouse and children; the page does not value those.',
     ]),
-    foot: 'Version 4.3, 10 December 2026. Everything is calculated in your browser, which also stores the numbers you enter. This is arithmetic on those numbers, not investment advice.',
+    foot: 'Version 4.4, 14 December 2026. Everything is calculated in your browser, which also stores the numbers you enter. This is arithmetic on those numbers, not investment advice.',
     fields: {own: 'Your own money, € a month', refund: 'Tax refund on contributions, %', fee: 'Fee on contributions, %',
              earlyYears: 'Years with a different fee at first', earlyFee: 'Fee on contributions in those years, %',
-             yearlyFee: 'Yearly fee, % of capital', withdrawal: 'Yearly payout, % of capital', tax: 'Tax rate on the payout, %'},
+             yearlyFee: 'Yearly fee, % of capital', withdrawal: 'Yearly payout, % of capital', tax: 'Tax rate on the payout, %',
+             contribRate: 'Contribution rate, % of pay'},
     modes: {income: 'As pension income', gain: 'As an ETF withdrawal', manual: 'At your own rate'},
     taxSelect: 'Tax on the payout',
-    presets: {etf: 'ETF', regular: 'Nürnberger, regular contributions', zuzahlung: 'Nürnberger, top-up (Zuzahlung)'},
+    presets: {etf: 'ETF', regular: 'Nürnberger, regular contributions', zuzahlung: 'Nürnberger, top-up (Zuzahlung)', state: 'State pension'},
     was: {regularNow: 'Nürnberger, regular contributions (now)', regular2031: 'Nürnberger, regular contributions (from 2031)'},
     newName: n => `Investment ${n}`, copySuffix: ' (copy)', noName: 'Untitled', nameLabel: 'Investment name',
     namePh: 'Name', copy: 'Duplicate', remove: 'Remove', undo: 'Undo', removed: x => `Removed “${x}”.`,
@@ -984,7 +1073,14 @@ const TEXT = (() => {
       + `that equals one fee of ${a.all} on every contribution; the capital grows to ${a.capital}${a.today ? ` (${a.today} in today’s money)` : ''} by the time payouts start`,
     taxNote: {income: (r, _, extra) => `tax ${r}, at income tax rates with the state pension${extra ? ' and the other income' : ''}`,
               gain: (r, tariff) => `tax ${r}, only the gain is taxed` + (tariff ? ' (at income tax rates, as that is lower)' : ''),
-              manual: r => `tax ${r}, at your own rate`},
+              manual: r => `tax ${r}, at your own rate`,
+              state: (r, _, extra) => `tax ${r}, at income tax rates with the state pension${extra ? ' and the other income' : ''}`},
+    // A state pension card (4.4): what its points change in health insurance, and its points instead of a capital
+    pointsBefore: a => `before tax ${a.gross} − tax ${a.tax}` + (a.health ? (a.gain ? ` + PKV subsidy ${a.health}` : ` − health insurance ${a.health}`) : ''),
+    intoPoints: a => `contributions of ${a.paid} a month${a.rise ? ' in today’s money' : a.fixed ? ', the same euros every month' : ''}, `
+      + `${a.points} ${a.n === 1 ? 'point' : 'points'} over ${enYrs(a.years)}`,
+    barPoints: a => (a.today ? `${a.today} in today’s money · ` : '') + `before tax ${a.gross} − tax ${a.tax}${a.rate ? ` (${a.rate})` : ''}`
+      + (a.health ? (a.gain ? ` + PKV subsidy ${a.health}` : ` − health insurance ${a.health}`) : '') + ` · ${a.points} ${a.n === 1 ? 'point' : 'points'}`,
     item: 'Item', taxOn: z => `Tax on ${z}`,
     zone0: (x, free) => `${x}: none, as the income does not exceed ${free}`,
     zoneProg: a => `${a.x} (the ${a.n === 1 ? 'first' : 'second'} progression zone): ${a.calc}; tax = ${a.formula} = ${a.down}`,
@@ -1087,7 +1183,8 @@ const TEXT = (() => {
     rows: {state: 'State pension', extra: 'Other income', pension: 'This pension', health: 'Health and care',
            healthPkv: x => `PKV: the deductible part, after the subsidy of ${x} a month`, healthGkv: x => `${x} of the state pension`, allowances: 'Standard allowances',
            taxable: 'Taxable income', est: 'Income tax', estSub: y => `${y} rates`, soli: 'Solidarity surcharge',
-           soliSub: x => `if the tax exceeds ${x}`, total: 'Tax for the year'},
+           soliSub: x => `if the tax exceeds ${x}`, total: 'Tax for the year',
+           points: 'These points', healthPkvBoth: 'PKV: the deductible part, after the subsidy'},
     incomeIntro: (st, extra) => (extra
       ? `${st} This pension is taxed at income tax rates together with the state pension and the other income. Its tax is the difference: the tax on all of them minus the tax without this pension. `
         + 'The state pension, the other income, health insurance and allowances are the same for every investment; they are worked out under “Common to all investments”.'
@@ -1139,6 +1236,35 @@ const TEXT = (() => {
     hNet: 'After tax',
     netLine: a => `${a.calc} = <b>${a.net}</b> a month` + (a.today ? `; in today’s money, ${a.todayCalc} = <b>${a.today}</b>` : '') + '.',
     rounded: 'Intermediate numbers are shown rounded; the calculation itself does not round, except where the law rounds down to whole euros or cents.',
+    // A state pension card, written out (4.4)
+    hPoints: 'Pension points', hPointsHealth: 'Health insurance',
+    paidFund: a => `${a.st} The contributions are ${a.calc} = ${a.paid} a month: the tax refund covers the difference.`,
+    ownFund: a => `${a.st} The contributions are ${a.own} a month of your own money.`,
+    pointPrice: a => `${a.st} A point is a year on average pay, ${a.pay} in 2026, and costs the contributions on that pay: ${a.calc} = ${a.price}. `
+      + 'Average pay rises with prices, so in today’s money a point costs the same every year.',
+    noPoints: st => `${st} There are no contributions, so there are no points.`,
+    pointsEach: a => `${a.st} ${a.rise ? 'The contribution rises with prices, like the price of a point, so it buys the same every month: ' : 'Every month the contribution buys '}`
+      + `${a.calc} = ${a.month} points, ${a.year} a year. Over ${enYrs(a.years)}: <b>${a.points}</b> ${a.n === 1 ? 'point' : 'points'}.`,
+    pointsFixed: a => `${a.st} The contribution is the same ${a.paid} every month, while a point costs more as prices rise, by j = ${a.j} a month. `
+      + `So the contribution of month m buys ${a.one} ÷ (1 + j)<sup>m</sup> points. The ${a.months} factors (1 + j)<sup>−m</sup> form a geometric series, and their sum is ${a.series}. `
+      + `Points: ${a.calc} = <b>${a.points}</b>.`,
+    pointsWait: n => `Then ${enYrs(n)} without contributions: no points are added, but none lose value either, as the value of a point rises with prices.`,
+    pointsGross: a => `${a.st} A point is worth the same as in the common numbers: ${a.grown ? `in ${a.year}, ${a.valueCalc} = ${a.value}` : a.value} a month. `
+      + `The pension from these points: ${a.calc} = ${a.month} a month, ${a.yearly} a year${a.grown ? '; after that it rises with prices' : ''}.`,
+    pointsPkv: a => `${a.st} The Deutsche Rentenversicherung pays a subsidy of ${a.sub} of the state pension towards the PKV premium, but no more than half of the health premium. `
+      + (a.more ? `With these points the state pension is ${a.state} a month, and the subsidy is the lesser of ${a.byPension} and ${a.half}: ${a.subsidy} instead of ${a.before}, <b>${a.gain}</b> a month more. `
+        + 'The subsidy is tax-free, ' + (a.same ? `and the deduction for health insurance stays ${a.deduction} a year.` : `but it reduces the deduction for health insurance: ${a.deduction} a year instead of ${a.was}.`)
+        : `Even without these points the subsidy is ${a.before} a month, half the premium, so they do not raise it.`),
+    pointsGkv: a => `${a.st} The pensioners’ health insurance (KVdR) charges ${a.rate} of the state pension${a.cap ? `, on no more than ${a.cap} a month` : ''}. `
+      + (a.more ? `With these points the contributions are ${a.calc} = ${a.month} a month instead of ${a.before}, <b>${a.cost}</b> more. `
+        + (a.same ? `The deduction for health insurance stays ${a.deduction} a year.` : `They are fully deductible: the deduction is ${a.deduction} a year instead of ${a.was}.`)
+        : a.cap ? 'The state pension is already above that ceiling, so these points add no contributions.' : 'These points add no contributions.'),
+    pointsCols: ['Without these points', 'With these points'],
+    pointsIntro: (st, extra) => `${st} The pension from these points adds to the state pension and is taxed together with it${extra ? ' and the other income' : ''}. `
+      + 'Its tax is the difference: the tax on everything minus the tax without these points. The state pension, the other income and the standard allowances are the same for every investment; the deduction for health insurance is from the step above.',
+    pointsAloneTax: (zone, soli) => `<b>Without these points.</b> Tax on ${zone}. ${soli}`,
+    pointsBothTax: a => `<b>With these points.</b> The taxable income is ${a.calc} = ${a.income}`
+      + (a.negative ? `, which counts as zero: ${a.zve}.` : `, or ${a.zve} in whole euros.`) + ` Tax on ${a.zone}. ${a.soli}`,
     figAria: 'Chart of the marginal tax rate',
     figNote: 'The horizontal scale is the same for every investment. Hover over or tap the chart to see the rate and the tax at any point.',
     incomeCaption: extra => 'The line is the marginal rate, the tax on each extra euro of taxable income, and the area under it is the tax itself. '
@@ -1197,6 +1323,7 @@ const TEXT = (() => {
       '<b>Steuer wie auf eine Rente</b> (Basisrente, auch Rürup-Rente). Die Rente wird zusammen mit der gesetzlichen Rente und weiteren Einkünften, etwa aus Vermietung, nach Tarif besteuert, ihre Steuer ist die Differenz: <code>Steuer(gesetzliche Rente + weitere Einkünfte + diese Rente) − Steuer(gesetzliche Rente + weitere Einkünfte)</code>. Vom Einkommen gehen die Beiträge zur Kranken- und Pflegeversicherung ab, der Werbungskosten-Pauschbetrag und der Sonderausgaben-Pauschbetrag, in heutigem Geld 102&nbsp;€ und 36&nbsp;€. Beide Renten werden voll besteuert (Besteuerungsanteil 100&nbsp;%), wie bei einem Rentenbeginn ab 2058.',
       '<b>Steuer auf den Gewinn</b> (ETF). Bei einer Entnahme ist nur der Gewinn steuerpflichtig, bei einem Aktienfonds davon 70&nbsp;% (Teilfreistellung), und die ersten 1.000&nbsp;€ Gewinn im Jahr, in heutigem Geld, bleiben steuerfrei (Sparer-Pauschbetrag). Darauf fallen 25&nbsp;% Abgeltungsteuer und der Solidaritätszuschlag an, zusammen 26,375&nbsp;%: <code>(Entnahme × Gewinnanteil × 70&nbsp;% − 1.000&nbsp;€) × 26,375&nbsp;%</code>. Der Gewinnanteil ist für alle Jahre derselbe, der Durchschnitt über 30&nbsp;Jahre Entnahme. Die Seite berechnet ihn Kauf für Kauf: Jeder Monatsbeitrag kauft Fondsanteile zum Preis dieses Monats, jedes Jahr wird die Vorabpauschale der Fondsanteile versteuert, und Entnahmen verkaufen die ältesten Fondsanteile zuerst (§&nbsp;20 Abs.&nbsp;4 Satz&nbsp;7 EStG). Der Gewinn im Verkauften ist der Verkaufspreis abzüglich des Kaufpreises und der schon versteuerten Vorabpauschalen.<span data-share-ref> <button type="button" class="lnk" data-share>Wie das gerechnet wird, Schritt für Schritt</button>.</span> Ist die Steuer nach Tarif zusammen mit der gesetzlichen Rente und weiteren Einkünften niedriger, gilt auf Antrag der Tarif (Günstigerprüfung).',
       '<b>Eigener Steuersatz.</b> Die Steuer ist ein fester Anteil der Rente: <code>Steuer = Rente × Steuersatz</code>.',
+      '<b>Gesetzliche Rente als Anlage.</b> Ein Beitrag zur Rentenversicherung kauft Entgeltpunkte. Ein Entgeltpunkt ist ein Jahr mit Durchschnittsentgelt und kostet die Beiträge darauf: <code>Preis eines Entgeltpunkts = Durchschnittsentgelt × Beitragssatz</code>, 2026 also 51.944&nbsp;€ × 18,6&nbsp;% = 9.661,58&nbsp;€. Auf dieser Seite steigt das Durchschnittsentgelt mit den Preisen: In heutigem Geld kostet ein Entgeltpunkt dann jedes Jahr gleich viel, und ein mit den Preisen steigender Beitrag kauft jeden Monat <code>Beitrag ÷ Preis eines Entgeltpunkts</code> Entgeltpunkte. Die Rente im Monat ist <code>Entgeltpunkte × Rentenwert</code>, der Rentenwert stammt aus den gemeinsamen Werten. Entgeltpunkte verzinsen sich nicht, verlieren aber auch nicht an Wert: Der Rentenwert steigt mit den Preisen. Die Rente daraus kommt zur gesetzlichen Rente hinzu, ihre Steuer ist die Differenz, wie bei der Rürup-Rente. Auch die Krankenversicherung ändert sich: In der KVdR fallen auf diese Rente Beiträge an, und zur PKV zahlt die Rentenversicherung auch darauf 8,75&nbsp;% Zuschuss, solange er die Hälfte des Beitrags nicht übersteigt.',
     ]),
     hDefaults: 'Woher die Standardwerte stammen',
     defaults: li([
@@ -1208,15 +1335,16 @@ const TEXT = (() => {
       '<b>Nürnberger, beide Varianten.</b> Steuererstattung: 47&nbsp;% des Beitrags. Laufende Kosten 0,77&nbsp;% des Kapitals im Jahr: 0,40&nbsp;% für den Vertrag selbst und 0,37&nbsp;% für die Fonds. Auszahlung 3&nbsp;% des Kapitals im Jahr; woher die Zahl kommt, steht im nächsten Punkt. Besteuert wie eine Rente: nach Tarif zusammen mit der gesetzlichen Rente.',
       '<b>Auszahlung: 3&nbsp;% beim ETF wie bei der Nürnberger.</b> Die Nürnberger ist in der dynamischen Form gerechnet, in der die Rente nie sinkt. Sie beginnt mit der Basisrente. Nach den aktuellen Unterlagen des Versicherers bringen je 10.000&nbsp;€ Kapital 39,84&nbsp;€ Rente im Monat, 39,84 × 12 ÷ 10.000 = 4,78&nbsp;% im Jahr; davon sind 1,87&nbsp;% Zusatzrente aus Überschüssen, ohne sie bleiben 4,78 − 1,87 = 2,91&nbsp;%. Jedes Jahr steigt die Rente um die deklarierte Gesamtverzinsung abzüglich 0,25&nbsp;%, und jede Erhöhung ist lebenslang garantiert: Bei den für 2025–2026 deklarierten 3,2&nbsp;% sind das 2,95&nbsp;% im Jahr, etwa 0,9&nbsp;% schneller als die Preise. Die Seite hält jede Auszahlung in heutigem Geld gleich hoch; deshalb steht für die steigende Rente eine gleichbleibende vom selben Wert über eine durchschnittliche Rentenzeit von etwa 21&nbsp;Jahren. Dieser Wert hängt von der deklarierten Gesamtverzinsung ab: 3,24&nbsp;% bei den heutigen 3,2&nbsp;%, 3,09&nbsp;% beim Mittel der Jahre 2015–2026 von 2,8&nbsp;% und 2,94&nbsp;% beim niedrigsten Wert dieser Jahre, 2,35&nbsp;% (2020–2023). Die Seite rechnet mit runden 3&nbsp;%. Der ETF entnimmt dieselben 3&nbsp;%, damit beide Auszahlungen gleich viel wert sind. Die Risiken sind verschieden: Das Geld im ETF kann noch zu Lebzeiten ausgehen, bei Marktschwankungen von 17&nbsp;% im Jahr in etwa 4 von 100 Fällen; dafür erben die Hinterbliebenen, was übrig bleibt. Die Rente der Nürnberger sinkt in Euro nie, hält aber auch nicht mit den Preisen Schritt und verliert an Wert, wenn diese schneller steigen als die Erhöhungen. Die Form mit Zusatzrente beginnt höher, mit 4,78&nbsp;%, aber die Zusatzrente kann gesenkt oder ganz gestrichen werden, auch nach Rentenbeginn: Bei Renten einer früheren Generation fiel sie von 1,70 auf 0,41&nbsp;% des Kapitals im Jahr.',
       '<b>Kosten auf die Beiträge bei der Nürnberger.</b> Auf den laufenden Beitrag 4,5&nbsp;%, dazu weitere 19,4&nbsp;%, solange die Abschluss- und Vertriebskosten (A+V) verrechnet werden, zusammen 23,9&nbsp;%. Die A+V fallen in gleichen Beträgen an: 97,50&nbsp;€ im Monat bis 10/2029 und weitere 48,23&nbsp;€ bis 03/2030, bei 750&nbsp;€ Beitrag sind das 19,4&nbsp;%. Ab Januar 2027 sind davon noch 5.196&nbsp;€ offen, fast so viel wie 19,4&nbsp;% von 36 Beiträgen zu je 750&nbsp;€ (5.246&nbsp;€). Deshalb gelten in den ersten 3&nbsp;Jahren 23,9&nbsp;%, danach 4,5&nbsp;%. Auf Zuzahlungen 7&nbsp;%.',
+      '<b>Gesetzliche Rente.</b> Dieselben 600&nbsp;€ eigenes Geld im Monat und dieselbe Steuererstattung von 47&nbsp;% wie beim Nürnberger: Auch Rentenbeiträge sind Geld vor Steuern. Die Hälfte des Beitrags zahlt der Arbeitgeber, steuerfrei; seine Hälfte setzt der Arbeitnehmer als Altersvorsorgeaufwendungen ab, im selben Höchstbetrag wie Rürup-Beiträge. 600&nbsp;€ eigenes Geld sind also 600 ÷ (1 − 47&nbsp;%) = 1.132,08&nbsp;€ Beitrag im Monat. Beitragssatz 18,6&nbsp;% und Durchschnittsentgelt 51.944&nbsp;€ sind die Werte für 2026. Für 2027 lässt die Bundesregierung den Beitragssatz unverändert, danach steigt er nach ihren Berechnungen, und ein Entgeltpunkt wird teurer. Löhne steigen meist schneller als die Preise: Auch dadurch wird ein Entgeltpunkt in heutigem Geld teurer, aber auch der Rentenwert folgt den Löhnen, und in den gemeinsamen Werten ist er so angesetzt, wie er bei Rentenbeginn sein wird. Über die Pflichtbeiträge hinaus kann ein Arbeitnehmer nichts einzahlen (außer zum Ausgleich von Abschlägen bei vorzeitiger Altersrente, ab 50): Die Karte zeigt, wie viel Rente die Beiträge bringen, die ohnehin vom Lohn abgehen, je 600&nbsp;€ eigenes Geld. Dieselben Beiträge sichern auch gegen Erwerbsminderung ab und zahlen Renten an Witwen, Witwer und Waisen; diese bewertet die Seite nicht.',
     ]),
-    foot: 'Version 4.3 vom 10.12.2026. Alles wird im Browser berechnet, die Zahlen werden in diesem Browser gespeichert. Die Seite rechnet nur mit den eingegebenen Zahlen und ist keine Anlageberatung.',
+    foot: 'Version 4.4 vom 14.12.2026. Alles wird im Browser berechnet, die Zahlen werden in diesem Browser gespeichert. Die Seite rechnet nur mit den eingegebenen Zahlen und ist keine Anlageberatung.',
     fields: {own: 'Eigenes Geld im Monat, €', refund: 'Steuererstattung, % des Beitrags', fee: 'Kosten, % des Beitrags',
              earlyYears: 'Jahre mit anderen Kosten am Anfang', earlyFee: 'Kosten in diesen Jahren, % des Beitrags',
              yearlyFee: 'Laufende Kosten im Jahr, % des Kapitals', withdrawal: 'Entnahme im Jahr, % des Kapitals',
-             tax: 'Steuersatz auf die Auszahlung, %'},
+             tax: 'Steuersatz auf die Auszahlung, %', contribRate: 'Beitragssatz, % des Bruttolohns'},
     modes: {income: 'wie eine Rente (Tarif)', gain: 'wie ein ETF (Gewinn)', manual: 'mit eigenem Satz'},
     taxSelect: 'Steuer',
-    presets: {etf: 'ETF', regular: 'Nürnberger, laufender Beitrag', zuzahlung: 'Nürnberger, Zuzahlung'},
+    presets: {etf: 'ETF', regular: 'Nürnberger, laufender Beitrag', zuzahlung: 'Nürnberger, Zuzahlung', state: 'Gesetzliche Rente'},
     was: {regularNow: 'Nürnberger, laufender Beitrag (jetzt)', regular2031: 'Nürnberger, laufender Beitrag (ab 2031)'},
     newName: n => `Produkt ${n}`, copySuffix: ' (Kopie)', noName: 'Ohne Namen', nameLabel: 'Name des Produkts',
     namePh: 'Name', copy: 'Duplizieren', remove: 'Entfernen', undo: 'Rückgängig', removed: x => `„${x}“ entfernt.`,
@@ -1251,7 +1379,14 @@ const TEXT = (() => {
       + `das entspricht Kosten von ${a.all} auf alle Beiträge; Kapital bei Auszahlungsbeginn ${a.capital}${a.today ? ` (in heutigem Geld ${a.today})` : ''}`,
     taxNote: {income: (r, _, extra) => `Steuer ${r}, nach Tarif zusammen mit der gesetzlichen Rente${extra ? ' und den weiteren Einkünften' : ''}`,
               gain: (r, tariff) => `Steuer ${r}, besteuert wird nur der Gewinn` + (tariff ? ' (nach Tarif, weil das günstiger ist)' : ''),
-              manual: r => `Steuer ${r}, eigener Steuersatz`},
+              manual: r => `Steuer ${r}, eigener Steuersatz`,
+              state: (r, _, extra) => `Steuer ${r}, nach Tarif zusammen mit der gesetzlichen Rente${extra ? ' und den weiteren Einkünften' : ''}`},
+    // A state pension card (4.4): what its points change in health insurance, and its points instead of a capital
+    pointsBefore: a => `vor Steuern ${a.gross} − Steuer ${a.tax}` + (a.health ? (a.gain ? ` + Zuschuss zur PKV ${a.health}` : ` − Krankenversicherung ${a.health}`) : ''),
+    intoPoints: a => `Beitrag ${a.paid} im Monat${a.rise ? ' in heutigem Geld' : a.fixed ? ', jeden Monat dieselben Euro' : ''}; `
+      + `in ${a.years}${NB}${a.years === 1 ? 'Jahr' : 'Jahren'} ${a.points} ${a.n === 1 ? 'Entgeltpunkt' : 'Entgeltpunkte'}`,
+    barPoints: a => (a.today ? `in heutigem Geld ${a.today} · ` : '') + `vor Steuern ${a.gross} − Steuer ${a.tax}${a.rate ? ` (${a.rate})` : ''}`
+      + (a.health ? (a.gain ? ` + Zuschuss zur PKV ${a.health}` : ` − Krankenversicherung ${a.health}`) : '') + ` · ${a.points} ${a.n === 1 ? 'Entgeltpunkt' : 'Entgeltpunkte'}`,
     item: 'Posten', taxOn: z => `Steuer auf ${z}`,
     zone0: (x, free) => `${x}: keine, da nicht über dem Grundfreibetrag von ${free}`,
     zoneProg: a => `${a.x} (${a.n === 1 ? 'erste' : 'zweite'} Progressionszone): Mit ${a.calc} ist die Steuer ${a.formula} = ${a.down}`,
@@ -1355,7 +1490,8 @@ const TEXT = (() => {
     rows: {state: 'Gesetzliche Rente', extra: 'Weitere Einkünfte', pension: 'Diese Rente', health: 'Kranken- und Pflege&shy;versicherung',
            healthPkv: x => `PKV, abziehbarer Teil nach Zuschuss von ${x} im Monat`, healthGkv: x => `${x} der gesetzlichen Rente`, allowances: 'Pausch&shy;beträge',
            taxable: 'Zu ver&shy;steuerndes Einkommen', est: 'Einkommen&shy;steuer', estSub: y => `Tarif ${y}`, soli: 'Solidaritäts&shy;zuschlag',
-           soliSub: x => `wenn die Steuer ${x} übersteigt`, total: 'Steuer im Jahr'},
+           soliSub: x => `wenn die Steuer ${x} übersteigt`, total: 'Steuer im Jahr',
+           points: 'Diese Entgelt&shy;punkte', healthPkvBoth: 'PKV, abziehbarer Teil nach Zuschuss'},
     incomeIntro: (st, extra) => (extra
       ? `${st} Diese Rente wird zusammen mit der gesetzlichen Rente und den weiteren Einkünften nach Tarif besteuert. Ihre Steuer ist die Differenz: die Steuer auf alles zusammen minus die Steuer ohne diese Rente. `
         + 'Gesetzliche Rente, weitere Einkünfte, Kranken- und Pflegeversicherung sowie Pauschbeträge sind für alle Produkte gleich; wie sie berechnet werden, steht im Rechenweg unter „Gemeinsame Werte für alle Produkte“.'
@@ -1407,6 +1543,35 @@ const TEXT = (() => {
     hNet: 'Nach Steuern',
     netLine: a => `${a.calc} = <b>${a.net}</b> im Monat` + (a.today ? `; in heutigem Geld ${a.todayCalc} = <b>${a.today}</b>` : '') + '.',
     rounded: 'Zwischenergebnisse werden gerundet angezeigt; gerechnet wird ohne Rundung, außer bei den gesetzlichen Abrundungen auf volle Euro und Cent.',
+    // A state pension card, written out (4.4)
+    hPoints: 'Entgeltpunkte', hPointsHealth: 'Krankenversicherung',
+    paidFund: a => `${a.st} An die Rentenversicherung gehen ${a.calc} = ${a.paid} im Monat: Die Steuererstattung deckt die Differenz.`,
+    ownFund: a => `${a.st} An die Rentenversicherung gehen die eigenen ${a.own} im Monat.`,
+    pointPrice: a => `${a.st} Ein Entgeltpunkt ist ein Jahr mit Durchschnittsentgelt, ${a.pay} im Jahr 2026, und kostet die Beiträge darauf: ${a.calc} = ${a.price}. `
+      + 'Das Durchschnittsentgelt steigt mit den Preisen, deshalb kostet ein Entgeltpunkt in heutigem Geld jedes Jahr gleich viel.',
+    noPoints: st => `${st} Keine Beiträge, also auch keine Entgeltpunkte.`,
+    pointsEach: a => `${a.st} ${a.rise ? 'Der Beitrag steigt mit den Preisen, ebenso der Preis eines Entgeltpunkts, und kauft deshalb jeden Monat gleich viel: ' : 'Jeden Monat kauft der Beitrag '}`
+      + `${a.calc} = ${a.month} Entgeltpunkte, im Jahr ${a.year}. In ${a.years}${NB}${a.years === 1 ? 'Jahr' : 'Jahren'}: <b>${a.points}</b> ${a.n === 1 ? 'Entgeltpunkt' : 'Entgeltpunkte'}.`,
+    pointsFixed: a => `${a.st} Der Beitrag ist jeden Monat derselbe Betrag von ${a.paid}, ein Entgeltpunkt wird dagegen mit den Preisen teurer, um j = ${a.j} im Monat. `
+      + `Der Beitrag des Monats m kauft deshalb ${a.one} ÷ (1 + j)<sup>m</sup> Entgeltpunkte. Die ${a.months} Faktoren (1 + j)<sup>−m</sup> bilden eine geometrische Reihe mit der Summe ${a.series}. `
+      + `Entgeltpunkte: ${a.calc} = <b>${a.points}</b>.`,
+    pointsWait: n => `Danach ${deYrs(n)} ohne Beiträge: Es kommen keine Entgeltpunkte hinzu, sie verlieren aber auch nicht an Wert, denn der Rentenwert steigt mit den Preisen.`,
+    pointsGross: a => `${a.st} Ein Entgeltpunkt ist so viel wert wie in den gemeinsamen Werten: ${a.grown ? `im Jahr ${a.year} ${a.valueCalc} = ${a.value}` : a.value} im Monat. `
+      + `Rente aus diesen Entgeltpunkten: ${a.calc} = ${a.month} im Monat, ${a.yearly} im Jahr${a.grown ? '; danach steigt sie mit den Preisen' : ''}.`,
+    pointsPkv: a => `${a.st} Die Rentenversicherung zahlt einen Zuschuss zur PKV von ${a.sub} der gesetzlichen Rente, höchstens aber die Hälfte des Krankenversicherungsbeitrags. `
+      + (a.more ? `Mit diesen Entgeltpunkten beträgt die gesetzliche Rente ${a.state} im Monat, und der Zuschuss ist der kleinere der Beträge ${a.byPension} und ${a.half}: ${a.subsidy} statt ${a.before}, also <b>${a.gain}</b> mehr im Monat. `
+        + 'Der Zuschuss ist steuerfrei, ' + (a.same ? `und der Abzug für die Krankenversicherung bleibt bei ${a.deduction} im Jahr.` : `mindert aber den Abzug für die Krankenversicherung: ${a.deduction} im Jahr statt ${a.was}.`)
+        : `Schon ohne diese Entgeltpunkte beträgt der Zuschuss ${a.before} im Monat, die Hälfte des Beitrags; mit ihnen steigt er nicht.`),
+    pointsGkv: a => `${a.st} In der Krankenversicherung der Rentner (KVdR) fallen ${a.rate} der gesetzlichen Rente an${a.cap ? `, höchstens auf ${a.cap} im Monat` : ''}. `
+      + (a.more ? `Mit diesen Entgeltpunkten sind es ${a.calc} = ${a.month} im Monat statt ${a.before}, also <b>${a.cost}</b> mehr. `
+        + (a.same ? `Der Abzug für die Krankenversicherung bleibt bei ${a.deduction} im Jahr.` : `Diese Beiträge sind voll abziehbar: Abzug ${a.deduction} im Jahr statt ${a.was}.`)
+        : a.cap ? 'Die gesetzliche Rente liegt schon über dieser Grenze, auf diese Entgeltpunkte fallen keine Beiträge an.' : 'Auf diese Entgeltpunkte fallen keine Beiträge an.'),
+    pointsCols: ['Ohne diese Entgeltpunkte', 'Mit diesen Entgeltpunkten'],
+    pointsIntro: (st, extra) => `${st} Die Rente aus diesen Entgeltpunkten kommt zur gesetzlichen Rente hinzu und wird zusammen mit ihr${extra ? ' und den weiteren Einkünften' : ''} nach Tarif besteuert. `
+      + 'Ihre Steuer ist die Differenz: die Steuer auf alles zusammen minus die Steuer ohne diese Entgeltpunkte. Gesetzliche Rente, weitere Einkünfte und Pauschbeträge sind für alle Produkte gleich; der Abzug für die Krankenversicherung stammt aus dem Schritt davor.',
+    pointsAloneTax: (zone, soli) => `<b>Ohne diese Entgeltpunkte.</b> Steuer auf ${zone}. ${soli}`,
+    pointsBothTax: a => `<b>Mit diesen Entgeltpunkten.</b> Das zu versteuernde Einkommen beträgt ${a.calc} = ${a.income}`
+      + (a.negative ? `; es zählt als null: ${a.zve}.` : `, auf volle Euro abgerundet ${a.zve}.`) + ` Steuer auf ${a.zone}. ${a.soli}`,
     figAria: 'Grafik des Grenzsteuersatzes',
     figNote: 'Die waagerechte Achse hat bei allen Produkten denselben Maßstab. Zeigen Sie auf die Grafik oder tippen Sie darauf, um Grenzsteuersatz und Steuer an jeder Stelle zu sehen.',
     incomeCaption: extra => 'Die Linie zeigt den Grenzsteuersatz, also die Steuer auf jeden weiteren Euro des zu versteuernden Einkommens; die Fläche darunter ist die Steuer selbst. '
@@ -1776,6 +1941,81 @@ const EXPLAIN = code => {
   };
   const manualHow = (inst, r, st) => `<h3>${t.hManual}</h3>`
     + `<p>${t.manualLine({st: st(), rate: pc(inst.tax), calc: `${n2(r.gross)} × ${pc(inst.tax)}`, month: eur2(r.tax)})}</p>`;
+
+  // ---- The state pension bought with contributions (4.4): its points, its pension, health insurance, the tax ----
+  const pointsN = x => Math.round(x * 100) / 100;     // points as written, for the words that follow a number
+  const pointsHow = (s, inst, r, st) => {
+    const p = [], fixed = s.contrib === 'fixed', n = r.payYears, one = `${n2(r.paid)} ÷ ${n2(r.price)}`;
+    p.push(inst.refund > 0 ? t.paidFund({st: st(), calc: `${eur2(inst.own)} ÷ (1 − ${pc(inst.refund)})`, paid: eur2(r.paid)})
+      : t.ownFund({st: st(), own: eur2(inst.own)}));
+    p.push(t.pointPrice({st: st(), pay: eur0(M.PAY), calc: `${eur0(M.PAY)} × ${pc(inst.contribRate)}`, price: eur2(r.price)}));
+    if (n === 0) { p.push(t.noPoints(st())); return p.map(x => `<p>${x}</p>`).join(''); }
+    // Rising with prices, a contribution is the same in today's money every month, and so is a point; fixed in euros,
+    // each month's buys less than the one before, by a month of prices.
+    if (!fixed || r.inflMonth === 0) {
+      p.push(t.pointsEach({st: st(), rise: !fixed && r.prices !== 1, calc: one, month: n4(r.paid / r.price), year: n4(12 * r.paid / r.price),
+                           years: n, points: n2(r.points), n: pointsN(r.points)}));
+    } else {
+      p.push(t.pointsFixed({st: st(), paid: eur2(r.paid), j: `${prices(s)}${up('1/12')} − 1 = ${pc4(r.inflMonth)}`, one,
+                            months: 12 * n, series: `(1 − ${prices(s)}${up('−' + n)}) ÷ ${r.inflMonth < 0 ? `(${pc4(r.inflMonth)})` : pc4(r.inflMonth)} = ${n2(r.perEuro)}`,
+                            calc: `${one} × ${n2(r.perEuro)}`, points: n2(r.points), n: pointsN(r.points)}));
+    }
+    if (r.wait > 0) p.push(t.pointsWait(r.wait));
+    return p.map(x => `<p>${x}</p>`).join('');
+  };
+  // What the points change in health insurance: the pension fund's subsidy toward a private premium grows with the
+  // pension until it is half the premium; the KVdR's contributions grow with it until it reaches their ceiling.
+  const pointsHealthHow = (s, b, r, st) => {
+    const all = r.all, L = lawOf(b), more = Math.abs(r.health) >= 0.005;
+    const deduction = {deduction: eur2(all.healthYear), was: eur2(b.healthYear), same: Math.abs(all.healthYear - b.healthYear) < 0.005};
+    if (s.mode === 'pkv') {
+      return t.pointsPkv({st: st(), sub: pcs(T.SUBSIDY), more, state: eur2(all.state),
+                          byPension: `${pcs(T.SUBSIDY)} × ${eur2(all.state)} = ${eur2(all.state * T.SUBSIDY)}`,
+                          half: `${eur2(all.premium)} ÷ 2 = ${eur2(all.premium / 2)}`, subsidy: eur2(all.subsidy), before: eur2(b.subsidy),
+                          gain: eur2(-r.health), ...deduction});
+    }
+    return t.pointsGkv({st: st(), rate: pc(s.health), more, cap: all.healthBase < all.state ? eur2(L.HEALTH_CAP) : '',
+                        calc: `${pc(s.health)} × ${eur2(all.healthBase)}`, month: eur2(all.healthYear / 12), before: eur2(b.healthYear / 12),
+                        cost: eur2(r.health), ...deduction});
+  };
+  const pointsTaxHow = (s, b, r, st) => {
+    const L = lawOf(b), all = r.all, a = b.alone, c = all.alone, fixed = L.ALLOWANCE + L.SPECIAL, R = t.rows, extra = b.extraYear > 0;
+    const table = head(t.pointsCols)
+      + row(R.state, `${eur0(b.state)} × 12`, [eur0(b.stateYear), eur0(b.stateYear)])
+      + (extra ? row(R.extra, `${eur0(b.extra)} × 12`, [eur0(b.extraYear), eur0(b.extraYear)]) : '')
+      + row(R.points, `${eur0(r.gross)} × 12`, ['—', eur0(r.yearly)])
+      + row(R.health, s.mode === 'pkv' ? R.healthPkvBoth : R.healthGkv(pc(s.health)), [neg(b.healthYear), neg(all.healthYear)])
+      + row(R.allowances, `${amtE(L.ALLOWANCE)} + ${amtE(L.SPECIAL)}`, [neg(fixed), neg(fixed)])
+      + row(R.taxable, '', [eur0(a.zve), eur0(c.zve)], 'tot')
+      + row(R.est, R.estSub(lawYear(b)), [eur0(a.est), eur0(c.est)])
+      + row(R.soli, R.soliSub(amtE(L.SOLI.free)), [eur0(a.soli), eur0(c.soli)])
+      + row(R.total, '', [eur0(a.total), eur0(c.total)], 'tot')
+      + '</tbody></table></div>';
+    const calc = `${n2(all.stateYear)}${extra ? ` + ${n2(all.extraYear)}` : ''} − ${n2(all.healthYear)} − ${amt(L.ALLOWANCE)} − ${amt(L.SPECIAL)}`;
+    return `<h3>${extra ? t.hIncomeExtra : t.hIncome}</h3><p>${t.pointsIntro(st(), extra)}</p>`
+      + `<div class="tx"><div>${table}<p class="tdiff">${t.incomeDiff({calc: `${eur0(c.total)} − ${eur0(a.total)}`, tax: eur0(r.taxYear),
+                                                                      share: `${eur0(r.taxYear)} ÷ ${eur0(r.yearly)}`, rate: pc1(r.rate)})}</p></div>${INCOME_FIG(extra)}</div>`
+      + `<p>${t.pointsAloneTax(zoneHow(a.zve, L), soliHow(a.est, L))}</p>`
+      + `<p>${t.pointsBothTax({calc, income: eur2(all.aloneIncome), negative: all.aloneIncome < 0, zve: eur0(c.zve),
+                               zone: zoneHow(c.zve, L), soli: soliHow(c.est, L)})}</p>`
+      + `<p>${t.incomeTotal({st: st(), calc: `${n2(c.total)} − ${n2(a.total)}`, year: eur2(r.taxYear),
+                             share: `${n2(r.taxYear)} ÷ ${n2(r.yearly)}`, rate: pc2(r.rate), month: eur2(r.tax)})}</p>`;
+  };
+  // A month's health insurance as the points change it: more contributions, or more subsidy; nothing where it is less
+  // than a cent.
+  const healthTerm = r => (Math.abs(r.health) < 0.005 ? '' : r.health > 0 ? ` − ${n2(r.health)}` : ` + ${n2(-r.health)}`);
+  const stateHow = (s, b, inst, r, st) => {
+    const grown = r.prices !== 1, points = `<h3>${t.hPoints}</h3>` + pointsHow(s, inst, r, st);   // its steps come first
+    return points
+      + `<h3>${t.hGross}</h3><p>${t.pointsGross({st: st(), grown, year: b.year, valueCalc: `${eur2(s.rentenwert)} × ${n4(r.prices)}`,
+                                                  value: eur2(r.value), calc: `${n2(r.points)} × ${n2(r.value)}`, month: eur2(r.gross),
+                                                  yearly: eur2(r.yearly)})}</p>`
+      + (r.yearly > 0 ? `<h3>${t.hPointsHealth}</h3><p>${pointsHealthHow(s, b, r, st)}</p>` + pointsTaxHow(s, b, r, st)
+        : `<h3>${b.extraYear > 0 ? t.hIncomeExtra : t.hIncome}</h3><p>${t.noPension(st())}</p>`)
+      + `<h3>${t.hNet}</h3><p>${t.netLine({calc: `${n2(r.gross)} − ${n2(r.tax)}${healthTerm(r)}`, net: eur2(r.net),
+                                          todayCalc: grown ? `${n2(r.net)} ÷ ${n4(r.prices)}` : '', today: grown ? eur2(r.netToday) : ''})}</p>`
+      + `<p class="n">${t.rounded}</p>`;
+  };
   const instHow = (s, b, inst, r) => {
     let k = 0;
     const st = () => `<b>${++k}.</b>`;   // the steps are numbered in the order they are written
@@ -1783,6 +2023,7 @@ const EXPLAIN = code => {
     st.now = () => k;
     st.at = {};                          // the steps others point back to: the growth, a fund's advance sums
     const grown = r.prices !== 1;
+    if (inst.taxMode === 'state') return stateHow(s, b, inst, r, st);
     return `<h3>${t.hCapital}</h3>` + growthHow(s, inst, r, st)
       + `<h3>${t.hGross}</h3><p>${t.grossLine({st: st(), calc: `${eur0(r.capital)} × ${pc(inst.withdrawal)} ÷ 12`, month: eur2(r.gross),
                                               year: eur2(r.yearly), when: grown ? b.year : ''})}</p>`
@@ -1793,22 +2034,26 @@ const EXPLAIN = code => {
   };
 
   // ---- One instrument: its card and its bar ----
-  const FIELDS = ['own', 'refund', 'fee', 'earlyYears', 'earlyFee', 'yearlyFee', 'withdrawal'], MODE_FIELDS = [['manual', 'tax']];
+  // A state pension card (4.4) is of its own kind: its own numbers, no choice of tax, and no other card turns into one.
+  const FIELDS = ['own', 'refund', 'fee', 'earlyYears', 'earlyFee', 'yearlyFee', 'withdrawal'];
+  const MODE_FIELDS = [['manual', 'tax'], ['state', 'contribRate']], PICKED = M.TAX_MODES.filter(m => m !== 'state');
   const hasEarly = text => K.parse(text) > 0;     // the early fee is asked for only with years for it to apply to
   const fieldHtml = (it, k, mode) => {
     const id = `f${it.id}-${k}`, only = mode ? ` data-mode="${mode}"${it.v.taxMode === mode ? '' : ' hidden'}`
+      : !M.USES[it.v.taxMode].includes(k) ? ' hidden'
       : k === 'earlyFee' ? ` data-early${hasEarly(it.v.earlyYears) ? '' : ' hidden'}` : '';
     return `<div class="fl"${only}><label for="${id}">${t.fields[k]}</label>`
       + `<input id="${id}" class="num" data-k="${k}" inputmode="decimal" autocomplete="off" value="${esc(it.v[k])}"></div>`;
   };
   const instHtml = (it, open, removable) => {
     const sel = `f${it.id}-taxMode`;
-    const opts = M.TAX_MODES.map(m => `<option value="${m}"${it.v.taxMode === m ? ' selected' : ''}>${t.modes[m]}</option>`).join('');
+    const opts = PICKED.map(m => `<option value="${m}"${it.v.taxMode === m ? ' selected' : ''}>${t.modes[m]}</option>`).join('');
     return `<article class="inst" data-id="${it.id}"><div class="ihead">`
       + `<input class="nm" type="text" data-k="name" aria-label="${esc(t.nameLabel)}" placeholder="${esc(t.namePh)}" autocomplete="off" value="${esc(it.name)}">`
       + `<div class="cb"><button type="button" data-act="copy">${t.copy}</button><button type="button" data-act="del"${removable ? '' : ' disabled'}>${t.remove}</button></div></div>`
       + `<div class="ibody"><div class="ifields">${FIELDS.map(k => fieldHtml(it, k)).join('')}`
-      + `<div class="fl sel"><label for="${sel}">${t.taxSelect}</label><select id="${sel}" data-k="taxMode">${opts}</select></div>`
+      + (it.v.taxMode === 'state' ? ''
+        : `<div class="fl sel"><label for="${sel}">${t.taxSelect}</label><select id="${sel}" data-k="taxMode">${opts}</select></div>`)
       + MODE_FIELDS.map(([mode, k]) => fieldHtml(it, k, mode)).join('')
       + '</div><div class="isum"></div></div>'
       + `<details class="calc"${open ? ' open' : ''}><summary>${t.howCalc}</summary><div class="hw"></div></details></article>`;
@@ -1823,17 +2068,25 @@ const EXPLAIN = code => {
     }
     return t.intoCapital({...tail, x: eur2(first > 0 && rest === 0 ? r.investedEarly : r.invested)});
   };
-  const sumHtml = (s, inst, r, b) => `<p class="sk">${t.netTitle(b.year)}</p><p class="sv">${eur0(r.net)} <small>${t.aMonth}</small></p>`
-    + `<p class="ss">${b.k !== 1 ? `<b>${t.todayLine(eur0(r.netToday))}</b><br>` : ''}${t.beforeTax(eur0(r.gross), eur0(r.tax))}<br>`
-    + `${modeNote(inst, r, b)}<br>${intoCapital(s, inst, r)}</p>`;
+  // A state pension card names what its points change in health insurance, where a whole euro or more: a subsidy that
+  // grows (private insurance), contributions that do (the KVdR). Its last line is its points, not a capital.
+  const healthOf = r => ({gross: eur0(r.gross), tax: eur0(r.tax), health: Math.abs(r.health) >= 0.5 ? eur0(Math.abs(r.health)) : '', gain: r.health < 0});
+  const intoPoints = (s, r) => t.intoPoints({paid: eur2(r.paid), rise: r.prices !== 1 && s.contrib !== 'fixed', fixed: r.prices !== 1 && s.contrib === 'fixed',
+                                             years: r.payYears, points: n2(r.points), n: pointsN(r.points)});
+  const sumHtml = (s, inst, r, b) => {
+    const state = inst.taxMode === 'state';
+    return `<p class="sk">${t.netTitle(b.year)}</p><p class="sv">${eur0(r.net)} <small>${t.aMonth}</small></p>`
+      + `<p class="ss">${b.k !== 1 ? `<b>${t.todayLine(eur0(r.netToday))}</b><br>` : ''}${state ? t.pointsBefore(healthOf(r)) : t.beforeTax(eur0(r.gross), eur0(r.tax))}<br>`
+      + `${modeNote(inst, r, b)}<br>${state ? intoPoints(s, r) : intoCapital(s, inst, r)}</p>`;
+  };
   const instNote = good => `<p class="ss">${good ? t.instNeedsShared : t.instBad}</p>`;
   const barHtml = (it, inst, r, max, b) => {
     const name = `<div class="bn"><button type="button" class="lnk" data-go="${it.id}">${esc(it.name || t.noName)}</button></div>`;
     if (!r) return `${name}<div class="bt"></div><div class="bv">—</div><div class="bs">${t.barBad}</div>`;
-    const w = max > 0 ? Math.max(0, r.net) / max * 100 : 0;
+    const w = max > 0 ? Math.max(0, r.net) / max * 100 : 0, today = b.k !== 1 ? eur0(r.netToday) : '', rate = r.yearly > 0 ? rateOf(inst, r) : '';
     return `${name}<div class="bt" aria-hidden="true"><i style="width:${w.toFixed(2)}%"></i></div><div class="bv">${eur0(r.net)}</div>`
-      + `<div class="bs">${t.barLine({today: b.k !== 1 ? eur0(r.netToday) : '', gross: eur0(r.gross), tax: eur0(r.tax),
-                                      rate: r.yearly > 0 ? rateOf(inst, r) : '', capital: eur0(r.capital)})}</div>`;
+      + `<div class="bs">${inst.taxMode === 'state' ? t.barPoints({...healthOf(r), today, rate, points: n2(r.points), n: pointsN(r.points)})
+        : t.barLine({today, gross: eur0(r.gross), tax: eur0(r.tax), rate, capital: eur0(r.capital)})}</div>`;
   };
 
   // ---- The chart's words ----
@@ -1911,8 +2164,9 @@ const cleanShared = sh => ({...Object.fromEntries(M.SHARED_KEYS.map(k => [k, typ
                             contrib: M.CONTRIBS.includes(sh.contrib) ? sh.contrib : M.SHARED.contrib});
 const cleanInst = it => {
   const v = it && it.v && typeof it.v === 'object' ? it.v : {};
-  // A save made before 3.5 has no early fee: none it is.
-  const kept = k => (typeof v[k] === 'string' ? v[k] : k === 'earlyYears' || k === 'earlyFee' ? K.inStr(0) : '');
+  // A save made before 3.5 has no early fee: none it is. One made before 4.4 has no contribution rate: the 2026 one.
+  const kept = k => (typeof v[k] === 'string' ? v[k] : k === 'earlyYears' || k === 'earlyFee' ? K.inStr(0)
+    : k === 'contribRate' ? K.inStr(M.BLANK.contribRate) : '');
   return {id: ++seq, name: str(it && it.name),
           v: {...Object.fromEntries(M.KEYS.map(k => [k, kept(k)])), taxMode: M.TAX_MODES.includes(v.taxMode) ? v.taxMode : 'manual'}};
 };
@@ -1934,7 +2188,7 @@ const fromV2 = d => {
 };
 // Saved before 3.3, when the Nürnbergers paid 2.94 % of their capital and the ETF's own rate, unused while its gain is
 // taxed, began at 9.1 %: a card still at those defaults takes the new ones, 3 % and 12 %. Anything typed stays.
-const DEFAULTS_REV = 7;                // the defaults a save was made with; saves before 3.3 have none
+const DEFAULTS_REV = 8;                // the defaults a save was made with; saves before 3.3 have none
 const renew = it => {
   const v = {...it.v};
   if (v.withdrawal === K.inStr(2.94)) v.withdrawal = K.inStr(3);
@@ -1980,18 +2234,22 @@ const fromDefaults = old => it => {
   return {...it, v};
 };
 const newCard = fromDefaults(OLD_CARD), newRates = fromDefaults(RATES_41), newRates42 = fromDefaults(RATES_42);
+// Saved before 4.4 (14.12.2026), when the page had no state pension card: the list gets one at the end, at its defaults.
+const withState = list => (list.some(it => it.v.taxMode === 'state') ? list
+  : [...list, fresh(M.PRESETS.find(p => p.taxMode === 'state'), t.presets.state)]);
 const load = () => {
   try {
     if (valid(saved)) {
       const list = saved.list.map(cleanInst), shared = cleanShared(saved.shared);
       if (saved.rev === DEFAULTS_REV) return {shared, list};
-      if (saved.rev === 6) return {shared, list: list.map(newRates42)};
-      if (saved.rev === 5) return {shared, list: list.map(newRates)};
+      if (saved.rev === 7) return {shared, list: withState(list)};
+      if (saved.rev === 6) return {shared, list: withState(list.map(newRates42))};
+      if (saved.rev === 5) return {shared, list: withState(list.map(newRates))};
       const kept = saved.rev === 4 ? list : saved.rev === 3 ? list.map(fundFee) : twoFees(saved.rev === 2 ? list : list.map(renew)).map(fundFee);
-      return {shared: newShared(shared), list: kept.map(newCard)};
+      return {shared: newShared(shared), list: withState(kept.map(newCard))};
     }
     const old = fromV2(read(OLD_STORE));
-    return old && {shared: newShared(old.shared), list: twoFees(old.list.map(renew)).map(fundFee).map(newCard)};
+    return old && {shared: newShared(old.shared), list: withState(twoFees(old.list.map(renew)).map(fundFee).map(newCard))};
   } catch (e) { return null; }
 };
 const save = () => {
@@ -2155,11 +2413,12 @@ const update = () => {
   });
   // Every chart on the same scale, so that the instruments can be compared by eye.
   chartData.clear();
-  const drawn = rows.filter(({inst, r}) => r && (inst.taxMode === 'income' ? r.yearly > 0 : inst.taxMode === 'gain' && r.byTariff));
+  // A state pension card's points are taxed by the tariff with the state pension, as a pension taxed as income is.
+  const drawn = rows.filter(({inst, r}) => r && (inst.taxMode === 'income' || inst.taxMode === 'state' ? r.yearly > 0 : inst.taxMode === 'gain' && r.byTariff));
   const x1 = niceCeil(Math.max(80000 * (b ? b.k : 1), ...drawn.map(x => 1.12 * x.r.both.zve)));   // 80,000 of today's euros at least
   // The state pension's part of the taxable income, the other income's after it, then the instrument's; and the law's year.
   const parts = b ? {s: b.stateAlone.zve, a: b.alone.zve, stateTotal: b.stateAlone.total, extraTax: b.extraTax, k: b.k, year: b.year} : {};
-  for (const {it, inst, r} of drawn) chartData.set(it.id, inst.taxMode === 'income'
+  for (const {it, inst, r} of drawn) chartData.set(it.id, inst.taxMode !== 'gain'
     ? {kind: 'income', ...parts, b: r.both.zve, rate: r.rate, taxYear: r.taxYear, x1}
     : {kind: 'gain', ...parts, b: r.both.zve, rate: r.tariffTax / r.taxable, flat: T.GAIN.rate, tariffTax: r.tariffTax, flatTax: r.flat, x1});
   drawOpen();
@@ -2319,7 +2578,7 @@ $('#add').addEventListener('click', () => {
   renderList();
   focusName(it.id);
 });
-$('#reset').addEventListener('click', () => {   // everything back to the defaults: the shared numbers and the three investments
+$('#reset').addEventListener('click', () => {   // everything back to the defaults: the shared numbers and the four investments
   undo = {list: JSON.parse(JSON.stringify(S.list)), shared: {...S.shared}};
   S.shared = sharedDefaults();
   S.list = presets();
